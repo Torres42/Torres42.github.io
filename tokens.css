@@ -1,0 +1,196 @@
+/* =====================================================================
+   Lane Lines: design tokens
+   The single source of truth for every page on this site.
+   Pages use these custom properties only: no raw colours, sizes,
+   radii, durations or font names outside this file.
+   Light is the live theme. The dark set under [data-theme="dark"]
+   is defined for later use and is not switched on anywhere yet.
+   ===================================================================== */
+
+/* ---------- Fonts (self-hosted) ---------- */
+@font-face {
+  font-family: "Big Shoulders Display";
+  font-style: normal;
+  font-weight: 500 900;
+  font-display: swap;
+  src: url("assets/fonts/big-shoulders-display-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Big Shoulders Display";
+  font-style: normal;
+  font-weight: 500 900;
+  font-display: swap;
+  src: url("assets/fonts/big-shoulders-display-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("assets/fonts/atkinson-hyperlegible-next-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("assets/fonts/atkinson-hyperlegible-next-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+:root {
+  color-scheme: light;
+
+  /* ---------- Colour: raw palette (reference only; use roles below) ---------- */
+  --tile-0: #fbf3f3;    /* same hue as Aggie maroon; page base */
+  --tile-1: #f5e2e2;    /* sections step one flat shade deeper maroon */
+  --tile-2: #eecfcf;
+  --tile-3: #e6bbbb;
+  --tile-4: #dda6a6;    /* deepest section */
+  --white: #ffffff;
+  --ink-900: #1a0f0f;   /* warm near-black ink */
+  --ink-600: #4f3636;
+  --ink-400: #8a6262;
+  --ink-200: #c99999;
+  --ink-100: #e8caca;
+  --maroon-900: #500000;    /* Aggie maroon, the accent */
+  --maroon-700: #6b1b24;
+
+  /* ---------- Colour: roles ---------- */
+  --color-ground: var(--tile-0);
+  --color-depth-1: var(--tile-1);
+  --color-depth-2: var(--tile-2);
+  --color-depth-3: var(--tile-3);
+  --color-depth-4: var(--tile-4);
+  --color-surface: var(--white);            /* inputs, the one lit panel */
+  --color-text: var(--ink-900);             /* 9.0–17.2:1 on every ground */
+  --color-text-muted: var(--ink-600);       /* 5.3–10.0:1 */
+  --color-rule: var(--ink-100);             /* hairlines between rows (decorative) */
+  --color-rule-strong: var(--ink-200);      /* section and toolbar rules (decorative) */
+  --color-control-border: var(--ink-400);   /* 4.5:1 on the white surface */
+  --color-lane-line: var(--ink-900);        /* the thick lane line */
+  --color-accent: var(--maroon-900);        /* scarce: résumé action, live signal, links; 7.5–14.3:1 */
+  --color-accent-hover: var(--maroon-700);
+  --color-on-accent: var(--white);          /* 15.7:1 on accent, 11.6:1 on hover */
+  --color-cue: var(--maroon-900);           /* the cue dash beside the Texas A&M line */
+  --color-cue-text: var(--maroon-900);      /* text beside the cue, 14.7:1 */
+  --color-focus: var(--maroon-900);
+  --color-selection: var(--maroon-900);
+  --color-selection-text: var(--white);
+  --color-accent-pulse: rgba(80, 0, 0, 0.45);  /* the reading-now ring at its start */
+  --color-hover-tint: rgba(80, 0, 0, 0.04);    /* faint shade behind a hovered row */
+
+  /* ---------- Type ---------- */
+  --font-display: "Big Shoulders Display", "Arial Narrow", "Roboto Condensed", sans-serif;
+  --font-body: "Atkinson Hyperlegible Next", "Segoe UI", system-ui, sans-serif;
+
+  --type-label: 0.8125rem;                        /* 13px  meta labels, counts */
+  --type-small: 0.9375rem;                        /* 15px  secondary lines, nav */
+  --type-body: 1.0625rem;                         /* 17px  body */
+  --type-body-lg: 1.1875rem;                      /* 19px  emphasised lists (Skills) */
+  --type-lead: 1.3125rem;                         /* 21px  lead paragraph */
+  --type-title: 1.5rem;                           /* 24px  entry titles */
+  --type-callout: clamp(1.75rem, 3.5vw, 2.25rem); /* 28–36px  short standalone statements (Coming soon) */
+  --type-section: clamp(2.25rem, 4.5vw, 3.25rem); /* section titles (display face) */
+  --type-marker: clamp(1.75rem, 3vw, 2.5rem);     /* depth markers = real years (display face) */
+  --type-display: clamp(3.75rem, 11vw, 8rem);     /* the name; condensed face, so 8rem ≈ 5rem of a normal-width face */
+  --type-page: clamp(3rem, 8vw, 5.5rem);          /* page titles on quieter pages (Reading) */
+
+  --weight-regular: 400;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+  --weight-display: 800;
+
+  --leading-display: 1.0;
+  --leading-heading: 1.05;
+  --leading-tight: 1.3;
+  --leading-body: 1.6;
+
+  --tracking-display: -0.005em;
+  --tracking-section: 0.01em;
+  --tracking-label: 0.06em;
+
+  --measure: 66ch;     /* one reading measure for all prose */
+
+  /* ---------- Space: one lane module ---------- */
+  --lane: clamp(1.25rem, 6.5vw, 6rem);  /* side gutter = lane width; markers live in it */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+  --space-9: 6rem;
+  --space-10: 8rem;
+  --content-max: 72rem;  /* widest row, gutters excluded */
+
+  /* ---------- Shape ---------- */
+  --radius-none: 0;
+  --radius-control: 2px;   /* buttons, inputs: the only rounding in the system */
+  --border-hair: 1px;
+  --border-control: 1px;
+  --border-lane: 6px;      /* thick lane line */
+  --lane-t-height: 2.5rem; /* T-end on a lane line */
+  --rule-signal: 3px;      /* maroon signal rule: row hover/focus, current nav item */
+  --cue-length: 1.5rem;    /* maroon cue: one short horizontal dash */
+  --cue-thickness: 3px;
+
+  /* ---------- Components ---------- */
+  --control-height: 3rem;
+  --control-pad-x: 1.5rem;
+  --nav-height: 4.5rem;
+  --portrait-w: clamp(9rem, 20vw, 16rem);  /* owner headshot, 4:5 */
+  --cover-w: 3rem;          /* book cover thumbnail, 2:3 */
+  --cover-h: 4.5rem;
+  --focus-ring: 2px solid var(--color-focus);
+  --focus-offset: 3px;
+  --marker-col: minmax(6rem, 9rem);  /* the left lane that holds year markers */
+  --label-col: minmax(7rem, 9rem);   /* label column in fact lists */
+  --icon-size: 0.85em;
+  --opacity-disabled: 0.45;
+  /* Breakpoint (media queries cannot read custom properties, so it is
+     written literally in CSS): phone layout at max-width 40rem. */
+
+  /* ---------- Motion ---------- */
+  --dur-fast: 120ms;
+  --dur-base: 220ms;
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --nudge: 2px;        /* press and arrow travel */
+  --dur-pulse: 2.4s;   /* the reading-now pulse */
+  --dur-dots: 1.4s;    /* the coming-soon dots, one full wave */
+  --pulse-spread: 0.45rem;
+}
+
+/* ---------- Dark set: defined, not activated ----------
+   Applies to any element carrying data-theme="dark" (the style guide
+   previews it in a container). No live page sets it yet. */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --color-ground: #05080d;
+  --color-depth-1: #060f1b;
+  --color-depth-2: #081526;
+  --color-depth-3: #0a1b31;
+  --color-depth-4: #0c213c;
+  --color-surface: #0f1b2c;
+  --color-text: #eef2f6;            /* 14.4–17.8:1 */
+  --color-text-muted: #93a1b4;      /* 6.2–7.6:1 */
+  --color-rule: #1c2b3f;
+  --color-rule-strong: #2c405b;
+  --color-control-border: #5a7394;  /* 3.3–4.1:1 */
+  --color-lane-line: #eef2f6;
+  --color-accent: #d9808b;          /* 5.7–7.1:1 */
+  --color-accent-hover: #e0919b;
+  --color-on-accent: #03101f;       /* 6.8:1 */
+  --color-cue: #7a1f2b;
+  --color-cue-text: #d9a3ab;        /* 7.5:1+ */
+  --color-focus: #e0919b;
+  --color-selection: #d9808b;
+  --color-selection-text: #03101f;
+  --color-accent-pulse: rgba(217, 128, 139, 0.5);
+  --color-hover-tint: rgba(217, 128, 139, 0.07);
+}

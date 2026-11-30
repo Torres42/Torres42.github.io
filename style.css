@@ -1,0 +1,95 @@
+/* =====================================================================
+   Page layouts for index.html and reading.html.
+   Arrangement only: every value comes from tokens.css via system.css.
+   ===================================================================== */
+@import url("system.css");
+
+/* ---------- Home: lead ---------- */
+.hero {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; column-gap: var(--space-7);
+  padding-block: var(--space-8) var(--space-7);
+}
+.hero__content { min-width: 0; }
+.hero .meta { margin-top: var(--space-5); font-size: var(--type-body); }
+.hero .meta .cue { color: inherit; }
+.hero .lead { max-width: none; margin-top: var(--space-5); }
+.hero .btn-row { margin-top: var(--space-8); }
+.email-copy-feedback {
+  align-self: center; min-width: 0; overflow-wrap: anywhere;
+  color: var(--color-text-muted); font-size: var(--type-small);
+  transition: opacity var(--dur-base) var(--ease-out);
+}
+.email-copy-feedback.is-fading { opacity: 0; }
+
+.portrait {
+  width: var(--portrait-w); aspect-ratio: 4 / 5; overflow: hidden;
+  background: var(--color-depth-4); border: var(--border-hair) solid var(--color-rule-strong);
+}
+.portrait img { width: 100%; height: 100%; object-fit: cover; }
+.portrait[hidden] { display: none; }
+
+/* Sections on home: title in the content column, entries below. */
+.home-section { padding-block: var(--space-8) var(--space-9); }
+.home-section > .lane-wrap > .section-title { margin-bottom: var(--space-6); }
+.home-section--lead { padding-top: var(--space-6); }
+#experience { padding-bottom: 0; }
+#involvement { padding-block: 0; }
+#skills { padding-block: calc(var(--space-6) + var(--space-1)) var(--space-6); }
+.section-divider { padding-block: var(--space-6); }
+
+.skill-groups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-6); }
+.skill-groups .group-label { margin-bottom: var(--space-3); font-size: var(--type-small); }
+.skill-groups .inline-list { font-size: var(--type-body-lg); }
+
+.contact .section-title { margin-top: var(--space-8); margin-bottom: var(--space-4); }
+.contact .prose { margin-bottom: var(--space-6); }
+
+/* ---------- Reading ---------- */
+.reading-head { padding-block: var(--space-8) var(--space-6); }
+.page-title {
+  font-family: var(--font-display); font-weight: var(--weight-display);
+  font-size: var(--type-page); line-height: var(--leading-display);
+  letter-spacing: var(--tracking-display); text-transform: uppercase;
+}
+.reading-intro { max-width: var(--measure); margin-top: var(--space-6); }
+.quote p { font-size: var(--type-lead); line-height: var(--leading-tight); }
+.quote cite { display: block; margin-top: var(--space-2); color: var(--color-text-muted); font-size: var(--type-small); font-style: normal; }
+.reading-head .now { margin-top: var(--space-7); }
+
+.book-section { padding-block: var(--space-7) var(--space-9); }
+.book-toolbar { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-3) var(--space-5); margin-bottom: var(--space-5); }
+.book-count { color: var(--color-text-muted); font-size: var(--type-small); }
+.book-filters { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--space-3); max-width: calc(var(--measure) * 0.9); margin-bottom: var(--space-6); }
+.book-list-heading {
+  display: grid; grid-template-columns: calc(var(--cover-w) + var(--space-2)) minmax(0, 1fr) auto; column-gap: var(--space-5);
+  margin-bottom: var(--space-2); color: var(--color-text-muted); font-size: var(--type-small);
+}
+.book-list-heading__date { grid-column: 3; justify-self: end; }
+
+/* ---------- Phones ---------- */
+@media (max-width: 40rem) {
+  .hero { grid-template-columns: 1fr; row-gap: var(--space-6); padding-top: var(--space-7); }
+  .portrait { order: -1; }
+  .skill-groups, .reading-intro { grid-template-columns: 1fr; gap: var(--space-6); }
+  .book-filters { grid-template-columns: 1fr; }
+  .book-list-heading { grid-template-columns: calc(var(--cover-w) + var(--space-2)) minmax(0, 1fr); }
+  .book-list-heading__date { grid-column: 2; }
+}
+.entry .link-out { margin-top: var(--space-3); }
+.now__label { margin-bottom: var(--space-1); }
+
+/* ---------- Placeholder pages (Hobbies) ---------- */
+.coming-soon { margin-top: var(--space-5); color: var(--color-text); font-size: var(--type-callout); line-height: var(--leading-heading); }
+.coming-soon .dots { margin-left: var(--space-2); }
+.coming-soon .dots span + span { margin-left: var(--space-1); }
+.coming-soon .dots span {
+  display: inline-block; transform-origin: center 70%;
+  animation: dot-pulse var(--dur-dots) var(--ease-out) infinite;
+}
+.coming-soon .dots span:nth-child(2) { animation-delay: calc(var(--dur-dots) * 0.15); }
+.coming-soon .dots span:nth-child(3) { animation-delay: calc(var(--dur-dots) * 0.3); }
+@keyframes dot-pulse {
+  0%, 60%, 100% { transform: scale(1); }
+  30% { transform: scale(1.6); }
+}
+@media (prefers-reduced-motion: reduce) { .coming-soon .dots span { animation: none; } }

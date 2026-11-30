@@ -1,0 +1,9 @@
+# Local agent and design-tool files
+/.claude/
+/.impeccable/
+/.github/agents/
+/.github/hooks/
+/.github/skills/
+
+# Internal product context; retained locally
+/PRODUCT.md
