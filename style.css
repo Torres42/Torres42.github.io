@@ -26,6 +26,10 @@
 .home-section { padding-block: var(--space-8) var(--space-9); }
 .home-section > .lane-wrap > .section-title { margin-bottom: var(--space-6); }
 .home-section--lead { padding-top: var(--space-6); }
+#experience { padding-bottom: 0; }
+#involvement { padding-block: 0; }
+#skills { padding-top: 0; }
+.section-divider { padding-block: var(--space-6); }
 
 .skill-groups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-6); }
 .skill-groups .group-label { margin-bottom: var(--space-3); font-size: var(--type-small); }
