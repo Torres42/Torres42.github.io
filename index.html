@@ -203,6 +203,25 @@
     }
 
     const emailAddress = "alexanderdtorres9@gmail.com";
+    const copyEmailWithFallback = () => {
+      const field = document.createElement("textarea");
+      field.value = emailAddress;
+      field.setAttribute("readonly", "");
+      field.style.position = "fixed";
+      field.style.left = "-9999px";
+      document.body.appendChild(field);
+      field.select();
+      field.setSelectionRange(0, field.value.length);
+
+      try {
+        return document.execCommand("copy");
+      } catch {
+        return false;
+      } finally {
+        field.remove();
+      }
+    };
+
     document.querySelectorAll("[data-copy-email]").forEach((button) => {
       const feedback = button.nextElementSibling;
       let feedbackTimeout;
@@ -225,15 +244,19 @@
       };
 
       button.addEventListener("click", async () => {
-        if (!navigator.clipboard || typeof navigator.clipboard.writeText !== "function") {
-          showFeedback(emailAddress);
-          return;
+        try {
+          if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+            await navigator.clipboard.writeText(emailAddress);
+            showFeedback("Copied!", 1300);
+            return;
+          }
+        } catch {
+          // Use the legacy copy command when Clipboard API access is unavailable.
         }
 
-        try {
-          await navigator.clipboard.writeText(emailAddress);
+        if (copyEmailWithFallback()) {
           showFeedback("Copied!", 1300);
-        } catch {
+        } else {
           showFeedback(emailAddress);
         }
       });
