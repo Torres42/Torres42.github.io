@@ -14,6 +14,12 @@
 .hero .meta .cue { color: inherit; }
 .hero .lead { max-width: none; margin-top: var(--space-5); }
 .hero .btn-row { margin-top: var(--space-8); }
+.email-copy-feedback {
+  align-self: center; min-width: 0; overflow-wrap: anywhere;
+  color: var(--color-text-muted); font-size: var(--type-small);
+  transition: opacity var(--dur-base) var(--ease-out);
+}
+.email-copy-feedback.is-fading { opacity: 0; }
 
 .portrait {
   width: var(--portrait-w); aspect-ratio: 4 / 5; overflow: hidden;
@@ -28,7 +34,7 @@
 .home-section--lead { padding-top: var(--space-6); }
 #experience { padding-bottom: 0; }
 #involvement { padding-block: 0; }
-#skills { padding-top: 0; }
+#skills { padding-block: calc(var(--space-6) + var(--space-1)) var(--space-6); }
 .section-divider { padding-block: var(--space-6); }
 
 .skill-groups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-6); }

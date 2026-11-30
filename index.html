@@ -25,7 +25,6 @@
         <a href="#skills">Skills</a>
         <a href="#contact">Contact</a>
         <a href="reading.html">Reading</a>
-        <a href="hobbies.html">Hobbies</a>
       </nav>
     </div>
   </header>
@@ -39,21 +38,22 @@
           <h1 class="name">Alexander Torres</h1>
           <p class="meta">
             <span class="cue">College of Engineering</span>
-            <span class="cue">Industrial Distribution · Minor in Business</span>
+            <span class="cue">Industrial Distribution · Minor in Computer Science</span>
             <span class="cue">Texas A&amp;M University · Class of 2029</span>
           </p>
           <p class="lead">
             I'm drawn to the place where operations, data and technology meet: figuring out
-            how products move, and building tools that help people make better decisions
+            how products move, and creating tools that help people make better decisions
             along the way. I like building things, from investment-research web apps to
             lifeguard teams, and am looking for a
             <strong>summer internship in engineering, business, or industrial distribution</strong>.
           </p>
           <div class="btn-row">
             <a class="btn btn--primary" href="resume.pdf" target="_blank" rel="noopener">Resume (PDF)</a>
-            <a class="btn btn--primary" href="mailto:alexanderdtorres9@gmail.com">Email</a>
             <a class="btn btn--primary" href="https://linkedin.com/in/alexanderdtorres9" target="_blank" rel="noopener">LinkedIn</a>
             <a class="btn btn--primary" href="https://www.youtube.com/@alex_plandi" target="_blank" rel="noopener">YouTube</a>
+            <button class="btn btn--primary" type="button" data-copy-email>Email</button>
+            <span class="email-copy-feedback" role="status" aria-atomic="true"></span>
           </div>
         </div>
         <figure class="portrait" id="portrait" hidden></figure>
@@ -106,7 +106,7 @@
         <h2 class="section-title" id="involvement-title">Involvement</h2>
         <div class="entries">
           <article class="entry">
-            <span class="entry__marker">2026</span>
+            <span class="entry__marker">2026-27</span>
             <div>
               <h3 class="entry__title">PAID <span class="entry__org">· Texas A&amp;M</span></h3>
               <p class="entry__body">Member of the Professional Association for Industrial Distribution, the student organization for Industrial Distribution majors at Texas A&amp;M.</p>
@@ -114,7 +114,7 @@
             </div>
           </article>
           <article class="entry">
-            <span class="entry__marker">2026</span>
+            <span class="entry__marker">2026-27</span>
             <div>
               <h3 class="entry__title">Sigma Delta Honor Society</h3>
               <p class="entry__body">Member of the honor society that recognizes academic excellence among Industrial Distribution students at Texas A&amp;M.</p>
@@ -158,7 +158,7 @@
           </div>
           <div>
             <h3 class="group-label">Business</h3>
-            <ul class="inline-list" role="list"><li>Microsoft Office</li><li>Google Workspace</li><li>Financial analysis</li><li>Team leadership</li></ul>
+            <ul class="inline-list" role="list"><li>Microsoft Office</li><li>Google Workspace</li><li>Financial Analysis</li><li>Team Leadership</li></ul>
           </div>
         </div>
       </div>
@@ -171,8 +171,9 @@
         <h2 class="section-title" id="contact-title">Let's talk</h2>
         <p class="prose">I'm looking for summer internship opportunities. The best way to reach me is email!</p>
         <div class="btn-row">
-          <a class="btn btn--primary" href="mailto:alexanderdtorres9@gmail.com">Email</a>
           <a class="btn btn--primary" href="https://linkedin.com/in/alexanderdtorres9" target="_blank" rel="noopener">LinkedIn</a>
+          <button class="btn btn--primary" type="button" data-copy-email>Email</button>
+          <span class="email-copy-feedback" role="status" aria-atomic="true"></span>
         </div>
       </div>
     </section>
@@ -180,7 +181,7 @@
   </main>
 
   <footer class="site-footer">
-    <div class="lane-wrap">© <span id="year"></span> Alexander Torres · Built by hand, hosted on GitHub Pages</div>
+    <div class="lane-wrap">© <span id="year"></span> · Alexander Torres</div>
   </footer>
 
   <script>
@@ -200,6 +201,87 @@
       }, { rootMargin: "-40% 0px -55% 0px" });
       byId.forEach((_, id) => { const el = document.getElementById(id); if (el) observer.observe(el); });
     }
+
+    const emailAddress = "alexanderdtorres9@gmail.com";
+    document.querySelectorAll("[data-copy-email]").forEach((button) => {
+      const feedback = button.nextElementSibling;
+      let feedbackTimeout;
+      let fadeTimeout;
+
+      const showFeedback = (message, clearAfter) => {
+        window.clearTimeout(feedbackTimeout);
+        window.clearTimeout(fadeTimeout);
+        feedback.classList.remove("is-fading");
+        feedback.textContent = message;
+        if (clearAfter) {
+          feedbackTimeout = window.setTimeout(() => {
+            feedback.classList.add("is-fading");
+            fadeTimeout = window.setTimeout(() => {
+              feedback.textContent = "";
+              feedback.classList.remove("is-fading");
+            }, 1000);
+          }, clearAfter);
+        }
+      };
+
+      button.addEventListener("click", async () => {
+        if (!navigator.clipboard || typeof navigator.clipboard.writeText !== "function") {
+          showFeedback(emailAddress);
+          return;
+        }
+
+        try {
+          await navigator.clipboard.writeText(emailAddress);
+          showFeedback("Copied!", 1300);
+        } catch {
+          showFeedback(emailAddress);
+        }
+      });
+    });
+  </script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/ScrollTrigger.min.js"></script>
+  <script>
+    (() => {
+      if (!window.gsap || !window.ScrollTrigger) return;
+
+      const { gsap } = window;
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const duration = reducedMotion ? 0.36 : 0.792;
+      const rise = reducedMotion ? 0 : 10;
+
+      gsap.registerPlugin(window.ScrollTrigger);
+
+      const heroItems = gsap.utils.toArray(
+        ".hero__content > .name, .hero__content > .meta, .hero__content > .lead, .hero__content > .btn-row > .btn"
+      );
+      gsap.fromTo(heroItems, { autoAlpha: 0, y: rise }, {
+        autoAlpha: 1,
+        y: 0,
+        duration,
+        stagger: reducedMotion ? 0.0576 : 0.1152,
+        ease: "power2.out",
+        clearProps: "opacity,visibility,transform"
+      });
+
+      const revealItems = gsap.utils.toArray(
+        "#experience .entry, #involvement .entry, #skills .skill-groups > div"
+      );
+      revealItems.forEach((item) => {
+        gsap.fromTo(item, { autoAlpha: 0, y: rise }, {
+          autoAlpha: 1,
+          y: 0,
+          duration,
+          ease: "power2.out",
+          clearProps: "opacity,visibility,transform",
+          scrollTrigger: {
+            trigger: item,
+            start: "top 88%",
+            once: true
+          }
+        });
+      });
+    })();
   </script>
 </body>
 </html>

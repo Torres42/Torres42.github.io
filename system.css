@@ -180,7 +180,7 @@ code { font-family: inherit; font-size: inherit; color: var(--color-text-muted);
 }
 .entry:hover::after, .entry:focus-within::after, .entry.is-hover::after { opacity: 1; }
 .entry::before {
-  content: ""; position: absolute; left: 0; right: 0; top: calc(-1 * var(--border-hair)); height: var(--rule-signal);
+  content: ""; position: absolute; left: calc(-1 * var(--space-4)); right: calc(-1 * var(--space-4)); top: calc(-1 * var(--border-hair)); height: var(--rule-signal);
   background: var(--color-accent); transform: scaleX(0); transform-origin: left;
   transition: transform var(--dur-base) var(--ease-out);
 }
@@ -221,7 +221,7 @@ code { font-family: inherit; font-size: inherit; color: var(--color-text-muted);
   transition: opacity var(--dur-base) var(--ease-out);
 }
 .hover-block::before {
-  content: ""; position: absolute; left: 0; right: 0; top: calc(-1 * var(--border-hair)); height: var(--rule-signal);
+  content: ""; position: absolute; left: calc(-1 * var(--space-4)); right: calc(-1 * var(--space-4)); top: calc(-1 * var(--border-hair)); height: var(--rule-signal);
   background: var(--color-accent); transform: scaleX(0); transform-origin: left;
   transition: transform var(--dur-base) var(--ease-out);
 }
