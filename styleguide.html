@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Lane Lines · Style guide | Alexander Torres</title>
+  <link rel="preload" href="assets/fonts/big-shoulders-display-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/atkinson-hyperlegible-next-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="system.css">
+  <style>
+    /* Guide-only layout. Tokens only, like every page. */
+    .sg-head { padding-block: var(--space-9) var(--space-7); }
+    .sg-head .lead { margin-top: var(--space-5); color: var(--color-text-muted); }
+    .sg-block { padding-block: var(--space-8); border-top: var(--border-hair) solid var(--color-rule); }
+    .sg-block > .section-title { margin-bottom: var(--space-3); }
+    .sg-block > .prose { margin-bottom: var(--space-6); color: var(--color-text-muted); }
+    .sg-stack > * + * { margin-top: var(--space-5); }
+    .sg-label { display: block; margin-bottom: var(--space-2); }
+
+    .swatches { border-top: var(--border-hair) solid var(--color-rule); }
+    .swatch { display: grid; grid-template-columns: var(--control-height) minmax(10rem, 14rem) minmax(0, 1fr) auto; gap: var(--space-5); align-items: center; padding-block: var(--space-3); border-bottom: var(--border-hair) solid var(--color-rule); }
+    .swatch__chip { width: var(--control-height); height: var(--control-height); border: var(--border-hair) solid var(--color-rule-strong); }
+    .swatch code, .tok { color: var(--color-text-muted); font-size: var(--type-small); }
+    .swatch__ratio { color: var(--color-text-muted); font-size: var(--type-small); white-space: nowrap; }
+
+    .ramp > div { display: grid; grid-template-columns: minmax(9rem, 12rem) minmax(0, 1fr); gap: var(--space-5); align-items: baseline; padding-block: var(--space-4); border-bottom: var(--border-hair) solid var(--color-rule); }
+    .ramp > div:first-child { border-top: var(--border-hair) solid var(--color-rule); }
+
+    .space-row { display: grid; grid-template-columns: 6rem 5rem minmax(0, 1fr); gap: var(--space-4); align-items: center; padding-block: var(--space-2); }
+    .space-row span:last-child { height: var(--space-3); background: var(--color-accent); }
+
+    .two-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-7); }
+    .controls-demo { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--space-3); max-width: 36rem; }
+
+    .rules-list { max-width: var(--measure); padding-left: var(--space-5); }
+    .rules-list li { margin-top: var(--space-2); }
+    .rules-list li::marker { color: var(--color-accent); }
+
+    .theme-preview { padding: var(--space-7) var(--space-6); background: var(--color-ground); color: var(--color-text); border: var(--border-hair) solid var(--color-rule-strong); }
+    .theme-preview > * + * { margin-top: var(--space-6); }
+
+    .nav-demo { border: var(--border-hair) solid var(--color-rule); padding-inline: var(--space-5); }
+    .nav-demo .site-nav__inner { min-height: var(--nav-height); }
+
+    @media (max-width: 40rem) {
+      .swatch { grid-template-columns: var(--control-height) minmax(0, 1fr); }
+      .swatch code, .swatch__ratio { grid-column: 2; }
+      .ramp > div, .two-col, .controls-demo { grid-template-columns: 1fr; }
+      .space-row { grid-template-columns: 4rem 4rem minmax(0, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-arrow" viewBox="0 0 12 12"><path d="M3 9L9 3M4 3h5v5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"/></symbol>
+  </svg>
+
+  <header class="site-nav">
+    <div class="lane-wrap site-nav__inner">
+      <a class="wordmark" href="index.html">Alexander Torres</a>
+      <nav class="site-nav__links" aria-label="Style guide sections">
+        <a href="#colour">Colour</a><a href="#type">Type</a><a href="#space">Space</a><a href="#shape">Shape</a><a href="#components">Components</a><a href="#dark">Dark set</a><a href="#rules">Rules</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="lane-wrap sg-head">
+      <h1 class="name">Lane Lines</h1>
+      <p class="lead">The style guide for this site. Every page uses <code>tokens.css</code> and <code>system.css</code>; nothing on a page introduces its own colour, size, radius or font. The site is ruled like a competition pool: lane lines carry the structure, years sit in the left lane like painted depth markers.</p>
+    </section>
+
+    <!-- ===== COLOUR ===== -->
+    <section id="colour" class="lane-wrap sg-block">
+      <h2 class="section-title">Colour</h2>
+      <p class="prose">Restrained: maroon-tinted grounds that step one clear shade deeper per section, warm near-black ink, and Aggie maroon as the one accent, kept scarce: the résumé action, links, the currently-reading lane, the signal rule and the short dash beside the Texas A&amp;M line. Ratios are against the base ground and the deepest section.</p>
+      <div class="swatches">
+        <div class="swatch"><span class="swatch__chip" style="background:var(--color-ground)"></span><strong>Ground</strong><code>--color-ground</code><span class="swatch__ratio">page base</span></div>
+        <div class="swatch"><span class="swatch__chip" style="background:var(--color-depth-1)"></span><strong>Depth 1</strong><code>--color-depth-1</code><span class="swatch__ratio">section ground</span></div>
+        <div class="swatch"><span class="swatch__chip" style="background:var(--color-depth-2)"></span><strong>Depth 2</strong><code>--color-depth-2</code><span class="swatch__ratio">section ground</span></div>
+        <div class="swatch"><span class="swatch__chip" style="background:var(--color-depth-3)"></span><strong>Depth 3</strong><code>--color-depth-3</code><span class="swatch__ratio">section ground</span></div>
+        <div class="swatch"><span class="swatch__chip" style="background:var(--color-depth-4)"></span><strong>Depth 4</strong><code>--color-depth-4</code><span class="swatch__ratio">deepest ground</span></div>
+        <div class="swatch"><span class="swatch__chip" style="background:var(--color-surface)"></span><strong>Surface</strong><code>--color-surface</code><span class="swatch__ratio">inputs, lit lane</span></div>
+        <div class="swatch"><span class="swatch__chip" style="background:var(--color-text)"></span><strong>Text</strong><code>--color-text</code><span class="swatch__ratio">17.2 / 9.0 : 1</span></div>
+        <div class="swatch"><span class="swatch__chip" style="background:var(--color-text-muted)"></span><strong>Text muted</strong><code>--color-text-muted</code><span class="swatch__ratio">10.0 / 5.3 : 1</span></div>
+        <div class="swatch"><span class="swatch__chip" style="background:var(--color-accent)"></span><strong>Aggie maroon</strong><code>--color-accent</code><span class="swatch__ratio">14.3 / 7.5 : 1</span></div>
+        <div class="swatch"><span class="swatch__chip" style="background:var(--color-accent-hover)"></span><strong>Maroon, hover</strong><code>--color-accent-hover</code><span class="swatch__ratio">10.6 / 5.6 : 1</span></div>
+        <div class="swatch"><span class="swatch__chip" style="background:var(--color-on-accent)"></span><strong>White on maroon</strong><code>--color-on-accent</code><span class="swatch__ratio">15.7 : 1 on maroon</span></div>
+        <div class="swatch"><span class="swatch__chip" style="background:var(--color-control-border)"></span><strong>Control border</strong><code>--color-control-border</code><span class="swatch__ratio">4.5 on surface</span></div>
+        <div class="swatch"><span class="swatch__chip" style="background:var(--color-rule-strong)"></span><strong>Rule, strong</strong><code>--color-rule-strong</code><span class="swatch__ratio">decorative</span></div>
+        <div class="swatch"><span class="swatch__chip" style="background:var(--color-rule)"></span><strong>Rule</strong><code>--color-rule</code><span class="swatch__ratio">decorative</span></div>
+        <div class="swatch"><span class="swatch__chip" style="background:var(--color-cue)"></span><strong>Cue dash</strong><code>--color-cue</code><span class="swatch__ratio">same maroon</span></div>
+        <div class="swatch"><span class="swatch__chip" style="background:var(--color-cue-text)"></span><strong>Maroon text</strong><code>--color-cue-text</code><span class="swatch__ratio">10.6 / 5.6 : 1</span></div>
+      </div>
+    </section>
+
+    <!-- ===== TYPE ===== -->
+    <section id="type" class="lane-wrap sg-block">
+      <h2 class="section-title">Type</h2>
+      <p class="prose">Two faces. Big Shoulders Display, a condensed signage face, sets the name, section titles and year markers in uppercase, like painted pool markings. Atkinson Hyperlegible Next sets everything a person reads. Numbers use tabular figures everywhere; there is no monospace.</p>
+      <div class="ramp">
+        <div><span class="tok">Display · <code>--type-display</code></span><span class="name">Alexander Torres</span></div>
+        <div><span class="tok">Section · <code>--type-section</code></span><span class="section-title">Experience</span></div>
+        <div><span class="tok">Marker · <code>--type-marker</code></span><span class="entry__marker">2023–26</span></div>
+        <div><span class="tok">Title · <code>--type-title</code></span><span class="entry__title">Head Lifeguard <span class="entry__org">· The Woodlands Township</span></span></div>
+        <div><span class="tok">Lead · <code>--type-lead</code></span><p class="lead">Industrial Distribution student who likes building things, from investment-research web apps to lifeguard teams.</p></div>
+        <div><span class="tok">Body · <code>--type-body</code></span><p class="prose">Supervised lifeguard staff, ran in-service trainings and performance evaluations, and prepared teams for audits. 1,400+ hours on duty.</p></div>
+        <div><span class="tok">Small · <code>--type-small</code></span><span class="muted" style="font-size:var(--type-small)">Lifeguard 2023–2024 · Head Lifeguard 2025–2026</span></div>
+        <div><span class="tok">Label · <code>--type-label</code></span><span class="group-label">Tools &amp; Cloud</span></div>
+      </div>
+    </section>
+
+    <!-- ===== SPACE ===== -->
+    <section id="space" class="lane-wrap sg-block">
+      <h2 class="section-title">Space</h2>
+      <p class="prose">One lane module, <code>--lane</code>, is the side gutter and the column the year markers live in. The spacing scale runs on a 4px base. Tight inside groups, generous between sections, more space above a heading than below it.</p>
+      <div>
+        <div class="space-row"><code class="tok">--space-1</code><span class="tok">4px</span><span style="width:var(--space-1)"></span></div>
+        <div class="space-row"><code class="tok">--space-2</code><span class="tok">8px</span><span style="width:var(--space-2)"></span></div>
+        <div class="space-row"><code class="tok">--space-3</code><span class="tok">12px</span><span style="width:var(--space-3)"></span></div>
+        <div class="space-row"><code class="tok">--space-4</code><span class="tok">16px</span><span style="width:var(--space-4)"></span></div>
+        <div class="space-row"><code class="tok">--space-5</code><span class="tok">24px</span><span style="width:var(--space-5)"></span></div>
+        <div class="space-row"><code class="tok">--space-6</code><span class="tok">32px</span><span style="width:var(--space-6)"></span></div>
+        <div class="space-row"><code class="tok">--space-7</code><span class="tok">48px</span><span style="width:var(--space-7)"></span></div>
+        <div class="space-row"><code class="tok">--space-8</code><span class="tok">64px</span><span style="width:var(--space-8)"></span></div>
+        <div class="space-row"><code class="tok">--space-9</code><span class="tok">96px</span><span style="width:var(--space-9)"></span></div>
+        <div class="space-row"><code class="tok">--space-10</code><span class="tok">128px</span><span style="width:var(--space-10)"></span></div>
+        <div class="space-row"><code class="tok">--lane</code><span class="tok">20–96px</span><span style="width:var(--lane)"></span></div>
+      </div>
+    </section>
+
+    <!-- ===== SHAPE ===== -->
+    <section id="shape" class="lane-wrap sg-block">
+      <h2 class="section-title">Shape &amp; lines</h2>
+      <p class="prose">Hard edges. Controls take a 2px radius and nothing else is rounded: no pills, no rounded cards, no shadows. Structure comes from lines: the thick white lane line with its T-end opens a section, hairlines divide rows, and the maroon signal rule marks the row you're on.</p>
+      <div class="sg-stack">
+        <div><span class="group-label sg-label">Lane line · <code>--border-lane</code>, <code>--lane-t-height</code></span><div class="lane-line"></div></div>
+        <div><span class="group-label sg-label">Quiet line (Reading) · <code>--color-rule-strong</code></span><div class="lane-line lane-line--quiet"></div></div>
+        <div><span class="group-label sg-label">Signal rule · <code>--rule-signal</code></span><div style="height:var(--rule-signal);background:var(--color-accent)"></div></div>
+        <div><span class="group-label sg-label">Maroon cue · <code>--cue-length</code></span><span class="cue">Texas A&amp;M University · Class of 2029</span></div>
+      </div>
+    </section>
+
+    <!-- ===== COMPONENTS ===== -->
+    <section id="components" class="lane-wrap sg-block">
+      <h2 class="section-title">Components</h2>
+      <p class="prose">States are shown side by side. Hover states are forced here with a class so they can be compared; on the site they respond to the pointer and to keyboard focus.</p>
+
+      <div class="sg-stack">
+        <div>
+          <span class="group-label sg-label">Buttons: default, hover, disabled</span>
+          <div class="btn-row">
+            <a class="btn btn--primary" href="#components">Résumé (PDF)</a>
+            <a class="btn btn--primary is-hover" href="#components">Résumé (PDF)</a>
+            <a class="btn" href="#components">Email</a>
+            <a class="btn is-hover" href="#components">Email</a>
+            <span class="btn" aria-disabled="true">LinkedIn</span>
+          </div>
+        </div>
+
+        <div>
+          <span class="group-label sg-label">Outbound link</span>
+          <a class="link-out" href="#components">Link <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        </div>
+
+        <div>
+          <span class="group-label sg-label">Search and filter</span>
+          <div class="controls-demo">
+            <div class="field"><label class="field__label" for="sg-search">Search title or author</label><input class="input" id="sg-search" type="search" placeholder="Search title or author"></div>
+            <div class="field"><label class="field__label" for="sg-year">Year finished</label><div class="select-wrap"><select class="select" id="sg-year"><option>All years</option><option>2026</option><option>2025</option></select></div></div>
+          </div>
+        </div>
+
+        <div>
+          <span class="group-label sg-label">Navigation: current page carries the signal rule</span>
+          <div class="nav-demo"><div class="site-nav__inner"><span class="wordmark">Alexander Torres</span><div class="site-nav__links"><a href="#components">Experience</a><a href="#components">About</a><a href="#components" class="is-current">Reading</a><a href="#components">Contact</a></div></div></div>
+        </div>
+
+        <div>
+          <span class="group-label sg-label">Entry rows: default and hover</span>
+          <div class="entries">
+            <article class="entry">
+              <span class="entry__marker">2026</span>
+              <div>
+                <h3 class="entry__title">Intern <span class="entry__org">· KMF Investments</span></h3>
+                <ul class="entry__list"><li>Built a production-ready web application for the research team that compares public financial data across quarterly reports and companies, speeding up cross-company analysis.</li></ul>
+              </div>
+            </article>
+            <article class="entry is-hover">
+              <span class="entry__marker">2023–26</span>
+              <div>
+                <h3 class="entry__title">Head Lifeguard <span class="entry__org">· The Woodlands Township</span></h3>
+                <p class="entry__sub">Lifeguard 2023–2024 · Head Lifeguard 2025–2026</p>
+                <ul class="entry__list"><li>1,400+ hours on duty; 4× Star Guard Award and Forestgate Lifeguard of the Year.</li></ul>
+                <ul class="inline-list inline-list--small" role="list" style="margin-top:var(--space-4)"><li>CPR</li><li>First Aid</li><li>AED</li><li>Oxygen Administration</li><li>Bloodborne Pathogens</li></ul>
+              </div>
+            </article>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div>
+            <span class="group-label sg-label">Skills: an inline list, never pills</span>
+            <p class="group-label" style="margin-bottom:var(--space-2)">Programming</p>
+            <ul class="inline-list" role="list"><li>Python</li><li>JavaScript</li><li>React</li><li>Node.js</li><li>HTML / CSS</li><li>SQL</li></ul>
+          </div>
+          <div>
+            <span class="group-label sg-label">Facts</span>
+            <dl class="facts">
+              <div><dt>Based in</dt><dd>The Woodlands, TX</dd></div>
+              <div><dt>Studying</dt><dd>B.S. Industrial Distribution</dd></div>
+              <div><dt>GPA</dt><dd>3.3</dd></div>
+            </dl>
+          </div>
+        </div>
+
+        <div>
+          <span class="group-label sg-label">The lit lane: currently reading (the only bright panel)</span>
+          <article class="now">
+            <div class="cover is-missing"><span class="cover__fallback" aria-hidden="true">TS</span></div>
+            <div>
+              <h3 class="now__title">The Stranger</h3>
+              <p class="book__meta">Albert Camus · Existential fiction</p>
+              <p class="now__status">Reading now</p>
+            </div>
+          </article>
+        </div>
+
+        <div>
+          <span class="group-label sg-label">Book rows: cover, fallback when there is no cover, hover</span>
+          <div class="books">
+            <article class="book">
+              <div class="cover"><img src="https://covers.openlibrary.org/b/isbn/9780441013593-M.jpg?default=false" alt="" loading="lazy" width="48" height="72" onerror="this.parentNode.classList.add('is-missing')"><span class="cover__fallback" aria-hidden="true">D</span></div>
+              <div><h3 class="book__title">Dune</h3><p class="book__meta">Frank Herbert · Science fiction</p></div>
+              <div class="book__end"><span class="book__date"><time datetime="2023-01-17">Jan 17, 2023</time></span><a class="link-out" href="#components" aria-label="Dune on Goodreads">Link <svg aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
+            </article>
+            <article class="book is-hover">
+              <div class="cover is-missing"><span class="cover__fallback" aria-hidden="true">MS</span></div>
+              <div><h3 class="book__title">Morning Star</h3><p class="book__meta">Pierce Brown · Science fiction</p></div>
+              <div class="book__end"><span class="book__date"><time datetime="2026-03-10">Mar 10, 2026</time></span><a class="link-out" href="#components" aria-label="Morning Star on Goodreads">Link <svg aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
+            </article>
+          </div>
+          <p class="empty-state">No books match that search. Try another title, author, or year.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== LIGHT SET ===== -->
+    <section id="dark" class="lane-wrap sg-block">
+      <h2 class="section-title">Dark set</h2>
+      <p class="prose">Defined and contrast-checked, not switched on anywhere. Any element with <code>data-theme="dark"</code> takes these values; the same components render unchanged.</p>
+      <div class="theme-preview" data-theme="dark">
+        <p class="cue">Texas A&amp;M University · Class of 2029</p>
+        <div class="btn-row"><a class="btn btn--primary" href="#dark">Résumé (PDF)</a><a class="btn" href="#dark">Email</a><a class="btn" href="#dark">LinkedIn</a></div>
+        <div class="lane-line"></div>
+        <div class="entries">
+          <article class="entry is-hover"><span class="entry__marker">2026</span><div><h3 class="entry__title">Intern <span class="entry__org">· KMF Investments</span></h3><p class="entry__body">Worked with React, Node.js, Google Cloud, SQL and BigQuery to support investment-research interfaces.</p></div></article>
+        </div>
+        <div class="controls-demo"><input class="input" type="search" placeholder="Search title or author" aria-label="Search (dark preview)"><div class="select-wrap"><select class="select" aria-label="Year (dark preview)"><option>All years</option></select></div></div>
+      </div>
+    </section>
+
+    <!-- ===== RULES ===== -->
+    <section id="rules" class="lane-wrap sg-block">
+      <h2 class="section-title">Rules</h2>
+      <ul class="rules-list">
+        <li>Pages link <code>system.css</code> (which loads <code>tokens.css</code>). A page's own CSS arranges layout from tokens and never adds a colour, size, radius, duration or font.</li>
+        <li>Maroon is scarce: the action buttons (all filled maroon on the live pages), links, the currently-reading lane, the signal rule and the Texas A&amp;M cue. Nothing else is filled maroon.</li>
+        <li>The maroon-tinted section grounds are neutrals, not accents; only the deepest steps read as colour.</li>
+        <li>No labels or kickers above headings, no pills, no rounded cards, no shadows, no gradients, no monospace, no emoji or glyph icons (draw them as SVG).</li>
+        <li>Left-lane markers carry real information (years), never decorative section numbers.</li>
+        <li>Pages sit on one plain ground; the depth tokens are kept for later use. Hovering a row shades it faintly (<code>--color-hover-tint</code>) and draws the signal rule.</li>
+        <li>Prose never runs wider than <code>--measure</code>.</li>
+        <li>Every interactive element has hover and keyboard-focus states; motion respects reduced-motion settings.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="site-footer"><div class="lane-wrap">Lane Lines style guide · source of truth for Torres42.github.io</div></footer>
+</body>
+</html>

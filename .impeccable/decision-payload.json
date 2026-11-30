@@ -1,0 +1,194 @@
+{
+  "title": "Choose the visual world",
+  "question": "Which direction should shape the shared light identity for the homepage and Reading page?",
+  "options": [
+    {
+      "id": "campus-wayfinding",
+      "kind": "assigned",
+      "label": "The Campus Wayfinding Plate",
+      "kicker": "THE ROLL",
+      "lineage": "University campus directional signs",
+      "thesis": "A recruiter can find the important parts of Alexander's story as quickly as a visitor finds a campus destination.",
+      "palette": ["#f7f8f5", "#202523", "#500000", "#416b83"],
+      "materials": ["painted sign enamel", "high-contrast lettering", "directional rules"],
+      "viewport": "Alexander's name and field are the primary destination; working section links and the résumé action are immediately legible, with a real experience entry beginning below.",
+      "risk": "The wayfinding language could become a decorative journey metaphor; arrows and route marks belong only where they help navigation.",
+      "raised": [
+        {
+          "from": "WebGL shader portal",
+          "raise": "The first view commits to one unmistakable focal point instead of treating every section as equal."
+        },
+        {
+          "from": "Film cutting bench select rail",
+          "raise": "Every section link has a clear destination, and the active location stays visible."
+        },
+        {
+          "from": "Metal forging scale shower",
+          "raise": "Experience entries use crisp, measured facts rather than decorative story cards."
+        },
+        {
+          "from": "Accretion disk threshold",
+          "raise": "The page keeps a deliberate reading sequence from profile to work, involvement, skills, and reading."
+        },
+        {
+          "from": "Posada penny-press broadside",
+          "raise": "Typography uses a strong headline-to-detail contrast without adding illustrative motifs."
+        }
+      ],
+      "wireframe": {
+        "cols": 12,
+        "rows": 10,
+        "regions": [
+          {"label": "destination navigation", "x": 0, "y": 0, "w": 12, "h": 1},
+          {"label": "Alexander Torres / primary destination", "x": 0, "y": 1, "w": 12, "h": 2, "accent": true},
+          {"label": "field and class marker", "x": 0, "y": 3, "w": 4, "h": 1},
+          {"label": "profile and internship goal", "x": 0, "y": 4, "w": 8, "h": 2},
+          {"label": "résumé action", "x": 9, "y": 4, "w": 3, "h": 2, "accent": true},
+          {"label": "first experience waypoint", "x": 0, "y": 7, "w": 12, "h": 3}
+        ]
+      }
+    },
+    {
+      "id": "student-fieldbook",
+      "kind": "pick",
+      "label": "The Student Fieldbook",
+      "kicker": "IMPECCABLE’S PICK",
+      "lineage": "A student's field notes and annotated reference pages",
+      "thesis": "A personal fieldbook pairs clear professional evidence with the small details that make a student more than a résumé.",
+      "palette": ["#fbfbf8", "#222522", "#500000", "#416b83"],
+      "materials": ["bright note stock", "margin rules", "ink annotations"],
+      "viewport": "A large name opens a clean field note; concise profile facts and a résumé action share the first spread, while the first experience entry provides immediate evidence.",
+      "risk": "Field notes can suggest unprovided personal anecdotes; use only the confirmed profile and experience content, not invented reflections.",
+      "wireframe": {
+        "cols": 12,
+        "rows": 10,
+        "regions": [
+          {"label": "navigation index", "x": 0, "y": 0, "w": 12, "h": 1},
+          {"label": "name and class as field heading", "x": 0, "y": 1, "w": 9, "h": 2, "accent": true},
+          {"label": "profile facts", "x": 0, "y": 3, "w": 4, "h": 3},
+          {"label": "intro and internship goal", "x": 4, "y": 3, "w": 5, "h": 3},
+          {"label": "résumé action", "x": 9, "y": 3, "w": 3, "h": 2, "accent": true},
+          {"label": "first experience note", "x": 0, "y": 7, "w": 12, "h": 3}
+        ]
+      }
+    },
+    {
+      "id": "challenger-webgl",
+      "kind": "challenger",
+      "catalogId": "webgl-shader-portal",
+      "label": "Shader Portal",
+      "verdict": "declined",
+      "lineage": "Full-bleed experiential shader studio",
+      "thesis": "One immersive shader fills the viewport while minimal navigation floats over it.",
+      "palette": ["#10151f", "#54d7c8", "#eff0e8"],
+      "materials": ["fragment shader", "film grain", "light"],
+      "viewport": "A full-screen animated field carries the name and thin links into the next page.",
+      "case": "The visual field has no confirmed personal meaning and would compete with the content recruiters came to assess.",
+      "kept": "Give the first viewport one unmistakable focal point.",
+      "hero": "https://impeccable.style/worlds/cards/webgl-shader-portal-hero.webp",
+      "board": "https://impeccable.style/worlds/cards/webgl-shader-portal.webp"
+    },
+    {
+      "id": "challenger-cutting-bench",
+      "kind": "challenger",
+      "catalogId": "operate-a-cutting-bench-select-rail",
+      "label": "Film Cutting Bench",
+      "verdict": "declined",
+      "lineage": "Film editing select rail and pinned trims",
+      "thesis": "A perforated rail strings content into frames and pins deferred material below.",
+      "palette": ["#080909", "#ef841f", "#ffffff"],
+      "materials": ["film grain", "punched stock", "folded tape"],
+      "viewport": "The profile travels along a snapped film strip, with content held in separate frames.",
+      "case": "The film-editing tool has no confirmed connection to Alexander and its black-orange world conflicts with the light direction.",
+      "kept": "Keep navigation destinations explicit and the active section easy to locate.",
+      "hero": "https://impeccable.style/worlds/cards/operate-a-cutting-bench-select-rail-hero.webp",
+      "board": "https://impeccable.style/worlds/cards/operate-a-cutting-bench-select-rail.webp"
+    },
+    {
+      "id": "challenger-forge",
+      "kind": "challenger",
+      "catalogId": "metal-forging-patina-blacksmith-scale-shower",
+      "label": "Forging Scale Shower",
+      "verdict": "declined",
+      "lineage": "Blacksmith's power hammer and worked iron",
+      "thesis": "Each impact makes the workpiece measurably longer, turning progress into a visible transformation.",
+      "palette": ["#17191a", "#686d6b", "#d44720"],
+      "materials": ["anvil steel", "forge heat", "black scale"],
+      "viewport": "A work entry changes shape with each measured step, revealing facts after each impact.",
+      "case": "The forge is unrelated to the owner's experience, and its dark industrial palette conflicts with the light, collegiate direction.",
+      "kept": "Keep achievement details concrete and measured.",
+      "hero": "https://impeccable.style/worlds/cards/metal-forging-patina-blacksmith-scale-shower-hero.webp",
+      "board": "https://impeccable.style/worlds/cards/metal-forging-patina-blacksmith-scale-shower.webp"
+    },
+    {
+      "id": "challenger-accretion",
+      "kind": "challenger",
+      "catalogId": "galaxies-nebulae-deep-time-accretion-disk-threshold",
+      "label": "Accretion Disk",
+      "verdict": "declined",
+      "lineage": "Black-hole accretion disk and photon ring",
+      "thesis": "An immersive horizon bends light, with each section orbiting a central void.",
+      "palette": ["#080a10", "#b8d7f0", "#d95d39", "#d6b547"],
+      "materials": ["void", "light", "photon ring"],
+      "viewport": "The name and links orbit a black center; scrolling crosses the horizon into experience.",
+      "case": "The space imagery supplies no truthful personal evidence and makes the page's actual work harder to scan.",
+      "kept": "Maintain one deliberate reading sequence with unmistakable section transitions.",
+      "hero": "https://impeccable.style/worlds/cards/galaxies-nebulae-deep-time-accretion-disk-threshold-hero.webp",
+      "board": "https://impeccable.style/worlds/cards/galaxies-nebulae-deep-time-accretion-disk-threshold.webp"
+    },
+    {
+      "id": "challenger-posada",
+      "kind": "challenger",
+      "catalogId": "posters-covers-sleeves-posada-calavera-broadside",
+      "label": "Penny-Press Broadside",
+      "verdict": "declined",
+      "lineage": "Relief-engraved penny-press news sheet",
+      "thesis": "A single loud sheet puts a headline over dense, two-column copy.",
+      "palette": ["#f5f0e2", "#171717", "#b72e1e"],
+      "materials": ["coarse newsprint", "relief ink", "wood type"],
+      "viewport": "A large title tops a printed profile with columns of densely packed evidence.",
+      "case": "The relief-engraved skeleton imagery and historical news voice have no confirmed link to the owner or the content.",
+      "kept": "Use decisive type scale and high contrast without adding an unsupported illustration.",
+      "hero": "https://impeccable.style/worlds/cards/posters-covers-sleeves-posada-calavera-broadside-hero.webp",
+      "board": "https://impeccable.style/worlds/cards/posters-covers-sleeves-posada-calavera-broadside.webp"
+    },
+    {
+      "id": "challenger-stickers",
+      "kind": "challenger",
+      "catalogId": "vernacular-ephemera-layered-sticker-accretion",
+      "label": "Sticker Accretion",
+      "verdict": "declined",
+      "lineage": "A road case built up with years of tour stickers",
+      "thesis": "Overlapping stickers turn the surface into a layered record of places and time.",
+      "palette": ["#111111", "#f0e5c4", "#e75433", "#416b83"],
+      "materials": ["scuffed case laminate", "vinyl", "adhesive"],
+      "viewport": "A name and facts appear as layered marks; visitors peel layers to find earlier details.",
+      "case": "There are no authentic personal stickers or tour references to use, and layered labels would weaken recruiter-facing legibility.",
+      "kept": "Let personal character come from real content, not invented decorative artifacts.",
+      "hero": "https://impeccable.style/worlds/cards/vernacular-ephemera-layered-sticker-accretion-hero.webp",
+      "board": "https://impeccable.style/worlds/cards/vernacular-ephemera-layered-sticker-accretion.webp"
+    }
+  ],
+  "reroll": {"registers": ["safer", "bolder"]},
+  "buildPath": {"value": "code", "toggle": false},
+  "canon": true,
+  "canonCard": {
+    "kind": "canon",
+    "label": "The category standard",
+    "thesis": "A familiar student portfolio: conventional hero, résumé button, and résumé sections in a clean neutral grid.",
+    "palette": ["#ffffff", "#202124", "#500000"],
+    "materials": ["flat white surface", "clean grid", "thin dividers"],
+    "viewport": "Name and internship goal above the résumé action; experience and skills follow in familiar sections.",
+    "risk": "Easy to understand, but unlikely to feel distinct from another student portfolio.",
+    "wireframe": {
+      "cols": 12,
+      "rows": 10,
+      "regions": [
+        {"label": "navigation", "x": 0, "y": 0, "w": 12, "h": 1},
+        {"label": "name, summary, actions", "x": 0, "y": 1, "w": 12, "h": 4, "accent": true},
+        {"label": "experience card", "x": 0, "y": 6, "w": 6, "h": 3},
+        {"label": "skills card", "x": 6, "y": 6, "w": 6, "h": 3}
+      ]
+    }
+  }
+}
