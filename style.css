@@ -24,6 +24,7 @@
 .home-section { padding-block: var(--space-8) var(--space-9); }
 .home-section > .lane-wrap > .section-title { margin-bottom: var(--space-6); }
 .home-section--lead { padding-top: var(--space-6); }
+#about { padding-block: 0; }
 
 .about-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: var(--space-8); align-items: start; }
 .skill-groups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-6); }
