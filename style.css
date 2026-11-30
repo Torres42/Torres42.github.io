@@ -9,9 +9,11 @@
   display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; column-gap: var(--space-7);
   padding-block: var(--space-8) var(--space-7);
 }
-.hero .meta { margin-top: var(--space-5); }
-.hero .lead { margin-top: var(--space-5); }
-.hero .btn-row { margin-top: var(--space-6); }
+.hero__content { min-width: 0; }
+.hero .meta { margin-top: var(--space-5); font-size: var(--type-body); }
+.hero .meta .cue { color: inherit; }
+.hero .lead { max-width: none; margin-top: var(--space-5); }
+.hero .btn-row { margin-top: var(--space-8); }
 
 .portrait {
   width: var(--portrait-w); aspect-ratio: 4 / 5; overflow: hidden;
@@ -24,9 +26,7 @@
 .home-section { padding-block: var(--space-8) var(--space-9); }
 .home-section > .lane-wrap > .section-title { margin-bottom: var(--space-6); }
 .home-section--lead { padding-top: var(--space-6); }
-#about { padding-block: 0; }
 
-.about-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: var(--space-8); align-items: start; }
 .skill-groups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-6); }
 .skill-groups .group-label { margin-bottom: var(--space-3); font-size: var(--type-small); }
 .skill-groups .inline-list { font-size: var(--type-body-lg); }
@@ -45,19 +45,25 @@
 .quote p { font-size: var(--type-lead); line-height: var(--leading-tight); }
 .quote cite { display: block; margin-top: var(--space-2); color: var(--color-text-muted); font-size: var(--type-small); font-style: normal; }
 .reading-head .now { margin-top: var(--space-7); }
-.now .link-out { margin-top: var(--space-3); }
 
 .book-section { padding-block: var(--space-7) var(--space-9); }
 .book-toolbar { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-3) var(--space-5); margin-bottom: var(--space-5); }
 .book-count { color: var(--color-text-muted); font-size: var(--type-small); }
 .book-filters { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--space-3); max-width: calc(var(--measure) * 0.9); margin-bottom: var(--space-6); }
+.book-list-heading {
+  display: grid; grid-template-columns: calc(var(--cover-w) + var(--space-2)) minmax(0, 1fr) auto; column-gap: var(--space-5);
+  margin-bottom: var(--space-2); color: var(--color-text-muted); font-size: var(--type-small);
+}
+.book-list-heading__date { grid-column: 3; justify-self: end; }
 
 /* ---------- Phones ---------- */
 @media (max-width: 40rem) {
   .hero { grid-template-columns: 1fr; row-gap: var(--space-6); padding-top: var(--space-7); }
   .portrait { order: -1; }
-  .about-grid, .skill-groups, .reading-intro { grid-template-columns: 1fr; gap: var(--space-6); }
+  .skill-groups, .reading-intro { grid-template-columns: 1fr; gap: var(--space-6); }
   .book-filters { grid-template-columns: 1fr; }
+  .book-list-heading { grid-template-columns: calc(var(--cover-w) + var(--space-2)) minmax(0, 1fr); }
+  .book-list-heading__date { grid-column: 2; }
 }
 .entry .link-out { margin-top: var(--space-3); }
 .now__label { margin-bottom: var(--space-1); }
