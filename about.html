@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>About the site | Alexander Torres</title>
+  <meta name="description" content="How Alexander Torres's personal site was designed and built, with the code behind each decision.">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="preload" href="assets/fonts/big-shoulders-display-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip-link" href="#about">Skip to content</a>
+
+  <header class="site-nav">
+    <div class="lane-wrap site-nav__inner">
+      <a href="index.html#top" class="wordmark" aria-label="Alexander Torres, home">AT</a>
+      <nav class="site-nav__links" aria-label="Main navigation">
+        <a href="index.html#experience">Experience</a>
+        <a href="index.html#involvement">Involvement</a>
+        <a href="index.html#skills">Skills</a>
+        <a href="index.html#contact">Contact</a>
+        <a href="reading.html">Reading</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="about" class="lane-wrap about">
+    <h1>About the site</h1>
+    <p class="about__lede">I built this site by hand in VS Code, drawing on a lot of the web development skills I learned as an intern at <a href="index.html#experience">KMF Investments</a> in Summer 2026, with plenty of help from GitHub Copilot and Claude. It uses plain HTML, CSS and a little JavaScript. There's no framework and no build step; the only outside library is GSAP, which runs the fade-in animations. Below is how it was made and the decisions that shaped it.</p>
+    <p>Most of the site came together in about 24 hours, using my résumé as the basis for its structure. Copilot and Claude did most of the big picture stuff, but I made the calls on how it should look and what stayed or got cut. The first version was the trademark black-background, robotic-looking Claude HTML file, and it took a lot of trial and error to turn it into a simple design that looked human. I used Impeccable and really liked its "Night Lane" template, but even that got stripped down and built back up again. Using the Zen of Python as a spiritual guide ("Beautiful is better than ugly. Simple is better than complex."), I settled on plain black and white with maroon accents for Texas A&amp;M of course (Gig 'em!).</p>
+    <p>The logos in the Experience and Involvement sections were downloaded from each organization's website. Most book covers on the Reading page load automatically from Open Library, a free online book catalog. When the cover it pulled didn't match the edition I read, I downloaded mine and stored it with the site instead. Both the logos and book covers live in an assets folder.</p>
+    <p>My reading data comes from the mobile app I use to track books, which thankfully lets you export everything as a CSV file. I trimmed that export down to the four things I wanted (title, author, genre and date finished), added a cover and Goodreads link for each book, and saved the result. The list started out written directly in the HTML, but I later learned that keeping the books as data (in a .json file) means adding a new one takes a single short entry, and the page builds everything else on its own.</p>
+    <p>Overall, I'd recommend that anyone interested in software or web design give something like this a try. AI is making software more accessible than ever, and everything here (except the domain name, thanks Dad!) was free, although I did hit about 75% of my GitHub Copilot usage limit at one point. Whether you're thinking about building your own site, want to recommend a book, or want to offer me an internship or job, please <a href="index.html#contact">reach out</a>, I'd love to hear from you!</p>
+  </main>
+
+  <footer class="site-footer">
+    <div class="lane-wrap">© <span id="year"></span> · Alexander Torres</div>
+  </footer>
+
+  <a href="about.html" class="site-tool" aria-label="About the site" aria-current="page">
+    <img src="assets/logos/wrench.png" alt="" width="44" height="44">
+    <span class="site-tool__label" aria-hidden="true">About the site</span>
+  </a>
+  <script>document.getElementById("year").textContent = new Date().getFullYear();</script>
+</body>
+</html>

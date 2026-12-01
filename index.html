@@ -198,6 +198,11 @@
     <div class="lane-wrap">© <span id="year"></span> · Alexander Torres</div>
   </footer>
 
+  <a href="about.html" class="site-tool" aria-label="About the site">
+    <img src="assets/logos/wrench.png" alt="" width="44" height="44">
+    <span class="site-tool__label" aria-hidden="true">About the site</span>
+  </a>
+
   <script>
     document.getElementById("year").textContent = new Date().getFullYear();
 
@@ -289,17 +294,48 @@
 
       gsap.registerPlugin(window.ScrollTrigger);
 
+      // Split the name into letters so they can fade in left to right.
+      // Each word stays in a no-wrap span so the name still breaks between words.
+      const name = document.querySelector(".hero__content > .name");
+      const letters = [];
+      if (name) {
+        const text = name.textContent.trim();
+        name.setAttribute("aria-label", text);
+        name.textContent = "";
+        text.split(/\s+/).forEach((word, i) => {
+          if (i > 0) name.append(" ");
+          const wordEl = document.createElement("span");
+          wordEl.setAttribute("aria-hidden", "true");
+          wordEl.style.whiteSpace = "nowrap";
+          for (const ch of word) {
+            const letter = document.createElement("span");
+            letter.textContent = ch;
+            wordEl.append(letter);
+            letters.push(letter);
+          }
+          name.append(wordEl);
+        });
+      }
+
       const heroItems = gsap.utils.toArray(
-        ".hero__content > .name, .hero__content > .meta, .hero__content > .lead, .hero__content > .btn-row > .btn"
+        ".hero__content > .meta, .hero__content > .lead, .hero__content > .btn-row > .btn"
       );
-      gsap.fromTo(heroItems, { autoAlpha: 0, y: rise }, {
+      const heroIntro = gsap.timeline();
+      heroIntro.fromTo(letters, { autoAlpha: 0 }, {
+        autoAlpha: 1,
+        duration: reducedMotion ? 0.36 : 0.6,
+        stagger: reducedMotion ? 0 : 0.05,
+        ease: "power1.out",
+        clearProps: "opacity,visibility"
+      });
+      heroIntro.fromTo(heroItems, { autoAlpha: 0, y: rise }, {
         autoAlpha: 1,
         y: 0,
         duration,
         stagger: reducedMotion ? 0.0576 : 0.1152,
         ease: "power2.out",
         clearProps: "opacity,visibility,transform"
-      });
+      }, reducedMotion ? 0 : 0.45);
 
       const revealItems = gsap.utils.toArray(
         "#experience .entry, #involvement .entry, #skills .skill-groups > div"
@@ -308,7 +344,7 @@
         gsap.fromTo(item, { autoAlpha: 0, y: rise }, {
           autoAlpha: 1,
           y: 0,
-          duration,
+          duration: duration * 1.3,
           ease: "power2.out",
           clearProps: "opacity,visibility,transform",
           scrollTrigger: {

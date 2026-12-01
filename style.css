@@ -15,6 +15,68 @@
 /* ---------- Site nav: monogram wordmark ---------- */
 .site-nav .wordmark { font-size: var(--type-callout); }
 
+/* ---------- Wrench link to the About page, at the bottom-right corner of the page ---------- */
+/* Sits at the very end of the page (beside the footer) and scrolls with it, rather than floating.
+   Label fades in to the left of the wrench on hover or keyboard focus. Size: change 44px (in both places below). */
+body { position: relative; }
+.site-tool {
+  position: absolute; right: var(--space-4); z-index: 1;
+  /* Centred on the footer line: footer bottom padding + half the text line - half the wrench box. */
+  bottom: calc(var(--space-7) + var(--type-small) * var(--leading-body) / 2 - (44px + 2 * var(--space-1)) / 2);
+  display: block; padding: var(--space-1); line-height: 0;
+  opacity: 0.6; transition: opacity var(--dur-base) var(--ease-out);
+}
+.site-tool:hover, .site-tool:focus-visible { opacity: 1; }
+.site-tool img { display: block; width: 44px; height: 44px; object-fit: contain; }
+.site-tool__label {
+  position: absolute; top: 50%; right: calc(100% + var(--space-2)); transform: translateY(-50%);
+  padding: var(--space-1) var(--space-2); white-space: nowrap; line-height: var(--leading-tight);
+  background: var(--color-text); color: var(--color-ground); font-size: var(--type-small);
+  opacity: 0; pointer-events: none;
+  transition: opacity var(--dur-base) var(--ease-out);
+}
+.site-tool:hover .site-tool__label, .site-tool:focus-visible .site-tool__label { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .site-tool, .site-tool__label { transition: none; } }
+
+/* ---------- About the site: typewriter text in Courier Prime ---------- */
+.about {
+  padding-block: var(--space-8) var(--space-9);
+  font-family: "Courier Prime", "Courier New", monospace; font-size: var(--type-body-lg); line-height: var(--leading-body);
+}
+.about > *, .about section > * { max-width: var(--measure); }
+.about > * { margin-inline: auto; } /* one column centred on the page; paragraphs stay left-aligned inside it */
+.about h1 { text-align: center; font-size: var(--type-section); font-weight: var(--weight-bold); line-height: var(--leading-heading); }
+.about h2 {
+  margin-bottom: var(--space-4); padding-top: var(--space-5);
+  border-top: 1px solid #000;
+  font-size: var(--type-title); font-weight: var(--weight-bold); line-height: var(--leading-tight);
+}
+.about section { margin-top: var(--space-8); scroll-margin-top: calc(var(--nav-height) + var(--space-5)); }
+.about p + p, .about p + pre, .about pre + p, .about ul + p, .about p + ul { margin-top: var(--space-4); }
+.about__lede { margin-top: var(--space-5); } /* first paragraph: same size as the rest, just spaced from the title */
+.about a { color: var(--color-accent); }
+.about code { font-family: inherit; font-weight: var(--weight-bold); }
+.about pre {
+  max-width: none; overflow-x: auto;
+  margin-block: var(--space-4); padding: var(--space-4) var(--space-5);
+  border-left: var(--rule-signal) solid var(--color-accent);
+  background: color-mix(in srgb, var(--color-text) 4%, var(--color-ground));
+  font-size: var(--type-small); line-height: 1.5; tab-size: 2;
+}
+.about pre code { font-weight: var(--weight-regular); }
+.about ul, .about ol { padding-left: var(--space-5); }
+.about li + li { margin-top: var(--space-3); }
+.about li::marker { color: var(--color-accent); }
+.about__toc { margin-top: var(--space-7); }
+.about__toc ol { columns: 2; column-gap: var(--space-7); font-size: var(--type-body); }
+.about__toc li + li { margin-top: var(--space-1); }
+.about__toc li { break-inside: avoid; }
+.about__updated { margin-top: var(--space-8); color: var(--color-text-muted); font-size: var(--type-small); }
+@media (max-width: 40rem) {
+  .about__toc ol { columns: 1; }
+  .about pre { margin-inline: calc(-1 * var(--lane)); padding-inline: var(--lane); border-left: 0; }
+}
+
 /* ---------- Home: lead ---------- */
 .hero {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; column-gap: var(--space-7);
