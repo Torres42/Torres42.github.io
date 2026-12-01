@@ -35,6 +35,7 @@ body {
 .hero__content { min-width: 0; }
 .hero .meta { margin-top: var(--space-5); font-size: var(--type-body); }
 .hero .meta .cue { color: inherit; }
+.cue::before { flex: none; } /* keep every dash the full --cue-length; long lines wrap instead of squeezing it */
 .hero .lead { max-width: none; margin-top: var(--space-5); }
 .hero .btn-row { margin-top: var(--space-6); }
 .email-copy-feedback {
