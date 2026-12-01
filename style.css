@@ -16,6 +16,9 @@
   .site-nav__links a { font-size: var(--type-small); } /* phones: back down to 15px with tighter gaps so more tabs fit on one row */
 }
 
+/* ---------- Hero name: slightly looser letter spacing (was -0.005em) ---------- */
+.name { letter-spacing: 0.06em; }
+
 /* ---------- Site nav: monogram wordmark ---------- */
 .site-nav .wordmark { font-size: var(--type-callout); }
 
@@ -24,7 +27,10 @@
    Label fades in to the left of the wrench on hover or keyboard focus. Size: change 44px (in both places below). */
 body { position: relative; }
 .site-tool {
-  position: absolute; right: var(--space-4); z-index: 1;
+  position: absolute; z-index: 1;
+  /* Mirrors the footer text's left edge: the wrench's right edge sits on the content column's right edge
+     (same centring maths as .lane-wrap, minus the link's own padding so the icon itself lines up). */
+  right: calc(max(0px, (100% - var(--content-max) - 2 * var(--lane)) / 2) + var(--lane) - var(--space-1));
   /* Centred on the footer line: footer bottom padding + half the text line - half the wrench box. */
   bottom: calc(var(--space-7) + var(--type-small) * var(--leading-body) / 2 - (44px + 2 * var(--space-1)) / 2);
   display: block; padding: var(--space-1); line-height: 0;
@@ -100,6 +106,19 @@ body { position: relative; }
 .cue::before { flex: none; } /* keep every dash the full --cue-length; long lines wrap instead of squeezing it */
 .hero .lead { max-width: none; margin-top: var(--space-5); }
 .hero .btn-row { margin-top: var(--space-6); }
+/* Everything above the black line is centred: name, cue lines, intro paragraph and buttons. */
+.hero__content { text-align: center; }
+.hero .meta, .hero .btn-row { justify-content: center; }
+/* The row shrinks to the buttons' width and is centred; the "copied" note is taken out of the flow and hung
+   off the row's right edge (just right of Email), so the buttons stay centred and don't shift when it appears. */
+.hero .btn-row { position: relative; width: fit-content; margin-inline: auto; }
+.hero .email-copy-feedback {
+  position: absolute; left: calc(100% + var(--space-3)); top: 50%; transform: translateY(-50%);
+  white-space: nowrap; text-align: left;
+}
+@media (max-width: 40rem) { /* no room to the right on phones: drop it under the buttons instead */
+  .hero .email-copy-feedback { left: 0; right: 0; top: calc(100% + var(--space-2)); transform: none; text-align: center; white-space: normal; }
+}
 .email-copy-feedback {
   align-self: center; min-width: 0; overflow-wrap: anywhere;
   color: var(--color-text-muted); font-size: var(--type-small);
@@ -200,7 +219,16 @@ body { position: relative; }
 }
 .entry__title a { text-decoration: none; }
 .entry__title a:hover { text-decoration: underline; }
-#involvement .entry__body { font-size: calc(var(--type-body) * 1.3); }
+/* Involvement: about 15% smaller than Experience: text, date, logo and row padding. */
+#involvement .entry__body { font-size: calc(var(--type-body) * 1.1); }   /* was 1.3 */
+#involvement .entry__title { font-size: calc(var(--type-title) * 0.85); }
+#involvement .entry__marker { font-size: calc(var(--type-marker) * 0.85); }
+#involvement .entry { padding-block: var(--space-5); grid-template-columns: minmax(5rem, 7.5rem) minmax(0, 1fr); } /* was --space-6 and 6–9rem */
+#involvement .entry__logo { width: 6.5rem; }   /* was 8rem */
+@media (max-width: 40rem) {
+  #involvement .entry { grid-template-columns: 1fr; } /* keep the phone layout stacked */
+  #involvement .entry__logo { width: 4.25rem; }       /* was 5rem */
+}
 /* Involvement: date and logo share one centred column, so short and long dates line up. */
 .entry__side { display: flex; flex-direction: column; align-items: center; text-align: center; }
 .entry__logo { display: block; width: 8rem; max-width: 100%; height: auto; margin-top: var(--space-4); object-fit: contain; }

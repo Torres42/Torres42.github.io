@@ -321,13 +321,32 @@
         ".hero__content > .meta, .hero__content > .lead, .hero__content > .btn-row > .btn"
       );
       const heroIntro = gsap.timeline();
+      const letterFade = reducedMotion ? 0.36 : 0.78;
+      const letterStagger = reducedMotion ? 0 : 0.065;
+
+      // Letters first appear as a black outline with a white fill, then fill in solid
+      // half a second after each one has finished fading in. Skipped for reduced motion.
+      if (name && !reducedMotion) {
+        const ink = getComputedStyle(name).color;
+        const paper = getComputedStyle(document.documentElement).getPropertyValue("--color-ground").trim() || "#fff";
+        letters.forEach((l) => { l.style.color = paper; l.style.webkitTextStroke = `1.5px ${ink}`; });
+        heroIntro.to(letters, {
+          color: ink,
+          duration: 0.4,
+          stagger: letterStagger,
+          ease: "power1.inOut",
+          clearProps: "color",
+          onComplete: () => letters.forEach((l) => { l.style.webkitTextStroke = ""; })
+        }, letterFade + 0.5);
+      }
+
       heroIntro.fromTo(letters, { autoAlpha: 0 }, {
         autoAlpha: 1,
-        duration: reducedMotion ? 0.36 : 0.78,
-        stagger: reducedMotion ? 0 : 0.065,
+        duration: letterFade,
+        stagger: letterStagger,
         ease: "power1.out",
         clearProps: "opacity,visibility"
-      });
+      }, 0);
       heroIntro.fromTo(heroItems, { autoAlpha: 0, y: rise }, {
         autoAlpha: 1,
         y: 0,
