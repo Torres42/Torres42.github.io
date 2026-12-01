@@ -4,6 +4,21 @@
    ===================================================================== */
 @import url("system.css");
 
+/* ---------- Page background: the original ground colour with a fine dark-gray grain ---------- */
+/* Strength: change opacity='0.1' near the end of the url (higher = stronger). */
+body {
+  background-color: var(--color-ground);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.2 0 0 0 0 0.2 0 0 0 0 0.2 1 0 0 0 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.25'/%3E%3C/svg%3E");
+  background-size: 160px 160px;
+}
+
+/* ---------- Site nav: thin black line separating the bar from the page ---------- */
+/* Thickness: change 1px (e.g. 2px). Colour: change #000. */
+.site-nav { border-bottom: 1px solid #000; }
+
+/* ---------- Site nav: monogram wordmark ---------- */
+.site-nav .wordmark { font-size: var(--type-callout); }
+
 /* ---------- Home: lead ---------- */
 .hero {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; column-gap: var(--space-7);
@@ -42,7 +57,7 @@
 .skill-groups .inline-list { font-size: var(--type-body-lg); }
 
 .contact .section-title { margin-top: var(--space-8); margin-bottom: var(--space-4); }
-.contact .prose { margin-bottom: var(--space-6); }
+.contact .prose { margin-bottom: var(--space-6); max-width: none; font-size: clamp(var(--type-body), 1.6vw, var(--type-lead)); } /* sized to fit the sentence on one line */
 
 /* ---------- Reading ---------- */
 .reading-head { padding-block: var(--space-8) var(--space-6); }
@@ -52,9 +67,46 @@
   letter-spacing: var(--tracking-display); text-transform: uppercase;
 }
 .reading-intro { max-width: var(--measure); margin-top: var(--space-6); }
-.quote p { font-size: var(--type-lead); line-height: var(--leading-tight); }
+.quote p { font-size: calc(var(--type-title) * 7 / 6); line-height: var(--leading-tight); }
 .quote cite { display: block; margin-top: var(--space-2); color: var(--color-text-muted); font-size: var(--type-small); font-style: normal; }
-.reading-head .now { margin-top: var(--space-7); }
+/* Header: title + quote on the left, a decorative fan of 4 chosen covers on the right. */
+.reading-head__top { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-7); }
+.cover-feature { margin-right: var(--space-7); }
+.cover-stack { display: flex; align-items: center; padding: var(--space-5) var(--space-4) var(--space-3); }
+.cover-feature__label { margin-top: 0; text-align: center; }
+.cover-stack img {
+  position: relative; display: block; width: calc(150px * var(--scale, 1)); height: auto;
+  border: 1px solid var(--color-accent);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+  transform: rotate(var(--tilt, 0deg));
+  transition: transform 200ms ease-out;
+}
+.cover-stack__item { position: relative; display: block; flex: none; text-decoration: none; }
+.cover-stack__item + .cover-stack__item { margin-left: -72px; } /* about 52% of each 150px cover stays visible */
+.cover-stack__item:hover img { transform: translateY(-6px) rotate(var(--tilt, 0deg)); }
+/* Title above the hovered cover; kept upright and in front of the neighbouring covers. */
+.cover-stack__title {
+  position: absolute; z-index: 1; bottom: calc(100% + var(--space-5)); left: 50%;
+  transform: translateX(calc(-50% + var(--shift, 0px))); white-space: nowrap;
+  color: var(--color-text); font-size: var(--type-small); font-weight: var(--weight-bold);
+  opacity: 0; transition: opacity 200ms ease-out; pointer-events: none;
+}
+.cover-stack__item:hover .cover-stack__title { opacity: 1; }
+@media (max-width: 899px) {
+  .reading-head__top { display: block; }
+  .cover-feature { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cover-stack img, .cover-stack__title { transition: none; }
+  .cover-stack__item:hover img { transform: rotate(var(--tilt, 0deg)); }
+}
+.reading-head .now { margin-top: var(--space-7); padding: var(--space-6); gap: var(--space-6); align-items: center; background: color-mix(in srgb, var(--color-surface) 50%, var(--color-ground)); }
+.reading-head .now .cover { width: calc(var(--cover-w) * 2); height: calc(var(--cover-h) * 2); }
+.reading-head .now .cover__fallback { font-size: var(--type-section); }
+/* Nightstand text, about 15% larger than the shared sizes. */
+.reading-head .now__label { font-size: calc(var(--type-label) * 1.15); }
+.reading-head .now__title { font-size: calc(var(--type-title) * 1.15); }
+.reading-head .now .book__meta, .reading-head .now__status { font-size: calc(var(--type-small) * 1.15); }
 
 .book-section { padding-block: var(--space-7) var(--space-9); }
 .book-toolbar { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-3) var(--space-5); margin-bottom: var(--space-5); }
@@ -75,7 +127,20 @@
   .book-list-heading { grid-template-columns: calc(var(--cover-w) + var(--space-2)) minmax(0, 1fr); }
   .book-list-heading__date { grid-column: 2; }
 }
-.entry .link-out { margin-top: var(--space-3); }
+.entry__title a { text-decoration: none; }
+.entry__title a:hover { text-decoration: underline; }
+#involvement .entry__body { font-size: calc(var(--type-body) * 1.3); }
+/* Involvement: date and logo share one centred column, so short and long dates line up. */
+.entry__side { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.entry__logo { display: block; width: 8rem; max-width: 100%; height: auto; margin-top: var(--space-4); object-fit: contain; }
+/* Sigma Delta's source file crops its outer ring at every edge; trim to just inside it. */
+.entry__logo--seal { clip-path: circle(47% at 50% 50%); }
+/* PAID and MSC FISH have extra empty space at the top of their files; nudge them up. */
+.entry__logo--raise { transform: translateY(-8px); }
+@media (max-width: 40rem) {
+  .entry__side { align-items: flex-start; text-align: left; }
+  .entry__logo { width: 5rem; margin-top: var(--space-3); }
+}
 .now__label { margin-bottom: var(--space-1); }
 
 /* ---------- Placeholder pages (Hobbies) ---------- */
