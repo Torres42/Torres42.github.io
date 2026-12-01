@@ -4,6 +4,14 @@
    ===================================================================== */
 @import url("system.css");
 
+/* ---------- Page colours ---------- */
+/* --nav-ground: the nav bar colour (original #fbf3f3 moved 40% toward white).
+   --color-ground: the page, halfway between the nav colour and white. Raise either % to lighten. */
+:root {
+  --nav-ground: color-mix(in srgb, var(--tile-0), #ffffff 40%);
+  --color-ground: color-mix(in srgb, var(--nav-ground), #ffffff 50%);
+}
+
 /* ---------- Page background: the original ground colour with a fine dark-gray grain ---------- */
 /* Strength: change opacity='0.1' near the end of the url (higher = stronger). */
 body {
@@ -14,7 +22,7 @@ body {
 
 /* ---------- Site nav: thin black line separating the bar from the page ---------- */
 /* Thickness: change 1px (e.g. 2px). Colour: change #000. */
-.site-nav { border-bottom: 1px solid #000; }
+.site-nav { border-bottom: 1px solid #000; background: var(--nav-ground); }
 
 /* ---------- Site nav: monogram wordmark ---------- */
 .site-nav .wordmark { font-size: var(--type-callout); }
