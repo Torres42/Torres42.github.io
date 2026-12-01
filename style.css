@@ -18,6 +18,15 @@
 
 /* ---------- Hero name: slightly looser letter spacing (was -0.005em) ---------- */
 .name { letter-spacing: 0.06em; }
+/* One white glimmer sweeps left to right across the name after its intro, and across each home section
+   title when it reaches the middle of the screen (added by index.html's script).
+   It's white, so it only shows where it crosses the black letters. */
+.home-section .section-title, .page-title { position: relative; width: fit-content; } /* glimmer box hugs the word, so it's sized to the text */
+.glimmer { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.glimmer::before {
+  content: ""; position: absolute; top: 0; bottom: 0; left: var(--glimmer-x, -22%); width: 22%;
+  background: linear-gradient(100deg, transparent 0%, rgba(255, 255, 255, 0.75) 50%, transparent 100%);
+}
 
 /* ---------- Site nav: monogram wordmark ---------- */
 .site-nav .wordmark { font-size: var(--type-callout); }
@@ -81,13 +90,15 @@ body { position: relative; }
 .about__toc ol { columns: 2; column-gap: var(--space-7); font-size: var(--type-body); }
 .about__toc li + li { margin-top: var(--space-1); }
 .about__toc li { break-inside: avoid; }
-/* film grain behind the About page text only: z-index -1 puts it under the content,
-   and the sticky nav's solid background (z-index 10) covers it, so the nav stays clean */
-.page-about { background: transparent; } /* body's solid ground would paint over the z-index -1 grain; html still supplies the white */
-.page-about::after {
+/* Warm film grain behind the text on every page: z-index -1 puts it under the content,
+   and the sticky nav's solid background (z-index 10) covers it, so the nav stays clean.
+   The noise is tinted a warm brown instead of grey. Strength: --grain (light everywhere, stronger on About). */
+body { background: transparent; } /* body's solid ground would paint over the z-index -1 grain; html still supplies the white */
+.page-about { --grain: 0.5; }
+body::after {
   content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
-  opacity: 0.5;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: var(--grain, 0.14);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0.52 0 0 0 0 0.27 0 0 0 0 0.09 1.5 0 0 0 -0.35'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 .about__updated { margin-top: var(--space-8); color: var(--color-text-muted); font-size: var(--type-small); }
 @media (max-width: 40rem) {

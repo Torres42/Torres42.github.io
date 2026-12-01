@@ -320,24 +320,65 @@
       const heroItems = gsap.utils.toArray(
         ".hero__content > .meta, .hero__content > .lead, .hero__content > .btn-row > .btn"
       );
+      // One white glimmer band sweeping left to right across an element (styled by .glimmer in style.css).
+      // Returns the tween so it can be placed on a timeline; the band is removed when it finishes.
+      const glimmerSweep = (host) => {
+        const glimmer = document.createElement("span");
+        glimmer.className = "glimmer";
+        glimmer.setAttribute("aria-hidden", "true");
+        host.append(glimmer);
+        return gsap.fromTo(glimmer, { "--glimmer-x": "-22%" }, {
+          "--glimmer-x": "100%",
+          duration: 0.792, /* 20% faster than the Reading title's 0.99s */
+          ease: "power2.inOut",
+          onComplete: () => glimmer.remove()
+        });
+      };
+
       const heroIntro = gsap.timeline();
       const letterFade = reducedMotion ? 0.36 : 0.78;
       const letterStagger = reducedMotion ? 0 : 0.065;
 
       // Letters first appear as a black outline with a white fill, then fill in solid
       // half a second after each one has finished fading in. Skipped for reduced motion.
+      // The outline thins to 0 while the fill darkens, so the last frame matches the plain
+      // text exactly (a 1.5px stroke makes letters slightly fatter, which used to "snap" off).
       if (name && !reducedMotion) {
         const ink = getComputedStyle(name).color;
         const paper = getComputedStyle(document.documentElement).getPropertyValue("--color-ground").trim() || "#fff";
-        letters.forEach((l) => { l.style.color = paper; l.style.webkitTextStroke = `1.5px ${ink}`; });
+        letters.forEach((l) => {
+          l.style.color = paper;
+          l.style.setProperty("--stroke", "1.5px");
+          l.style.webkitTextStroke = `var(--stroke) ${ink}`;
+        });
+        const fillStart = letterFade + 0.5;
+        const fillDuration = 0.4;
         heroIntro.to(letters, {
           color: ink,
-          duration: 0.4,
+          "--stroke": "0px",
+          duration: fillDuration,
           stagger: letterStagger,
           ease: "power1.inOut",
-          clearProps: "color",
-          onComplete: () => letters.forEach((l) => { l.style.webkitTextStroke = ""; })
-        }, letterFade + 0.5);
+          onComplete: () => letters.forEach((l) => {
+            l.style.removeProperty("color");
+            l.style.removeProperty("--stroke");
+            l.style.webkitTextStroke = "";
+          })
+        }, fillStart);
+      }
+
+      // Each home section title gets the same single glimmer when it reaches the middle of the screen.
+      if (!reducedMotion) {
+        document.querySelectorAll(".home-section .section-title").forEach((title) => {
+          // "Let's talk" sits near the end and may never reach mid-screen, so it waits for the bottom of the page instead.
+          const isContact = title.id === "contact-title";
+          window.ScrollTrigger.create({
+            trigger: isContact ? document.documentElement : title,
+            start: isContact ? "bottom bottom+=2" : "center center",
+            once: true,
+            onEnter: () => glimmerSweep(title)
+          });
+        });
       }
 
       heroIntro.fromTo(letters, { autoAlpha: 0 }, {

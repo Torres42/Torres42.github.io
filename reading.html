@@ -244,6 +244,22 @@
 
       gsap.registerPlugin(window.ScrollTrigger);
 
+      // One white glimmer across the "Reading" title when the page first loads (same look as the home page titles).
+      const title = document.querySelector(".page-title");
+      if (title && !reducedMotion) {
+        const glimmer = document.createElement("span");
+        glimmer.className = "glimmer";
+        glimmer.setAttribute("aria-hidden", "true");
+        title.append(glimmer);
+        gsap.fromTo(glimmer, { "--glimmer-x": "-22%" }, {
+          "--glimmer-x": "100%",
+          duration: 0.99,
+          delay: 0.3,
+          ease: "power2.inOut",
+          onComplete: () => glimmer.remove()
+        });
+      }
+
       gsap.utils.toArray(".book").forEach((book) => {
         gsap.fromTo(book, { autoAlpha: 0, y: rise }, {
           autoAlpha: 1,
