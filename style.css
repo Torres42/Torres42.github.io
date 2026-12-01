@@ -4,25 +4,13 @@
    ===================================================================== */
 @import url("system.css");
 
-/* ---------- Page colours ---------- */
-/* --nav-ground: the nav bar colour (original #fbf3f3 moved 40% toward white).
-   --color-ground: the page, three-quarters of the way from the nav colour to white. Raise either % to lighten. */
-:root {
-  --nav-ground: color-mix(in srgb, var(--tile-0), #ffffff 40%);
-  --color-ground: color-mix(in srgb, var(--nav-ground), #ffffff 100%);
-}
-
-/* ---------- Page background: the original ground colour with a fine dark-gray grain ---------- */
-/* Strength: change opacity='0.1' near the end of the url (higher = stronger). */
-body {
-  background-color: var(--color-ground);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.2 0 0 0 0 0.2 0 0 0 0 0.2 1 0 0 0 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.25'/%3E%3C/svg%3E");
-  background-size: 160px 160px;
-}
+/* ---------- Page colour: plain white page and nav bar ---------- */
+:root { --color-ground: #ffffff; }
 
 /* ---------- Site nav: thin black line separating the bar from the page ---------- */
 /* Thickness: change 1px (e.g. 2px). Colour: change #000. */
-.site-nav { border-bottom: 1px solid #000; background: var(--nav-ground); }
+.site-nav { border-bottom: 1px solid #000; }
+.site-nav__links a { color: #000; font-size: var(--type-body); } /* nav tabs: black, one step larger than the default 15px */
 
 /* ---------- Site nav: monogram wordmark ---------- */
 .site-nav .wordmark { font-size: var(--type-callout); }
