@@ -6,10 +6,10 @@
 
 /* ---------- Page colours ---------- */
 /* --nav-ground: the nav bar colour (original #fbf3f3 moved 40% toward white).
-   --color-ground: the page, halfway between the nav colour and white. Raise either % to lighten. */
+   --color-ground: the page, three-quarters of the way from the nav colour to white. Raise either % to lighten. */
 :root {
   --nav-ground: color-mix(in srgb, var(--tile-0), #ffffff 40%);
-  --color-ground: color-mix(in srgb, var(--nav-ground), #ffffff 50%);
+  --color-ground: color-mix(in srgb, var(--nav-ground), #ffffff 100%);
 }
 
 /* ---------- Page background: the original ground colour with a fine dark-gray grain ---------- */
@@ -36,7 +36,7 @@ body {
 .hero .meta { margin-top: var(--space-5); font-size: var(--type-body); }
 .hero .meta .cue { color: inherit; }
 .hero .lead { max-width: none; margin-top: var(--space-5); }
-.hero .btn-row { margin-top: var(--space-8); }
+.hero .btn-row { margin-top: var(--space-6); }
 .email-copy-feedback {
   align-self: center; min-width: 0; overflow-wrap: anywhere;
   color: var(--color-text-muted); font-size: var(--type-small);
