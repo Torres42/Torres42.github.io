@@ -37,9 +37,9 @@
         <div class="hero__content">
           <h1 class="name">Alexander Torres</h1>
           <p class="meta">
+            <span class="cue">Texas A&amp;M University · Class of 2029</span>
             <span class="cue">College of Engineering</span>
             <span class="cue">Industrial Distribution · Minor in Computer Science</span>
-            <span class="cue">Texas A&amp;M University · Class of 2029</span>
           </p>
           <p class="lead">
             I'm drawn to the place where operations, data and technology meet: figuring out
@@ -51,6 +51,7 @@
           <div class="btn-row">
             <a class="btn btn--primary" href="resume.pdf" target="_blank" rel="noopener">Resume (PDF)</a>
             <a class="btn btn--primary" href="https://linkedin.com/in/alexanderdtorres9" target="_blank" rel="noopener">LinkedIn</a>
+            <a class="btn btn--primary" href="https://github.com/Torres42/Torres42.github.io" target="_blank" rel="noopener">GitHub</a>
             <a class="btn btn--primary" href="https://www.youtube.com/@alex_plandi" target="_blank" rel="noopener">YouTube</a>
             <button class="btn btn--primary" type="button" data-copy-email>Email</button>
             <span class="email-copy-feedback" role="status" aria-atomic="true"></span>
@@ -323,8 +324,8 @@
       const heroIntro = gsap.timeline();
       heroIntro.fromTo(letters, { autoAlpha: 0 }, {
         autoAlpha: 1,
-        duration: reducedMotion ? 0.36 : 0.6,
-        stagger: reducedMotion ? 0 : 0.05,
+        duration: reducedMotion ? 0.36 : 0.78,
+        stagger: reducedMotion ? 0 : 0.065,
         ease: "power1.out",
         clearProps: "opacity,visibility"
       });
