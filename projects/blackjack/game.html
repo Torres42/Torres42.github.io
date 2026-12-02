@@ -1,0 +1,1447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Torres Blackjack Game</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --pixel:'Press Start 2P','Courier New',monospace;
+    --sans:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+    --gold:#f2c14e;
+    --good:#5ad17a;
+    --bad:#ff6b6b;
+    --cw:clamp(64px, min(9.5vw, 15.5vh), 135px); /* card width */
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{
+    background:radial-gradient(ellipse at 50% 42%, #1f7a47 0%, #165f37 55%, #0d4124 100%);
+    color:#fff;font-family:var(--sans);overflow:hidden;
+  }
+  #app{height:100vh;display:flex;flex-direction:column}
+  .hidden{display:none!important}
+
+  /* ---------- top bar ---------- */
+  .topbar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:14px 24px;gap:16px}
+  .tbRight{display:flex;justify-content:flex-end}
+  .tbLeft{width:320px;display:flex;justify-content:center} /* width synced to the side chart in JS */
+  @media (max-width:1199px){
+    .tbLeft{width:auto!important}
+    /* narrower windows: shift the whole layout down a bit */
+    .topbar{padding-top:calc(14px + 3vh)}
+    #table{padding-top:calc(4px + 2vh);padding-bottom:6vh}
+  }
+  .hud{display:flex;gap:56px;align-items:flex-end}
+  .hudItem{display:flex;flex-direction:column;align-items:center;gap:8px}
+  .hudItem .v{font-family:var(--pixel);font-size:28px;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.35)}
+  .hudItem .k{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,.55)}
+  body:not(.play) .playOnly{display:none}
+  body.play .drillOnly{display:none}
+  .btn.small{font-size:10px;padding:10px 12px;min-width:0}
+  .btn.danger{background:#c0392b;border-color:#c0392b;color:#fff}
+  .btn.danger:hover:not(:disabled){background:#d9483a}
+  .clearWarn{margin:0 0 10px;font-size:13px;line-height:1.4;color:rgba(255,255,255,.75)}
+  #chartToggle{display:none}
+  /* ON/OFF toggles keep the width of their longer "OFF" label (pixel font is monospaced) */
+  #sndBtn{min-width:calc(10ch + 30px)}
+  #chartToggle{min-width:calc(10ch + 30px)}
+  #chartToggle2{min-width:calc(15ch + 30px)}
+  #hintToggle{min-width:calc(19ch + 30px)}
+
+  /* ---------- stage: [chart] [table] [explanations] ---------- */
+  .stage{flex:1;min-height:0;display:flex}
+  #chartPane,#rightPane{display:none}
+  @media (min-width:1200px){
+    body.drill #chartToggle{display:inline-block}
+    /* the chart pane always reserves the same width as the right pane so the cards stay centered */
+    body.drill #chartPane{display:block;width:460px;flex:none;overflow:auto;padding:0 6px 20px 24px;margin-top:-14px}
+    body.drill:not(.chartOn) #chartPane{visibility:hidden}
+    body.drill #rightPane{display:flex;flex-direction:column;width:460px;flex:none;overflow:visible;padding:0 48px 20px 0}
+    /* explanation box: centered vertically on the page, in the right-hand column */
+    body.drill #rightPane #fb{position:fixed;left:auto;right:48px;top:50%;bottom:auto;margin:0;width:482px;
+      max-height:76vh;overflow:auto;transform:translate(24px,-50%);padding:20px 48px 20px 24px}
+    /* --fs is lowered by fitFeedback() if an explanation would otherwise need scrolling */
+    body.drill #rightPane #fb .fbTitle{font-size:calc(14px * var(--fs,1))}
+    body.drill #rightPane #fb .fbSub{font-size:calc(14px * var(--fs,1));margin-top:6px}
+    body.drill #rightPane #fb .fbBody p{font-size:calc(16px * var(--fs,1));line-height:1.5;margin-top:calc(11px * var(--fs,1))}
+    body.drill #rightPane #fb .fbClose{font-size:22px;top:14px;right:16px}
+    body.drill #rightPane #fb.show{transform:translate(0,-50%)}
+    body.drill #rightPane #fb:not(.show){display:none}
+    body.drill #rightPane #fb .fbLink{display:none}
+  }
+  .charts.compact{flex-direction:column;gap:12px}
+  .charts.compact table{font-size:10px;border-spacing:2px}
+  .charts.compact td{width:23px;height:17px}
+  .charts.compact caption{font-size:11px;margin-bottom:0;line-height:1.2}
+  .charts.compact thead th{padding-bottom:0;line-height:1.1}
+  .chartWrap{width:max-content}
+
+  /* ---------- running-score graph (drill, right pane) ---------- */
+  #trend{margin-top:auto;padding-top:20px;width:300px;align-self:flex-end}
+  .trendHead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;font-size:13px;color:rgba(255,255,255,.7)}
+  .trendHead small{color:rgba(255,255,255,.45);font-size:12px}
+  .trendHead b{font-family:var(--pixel);font-size:18px;color:#fff}
+  .trendBox{position:relative;background:rgba(0,0,0,.18);border-radius:10px}
+  #trendSvg{display:block;width:100%;height:clamp(110px, 26vh, 240px);overflow:visible} /* shorter on short windows */
+  #trendSvg .zero{stroke:rgba(255,255,255,.28);stroke-width:1;stroke-dasharray:3 4}
+  #trendSvg .zl{fill:rgba(255,255,255,.45);font-size:11px;font-family:var(--sans)}
+  #trendSvg .ln{fill:none;stroke:var(--gold);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+  #trendSvg .seg{transition:stroke-dashoffset .45s ease-out}
+  #trendSvg .mk{transition:transform .45s ease-out}
+  #trendSvg .mk circle{fill:var(--gold);stroke:#165f37;stroke-width:2}
+  #trendSvg .hov{fill:#fff;stroke:#165f37;stroke-width:2}
+  #trendSvg .empty{fill:rgba(255,255,255,.45);font-size:13px;font-family:var(--sans)}
+  #trendFloat{position:absolute;pointer-events:none;font-family:var(--pixel);font-size:13px;opacity:0;transform:translate(-50%,-50%)}
+  #trendFloat.up{color:var(--good);animation:floatUp .9s ease-out both}
+  #trendFloat.down{color:var(--bad);animation:floatDown .9s ease-out both}
+  #trendFloat.flat{color:var(--gold);animation:floatFlat .9s ease-out both}
+  @keyframes floatFlat{0%{opacity:0}20%{opacity:1}100%{opacity:0}}
+  @keyframes floatUp{0%{opacity:0;margin-top:0}20%{opacity:1}100%{opacity:0;margin-top:-30px}}
+  @keyframes floatDown{0%{opacity:0;margin-top:0}20%{opacity:1}100%{opacity:0;margin-top:30px}}
+  #trendTip{position:absolute;pointer-events:none;background:#0b1f14;color:#fff;font-size:12px;padding:5px 8px;border-radius:6px;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.4);transform:translate(-50%,-130%);display:none}
+  .miniLegend{display:grid;grid-template-columns:auto auto auto auto;justify-content:center;gap:5px 8px;align-items:center;margin:14px auto 0;font-size:11px;color:rgba(255,255,255,.7);width:max-content}
+  .miniLegend span.c{display:inline-block;min-width:23px;text-align:center;padding:1px 3px;border-radius:3px;color:#122;font-weight:600;font-size:10px}
+  .logo{font-family:var(--pixel);font-size:14px;color:var(--gold);letter-spacing:1px;white-space:nowrap}
+  .seg{display:flex;background:rgba(0,0,0,.25);border-radius:8px;padding:3px}
+  .seg button{font-family:var(--pixel);font-size:10px;background:none;border:0;color:rgba(255,255,255,.6);padding:9px 14px;border-radius:6px;cursor:pointer}
+  .seg button.on{background:rgba(255,255,255,.92);color:#123}
+  .right{flex:1;justify-content:flex-end;display:flex;align-items:center;gap:18px;font-size:14px;color:rgba(255,255,255,.75);white-space:nowrap}
+  .menuBtn{background:none;border:0;color:#fff;cursor:pointer;padding:6px;display:flex;flex-direction:column;gap:4px}
+  .menuBtn span{display:block;width:22px;height:2px;background:currentColor}
+
+  /* ---------- table ---------- */
+  #table{flex:1;min-height:0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:4px 20px 11vh}
+  .zone{display:flex;flex-direction:column;align-items:center;gap:12px}
+  .label{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:rgba(255,255,255,.55);display:flex;align-items:center;gap:10px}
+  .pill{background:rgba(0,0,0,.35);color:#fff;padding:3px 10px;border-radius:999px;font-size:14px;font-weight:600;letter-spacing:0;text-transform:none}
+  .cards{display:flex;justify-content:center;min-height:calc(var(--cw)*1.4)}
+  .cards .card + .card{margin-left:calc(var(--cw)*-0.42)}
+  #banner{min-height:40px;font-family:var(--pixel);font-size:16px;text-align:center;line-height:1.7;text-shadow:0 2px 0 rgba(0,0,0,.35)}
+  #banner .win{color:var(--good)} #banner .lose{color:var(--bad)} #banner .push{color:var(--gold)}
+  #banner small{display:block;font-size:10px;color:rgba(255,255,255,.75)}
+  .hands{display:flex;gap:calc(var(--cw)*.4);justify-content:center;flex-wrap:wrap}
+  .hand{display:flex;flex-direction:column;align-items:center;gap:10px;padding:10px;border-radius:12px}
+  .hand.active{background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 2px rgba(255,255,255,.45)}
+  .meta{display:flex;gap:8px;align-items:center}
+  .res{padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700;color:#122;background:#ccc}
+  .res.WIN,.res.BLACKJACK{background:var(--good)} .res.LOSE,.res.BUST{background:var(--bad)}
+  .res.PUSH{background:var(--gold)} .res.SURRENDER{background:#bbb}
+
+  /* ---------- cards ---------- */
+  .card{
+    width:var(--cw);height:calc(var(--cw)*1.4);flex:none;position:relative;
+    background:#fff;color:#1a1a1a;border-radius:calc(var(--cw)*.08);
+    border:1px solid #cfcfcf;box-shadow:0 3px 8px rgba(0,0,0,.35);
+    font-family:Georgia,'Times New Roman',serif;
+  }
+  .card.red{color:#c8102e}
+  .corner{position:absolute;display:flex;flex-direction:column;align-items:center;line-height:1;font-weight:700;font-size:calc(var(--cw)*.2)}
+  .corner .s{font-size:calc(var(--cw)*.17);margin-top:2px}
+  .corner.tl{top:6%;left:7%}
+  .corner.br{bottom:6%;right:7%;transform:rotate(180deg)}
+  .pip{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:calc(var(--cw)*.5)}
+  .pip.face{font-size:calc(var(--cw)*.4);font-weight:700;flex-direction:column;line-height:1}
+  .pip.face span{font-size:calc(var(--cw)*.24)}
+  .card.back{
+    background:#b3202f repeating-linear-gradient(45deg, rgba(255,255,255,.14) 0 3px, transparent 3px 7px);
+    border:calc(var(--cw)*.06) solid #fff;
+  }
+  .card.deal{animation:dealIn .42s ease-out both}
+  .card.flip{animation:flip .45s ease-in-out both}
+  @keyframes dealIn{from{transform:translateY(-40px) scale(.95);opacity:0}to{transform:none;opacity:1}}
+  @keyframes flip{0%{transform:scaleX(1)}50%{transform:scaleX(0)}100%{transform:scaleX(1)}}
+
+  /* ---------- controls ---------- */
+  #controls{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px;min-height:70px;justify-content:flex-end}
+  .row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:14px}
+  .btn.ghost{min-width:0}
+  .btn{
+    font-family:var(--pixel);font-size:13px;padding:17px 24px;border-radius:10px;min-width:118px;
+    border:3px solid rgba(255,255,255,.85);background:rgba(0,0,0,.22);color:#fff;cursor:pointer;
+    transition:background .15s, opacity .15s;
+  }
+  .btn:hover:not(:disabled){background:rgba(255,255,255,.16)}
+  .btn:active:not(:disabled){transform:translateY(1px)}
+  .btn:disabled{opacity:.5;cursor:not-allowed;border-style:dashed;color:rgba(255,255,255,.75)}
+  .btn.primary{background:var(--gold);border-color:var(--gold);color:#1a1a1a}
+  .btn.primary:hover:not(:disabled){background:#ffd36b}
+  .btn.ghost{border-color:transparent;background:none;color:rgba(255,255,255,.7)}
+  .bankline{font-size:14px;color:rgba(255,255,255,.75)}
+  .bankline b{color:#fff}
+  .chip{
+    width:66px;height:66px;border-radius:50%;cursor:pointer;color:#fff;font-weight:700;font-size:16px;
+    border:5px dashed rgba(255,255,255,.8);box-shadow:0 2px 5px rgba(0,0,0,.4);font-family:var(--sans);
+  }
+  .chip:active{transform:translateY(1px)}
+  .c5{background:#c8102e} .c25{background:#1d7f45} .c100{background:#1d1d1d}
+  /* first bet of a Play session: big betting panel centered on an empty table */
+  .betTitle{display:none;font-family:var(--pixel);font-size:26px;color:var(--gold);text-align:center;margin-bottom:18px;text-shadow:0 3px 0 rgba(0,0,0,.35)}
+  body.betIntro .betTitle{display:block}
+  /* start screen: Play / Drill switch above "Place your bet" */
+  .startMode{display:none;justify-content:center;margin-bottom:26px}
+  body.betIntro .startMode{display:flex}
+  .startMode .seg{padding:5px;border-radius:12px}
+  .startMode .seg button{font-size:15px;padding:14px 24px;border-radius:9px}
+  .startMode .seg button:disabled{cursor:default}
+  @media (max-width:640px){ .startMode .seg button{font-size:11px;padding:10px 14px} }
+  /* chip pile: one stack per chip value, shown above the Hands / Bet line on the first bet screen */
+  #chipPile{display:none;align-items:flex-end;justify-content:center;gap:28px;height:170px;margin-bottom:22px}
+  body.betIntro #chipPile{display:flex}
+  .pileCol{position:relative;width:96px;height:170px}
+  .pchip{
+    position:absolute;left:0;bottom:calc(var(--i) * 11px);width:96px;height:96px;border-radius:50%;
+    border:8px dashed rgba(255,255,255,.8);box-shadow:0 4px 0 rgba(0,0,0,.35);
+    display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:22px;
+  }
+  .pchip.drop{animation:chipDrop .3s ease-out both}
+  @keyframes chipDrop{from{transform:translateY(-70px);opacity:0}to{transform:none;opacity:1}}
+  .pileCount{position:absolute;right:-32px;bottom:calc(var(--i) * 11px + 70px);font-size:15px;font-weight:700;color:rgba(255,255,255,.85)}
+  .pileEmpty{align-self:center;color:rgba(255,255,255,.45);font-size:16px}
+  @media (max-width:640px){
+    #chipPile{height:120px;gap:22px}
+    .pileCol{width:64px;height:120px}
+    .pchip{width:64px;height:64px;border-width:6px;font-size:16px;bottom:calc(var(--i) * 8px)}
+    .pileCount{bottom:calc(var(--i) * 8px + 46px);right:-26px;font-size:13px}
+  }
+  body.betIntro #table > .zone, body.betIntro #banner{display:none}
+  body.betIntro #table{justify-content:center;padding-bottom:6vh}
+  body.betIntro #controls{justify-content:center}
+  body.betIntro #betUI > .row{gap:34px!important}
+  body.betIntro #betUI .row{gap:30px}
+  body.betIntro #betUI .bankline{font-size:24px}
+  body.betIntro #handsSeg{padding:5px;border-radius:12px}
+  body.betIntro #handsSeg button{font-size:18px;padding:16px 26px;border-radius:9px}
+  body.betIntro #betUI .chip{width:120px;height:120px;font-size:28px;border-width:9px}
+  body.betIntro #betUI .btn{font-size:20px;padding:26px 46px;border-radius:14px}
+  @media (max-width:640px){
+    body.betIntro .betTitle{font-size:16px}
+    body.betIntro #betUI .chip{width:76px;height:76px;font-size:18px;border-width:6px}
+    body.betIntro #betUI .btn{font-size:14px;padding:18px 24px}
+    body.betIntro #handsSeg button{font-size:14px;padding:12px 18px}
+    body.betIntro #betUI .bankline{font-size:18px}
+    body.betIntro #betUI .row{gap:16px}
+  }
+
+  /* ---------- feedback overlay ---------- */
+  #fb{
+    position:absolute;left:50%;bottom:calc(100% + 16px);width:min(640px,92vw);
+    transform:translate(-50%,12px);opacity:0;pointer-events:none;transition:opacity .2s, transform .2s;
+    background:rgba(8,22,14,.94);border-radius:12px;padding:16px 44px 16px 20px;
+    border-left:5px solid var(--good);box-shadow:0 10px 30px rgba(0,0,0,.45);z-index:5;
+  }
+  #fb.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+  #fb.bad{border-left-color:var(--bad)}
+  #fb.close{border-left-color:var(--gold)}
+  #fb.close .fbTitle{color:var(--gold)}
+  .fbTitle{font-family:var(--pixel);font-size:12px;line-height:1.6;color:var(--good)}
+  #fb.bad .fbTitle{color:var(--bad)}
+  .fbSub{font-size:13px;color:rgba(255,255,255,.55);margin-top:4px}
+  .fbBody p{margin:10px 0 0;font-size:15px;line-height:1.55;color:#eef3ef}
+  .fbBody p b{color:#fff}
+  .fbLink{background:none;border:0;color:var(--gold);font-size:13px;cursor:pointer;padding:0;margin-top:10px;text-decoration:underline}
+  .fbClose{position:absolute;top:10px;right:12px;background:none;border:0;color:rgba(255,255,255,.5);font-size:18px;cursor:pointer}
+  #fb.mini{padding:12px 20px}
+  #fb.mini .fbClose,#fb.mini .fbSub,#fb.mini .fbBody,#fb.mini .fbLink{display:none}
+
+  /* ---------- menu ---------- */
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:20;display:flex;justify-content:flex-end}
+  .sheet{position:relative;width:min(760px,100vw);height:100%;overflow:auto;background:#10261a;padding:22px 28px 40px;box-shadow:-10px 0 30px rgba(0,0,0,.4)}
+  .sheetHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+  .sheetHead span{font-family:var(--pixel);font-size:12px;color:var(--gold)}
+  .sheet section{padding:18px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+  .sheet h3{margin:0 0 12px;font-size:12px;letter-spacing:.15em;text-transform:uppercase;color:rgba(255,255,255,.55);font-weight:600}
+  .sheet p{margin:0;font-size:14px;line-height:1.6;color:rgba(255,255,255,.8)}
+  .stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+  .stat{background:rgba(255,255,255,.05);border-radius:8px;padding:10px 12px}
+  .stat div{font-size:12px;color:rgba(255,255,255,.55)}
+  .stat b{font-size:18px}
+  .mistakes{list-style:none;margin:0;padding:0;font-size:14px}
+  .mistakes li{padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06);display:flex;justify-content:space-between;gap:12px}
+  .mistakes .was{color:var(--bad)} .mistakes .best{color:var(--good)}
+  .empty{color:rgba(255,255,255,.45);font-size:14px}
+  .charts{display:flex;flex-wrap:wrap;gap:22px}
+  .charts table{border-collapse:separate;border-spacing:2px;font-size:12px}
+  .charts caption{text-align:left;font-size:12px;color:rgba(255,255,255,.7);margin-bottom:6px;font-weight:600}
+  .charts th{font-weight:500;color:rgba(255,255,255,.6);padding:0 6px 0 0;text-align:right}
+  .charts thead th{text-align:center;padding:0}
+  .charts td{width:28px;height:22px;text-align:center;color:#122;border-radius:3px;font-weight:600}
+  .c-H{background:#f0a59b} .c-S{background:#f5dc8a} .c-D{background:#97e0a5} .c-X{background:#8fd9cd}
+  .c-P{background:#a9c3f5} .c-R{background:#cfcfd6}
+  .charts td.hl{outline:3px solid #fff;outline-offset:1px;box-shadow:0 0 12px 3px rgba(255,255,255,.6);position:relative;z-index:1}
+  .charts th.hlh{color:var(--gold);font-weight:700}
+  .legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;font-size:12px}
+  .legend span{padding:3px 8px;border-radius:4px;color:#122}
+  /* menu: everything centered */
+  .sheet{text-align:center}
+  .sheetHead{justify-content:center;position:relative}
+  .sheetHead #menuClose{position:absolute;right:0;top:50%;transform:translateY(-50%)}
+  .sheet section > div[style*="display:flex"]{justify-content:center}
+  .sheet .seg{display:inline-flex}
+  .sheet .stat{text-align:center;flex:0 1 160px}
+  .sheet .stats{display:flex;flex-wrap:wrap;justify-content:center}
+  .mistakes li{flex-direction:column;align-items:center;gap:2px}
+  .sheet .charts{justify-content:center}
+  .sheet .charts caption{text-align:center}
+  .sheet .legend{justify-content:center}
+  kbd{font-family:var(--sans);background:rgba(255,255,255,.12);border-radius:4px;padding:1px 6px;font-size:13px}
+
+  @media (max-width:640px){
+    .topbar{padding:10px 14px}
+    .hud{gap:22px}
+    .hudItem{gap:4px}
+    .hudItem .v{font-size:14px}
+    .hudItem .k{font-size:9px}
+    .btn{padding:14px 14px;font-size:11px;min-width:0}
+    #table{padding-bottom:6vh}
+    /* bigger cards on phones; shrink a little when several hands share the row */
+    :root{--cw:clamp(78px, min(23vw, 15vh), 118px)}
+    .hands[data-n="2"]{--cw:clamp(60px, 19vw, 100px)}
+    .hands[data-n="3"]{--cw:clamp(52px, 15.5vw, 90px)}
+    .hands[data-n="4"],.hands[data-n="5"],.hands[data-n="6"]{--cw:clamp(46px, 12vw, 80px)}
+    .hands{gap:6px}
+    .hand{padding:6px 4px}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="tbLeft">
+      <button class="btn ghost small" id="chartToggle" title="Show or hide the strategy chart (T)">CHART: ON</button>
+    </div>
+    <div class="hud">
+      <div class="hudItem drillOnly"><span class="v" id="accV">–</span><span class="k">Accuracy</span></div>
+      <div class="hudItem drillOnly"><span class="v" id="streakV">0</span><span class="k">Streak</span></div>
+      <div class="hudItem playOnly"><span class="v" id="bankV">$0</span><span class="k">Bank</span></div>
+    </div>
+    <div class="tbRight">
+      <button class="menuBtn" id="menuBtn" aria-label="Menu"><span></span><span></span><span></span></button>
+    </div>
+  </header>
+
+  <div class="stage">
+  <aside id="chartPane"><div class="chartWrap">
+    <div class="charts compact" id="paneCharts"></div>
+    <div class="miniLegend">
+      <span class="c c-H">H</span><span>Hit</span>
+      <span class="c c-S">S</span><span>Stand</span>
+      <span class="c c-D">D</span><span>Double, else hit</span>
+      <span class="c c-X">Ds</span><span>Double, else stand</span>
+      <span class="c c-P">P</span><span>Split</span>
+      <span class="c c-R">R</span><span>Surrender, else hit</span>
+    </div>
+  </div></aside>
+
+  <section id="table">
+    <div class="zone">
+      <div class="label" id="dLabel">Dealer <span class="pill" id="dTotal">–</span></div>
+      <div class="cards" id="dealerCards"></div>
+    </div>
+
+    <div id="banner"></div>
+
+    <div class="zone">
+      <div class="hands" id="playerHands"></div>
+    </div>
+
+    <div id="controls">
+      <div id="fb">
+        <button class="fbClose" id="fbClose" aria-label="Close">✕</button>
+        <div class="fbTitle" id="fbTitle"></div>
+        <div class="fbSub" id="fbSub"></div>
+        <div class="fbBody" id="fbBody"></div>
+        <button class="fbLink" id="fbChart">View strategy chart</button>
+      </div>
+
+      <div id="betUI" class="hidden">
+        <div class="startMode">
+          <div class="seg">
+            <button class="on" disabled>PLAY</button>
+            <button id="startDrill">DRILL MODE</button>
+          </div>
+        </div>
+        <div class="betTitle">PLACE YOUR BET</div>
+        <div id="chipPile"></div>
+        <div class="row" style="flex-direction:column;gap:12px">
+          <div class="row" style="gap:18px">
+            <span class="bankline">Hands</span>
+            <div class="seg" id="handsSeg" style="margin-left:-8px">
+              <button data-hands="1">1</button>
+              <button data-hands="2">2</button>
+              <button data-hands="3">3</button>
+            </div>
+            <div class="bankline">Bet <b id="betAmt">$0</b></div>
+          </div>
+          <div class="row">
+            <button class="chip c5" data-chip="5">5</button>
+            <button class="chip c25" data-chip="25">25</button>
+            <button class="chip c100" data-chip="100">100</button>
+            <button class="btn ghost" id="clearBet">CLEAR</button>
+            <button class="btn primary" id="dealBtn">DEAL</button>
+            <button class="btn hidden" id="resetBank">NEW $1000</button>
+          </div>
+        </div>
+      </div>
+
+
+      <div id="actUI" class="row">
+        <button class="btn" data-act="H">HIT</button>
+        <button class="btn" data-act="S">STAND</button>
+        <button class="btn" data-act="D">DOUBLE</button>
+        <button class="btn" data-act="P">SPLIT</button>
+        <button class="btn" data-act="R">SURRENDER</button>
+      </div>
+
+      <div id="nextUI" class="row hidden">
+        <button class="btn primary" id="nextBtn">NEXT HAND</button>
+      </div>
+    </div>
+  </section>
+
+  <aside id="rightPane">
+    <div id="trend">
+      <div class="trendHead"><span>Running score <small>· last 40 drill hands</small></span><b id="trendVal">0</b></div>
+      <div class="trendBox">
+        <svg id="trendSvg" aria-label="Running drill score: up one for each correct play, down one for each mistake"></svg>
+        <div id="trendFloat"></div>
+        <div id="trendTip"></div>
+      </div>
+    </div>
+  </aside>
+  </div>
+</div>
+
+<div class="modal hidden" id="menu">
+  <div class="sheet">
+    <div class="sheetHead"><span>MENU</span><button class="btn ghost" id="menuClose">✕</button></div>
+
+    <section>
+      <div style="display:flex;gap:48px;align-items:flex-start;flex-wrap:wrap">
+        <div>
+          <h3>Mode</h3>
+          <div class="seg" id="modeSeg" style="display:inline-flex">
+            <button data-mode="drill">DRILL</button>
+            <button data-mode="play">PLAY</button>
+          </div>
+        </div>
+        <div>
+          <h3>Sound</h3>
+          <button class="btn small" id="sndBtn">SOUND: ON</button>
+        </div>
+        <div>
+          <h3>Data</h3>
+          <button class="btn small" id="clearData">CLEAR DATA</button>
+          <div id="clearConfirm" hidden>
+            <p class="clearWarn">Reset score, streak, mistakes, graph, bankroll and settings?</p>
+            <button class="btn small danger" id="clearYes">CONFIRM</button>
+            <button class="btn small ghost" id="clearNo">CANCEL</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="drillSec">
+      <h3>Drill hands</h3>
+      <div class="seg" id="filterSeg" style="display:inline-flex">
+        <button data-filter="all">ALL</button>
+        <button data-filter="hard">HARD</button>
+        <button data-filter="soft">SOFT</button>
+        <button data-filter="pair">PAIRS</button>
+      </div>
+      <p style="margin-top:14px"><button class="btn small" id="chartToggle2">SIDE CHART: ON</button>
+        <button class="btn small" id="hintToggle" style="margin-left:8px">HIGHLIGHT HAND: ON</button></p>
+      <p style="margin-top:6px;font-size:13px;color:rgba(255,255,255,.55)">On wide screens, Drill mode shows the strategy chart on the left and explanations on the right.</p>
+    </section>
+
+    <section>
+      <h3>Score</h3>
+      <div class="stats" id="stats"></div>
+    </section>
+
+    <section id="chartSec">
+      <h3>Basic strategy chart</h3>
+      <div class="charts" id="charts"></div>
+      <div class="legend">
+        <span class="c-H">H Hit</span><span class="c-S">S Stand</span><span class="c-D">D Double, else hit</span>
+        <span class="c-X">Ds Double, else stand</span><span class="c-P">P Split</span><span class="c-R">R Surrender, else hit</span>
+      </div>
+      <p style="margin-top:10px;font-size:13px;color:rgba(255,255,255,.55)">Rows are your hand, columns are the dealer's upcard. The outlined square is your last decision.</p>
+    </section>
+
+    <section>
+      <h3>Recent mistakes</h3>
+      <ul class="mistakes" id="logList"></ul>
+    </section>
+
+    <section>
+      <h3>Table rules</h3>
+      <p>6 decks · dealer stands on all 17s · blackjack pays 3 to 2 · double on any two cards · double after split · split up to 4 hands (split Aces get one card) · late surrender · dealer peeks for blackjack.</p>
+    </section>
+
+    <section>
+      <h3>Keyboard shortcuts</h3>
+      <p><kbd>H</kbd> hit · <kbd>S</kbd> stand · <kbd>D</kbd> double · <kbd>P</kbd> split · <kbd>R</kbd> surrender · <kbd>Enter</kbd> deal / next ·<kbd>C</kbd> chart · <kbd>T</kbd> side chart on/off · <kbd>G</kbd> highlight hand on/off ·<kbd>M</kbd> menu</p>
+    </section>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   Torres Blackjack Game — blackjack basic-strategy coach
+   ========================================================= */
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+
+/* ---------------- sound ---------------- */
+let AC = null;
+function beep(f, d=0.08, type="square", vol=0.035, delay=0){
+  if(!S.sound) return;
+  try{
+    AC = AC || new (window.AudioContext||window.webkitAudioContext)();
+    const o = AC.createOscillator(), g = AC.createGain();
+    const t = AC.currentTime + delay;
+    o.type = type; o.frequency.setValueAtTime(f, t);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t+d);
+    o.connect(g).connect(AC.destination); o.start(t); o.stop(t+d+0.02);
+  }catch(e){}
+}
+const SFX = {
+  deal: ()=>beep(900,0.025,"square",0.02),
+  chip: ()=>beep(1400,0.04,"triangle",0.05),
+  ok:   ()=>{ if(mode==="play") return; [523,659,784].forEach((f,i)=>beep(f,0.08,"square",0.035,i*0.07)); },
+  bad:  ()=>{ if(mode==="play") return; beep(160,0.18,"sawtooth",0.04); beep(110,0.25,"sawtooth",0.04,0.16); },
+  win:  ()=>[523,659,784,1047].forEach((f,i)=>beep(f,0.1,"square",0.035,i*0.09)),
+  lose: ()=>[392,330,262].forEach((f,i)=>beep(f,0.14,"triangle",0.05,i*0.12)),
+  flip: ()=>beep(600,0.05,"square",0.025),
+};
+
+/* ---------------- persistence ---------------- */
+const DEFAULT = ()=>({stats:{hard:[0,0],soft:[0,0],pair:[0,0]}, streak:0, best:0, bank:1000, log:[], sound:true, filter:"all", numHands:1, showChart:true, hintCell:true, trend:[]});
+let S;
+try{ S = Object.assign(DEFAULT(), JSON.parse(localStorage.getItem("pixel21")||"{}")); }catch(e){ S = DEFAULT(); }
+const save = ()=>{ try{ localStorage.setItem("pixel21", JSON.stringify(S)); }catch(e){} }; // storage key kept so saved progress survives the rename
+
+/* ---------------- cards & hands ---------------- */
+const RANKS = ["A","2","3","4","5","6","7","8","9","10","J","Q","K"];
+const SUITS = ["S","H","D","C"];
+const SUIT_CH = {S:"♠︎", H:"♥︎", D:"♦︎", C:"♣︎"};
+const cardVal = r => r==="A" ? 11 : (["10","J","Q","K"].includes(r) ? 10 : +r);
+function handInfo(cards){
+  let t = 0, aces = 0;
+  for(const c of cards){ t += cardVal(c.r); if(c.r==="A") aces++; }
+  while(t>21 && aces){ t -= 10; aces--; }
+  return {total:t, soft:aces>0};
+}
+const isBJ = cards => cards.length===2 && handInfo(cards).total===21;
+const isPair = cards => cards.length===2 && cardVal(cards[0].r)===cardVal(cards[1].r);
+const rand = n => Math.floor(Math.random()*n);
+const pick = a => a[rand(a.length)];
+function mkCard(v){ // v: 2..10, or 11 for an ace
+  const r = v===11 ? "A" : v===10 ? pick(["10","J","Q","K"]) : String(v);
+  return {r, s:pick(SUITS), fresh:true};
+}
+
+function cardHTML(c, hidden){
+  if(hidden) return `<div class="card back ${c.fresh?"deal":""}"></div>`;
+  const red = c.s==="H" || c.s==="D";
+  const s = SUIT_CH[c.s];
+  const center = ["J","Q","K"].includes(c.r)
+    ? `<div class="pip face">${c.r}<span>${s}</span></div>`
+    : `<div class="pip">${s}</div>`;
+  const anim = c.fresh ? "deal" : (c.flip ? "flip" : "");
+  return `<div class="card ${red?"red":""} ${anim}">
+    <div class="corner tl">${c.r}<span class="s">${s}</span></div>${center}
+    <div class="corner br">${c.r}<span class="s">${s}</span></div></div>`;
+}
+
+/* ---------------- basic strategy (6D, S17, DAS, LS) ---------------- */
+const COLS = [2,3,4,5,6,7,8,9,10,11];
+// codes: H hit, S stand, D double/else hit, X double/else stand, P split, R surrender/else hit
+const HARD = {9:"HDDDDHHHHH",10:"DDDDDDDDHH",11:"DDDDDDDDDH",12:"HHSSSHHHHH",13:"SSSSSHHHHH",14:"SSSSSHHHHH",15:"SSSSSHHHRH",16:"SSSSSHHRRR"};
+const SOFT = {13:"HHHDDHHHHH",14:"HHHDDHHHHH",15:"HHDDDHHHHH",16:"HHDDDHHHHH",17:"HDDDDHHHHH",18:"SXXXXSSHHH"};
+const PAIR = {2:"PPPPPPHHHH",3:"PPPPPPHHHH",4:"HHHPPHHHHH",6:"PPPPPHHHHH",7:"PPPPPPHHHH",8:"PPPPPPPPPP",9:"PPPPPSPPSS",10:"SSSSSSSSSS",11:"PPPPPPPPPP"};
+const ACT = {H:"HIT",S:"STAND",D:"DOUBLE",P:"SPLIT",R:"SURRENDER"};
+
+function strategy(cards, up, opt){
+  const col = COLS.indexOf(up);
+  const info = handInfo(cards);
+  let code, kind, key;
+  if(isPair(cards) && opt.canSplit && cardVal(cards[0].r)!==5){
+    kind = "pair"; key = cardVal(cards[0].r); code = PAIR[key][col];
+  } else if(info.soft){
+    kind = "soft"; key = info.total;
+    code = info.total>=19 ? "S" : info.total<=12 ? "H" : SOFT[info.total][col];
+  } else {
+    kind = "hard"; key = info.total;
+    code = info.total<=8 ? "H" : info.total>=17 ? "S" : HARD[info.total][col];
+  }
+  let action = code;
+  if(code==="D") action = opt.canDouble ? "D" : "H";
+  if(code==="X") action = opt.canDouble ? "D" : "S";
+  if(code==="R") action = opt.canSurrender ? "R" : "H";
+  const scoreKind = (isPair(cards) && opt.canSplit) ? "pair" : kind;
+  return {kind, scoreKind, key, code, action, total:info.total, soft:info.soft, up, opt, n:cards.length, pairVal:isPair(cards)?cardVal(cards[0].r):0};
+}
+
+/* ---------------- the coach's explanations ---------------- */
+/* ---------------- the math: exact expected values (infinite-deck approximation) ----------------
+   Cards are drawn with fixed odds (1/13 each, 4/13 for ten-value cards). The dealer stands on all 17s
+   and has already peeked, so a dealer 10 has no Ace underneath and a dealer Ace has no ten. */
+const DRAW = [1,2,3,4,5,6,7,8,9,10].map(v=>[v, v===10 ? 4/13 : 1/13]);
+function addCard(t, soft, v){
+  if(v===1){ return t+11<=21 ? [t+11, true] : [t+1, soft]; }
+  t += v;
+  if(t>21 && soft){ t -= 10; soft = false; }
+  return [t, soft];
+}
+const _dm = new Map();
+function dealerFrom(t, soft){ // -> probabilities [17,18,19,20,21,bust]
+  if(t>21) return [0,0,0,0,0,1];
+  if(t>=17){ const r = [0,0,0,0,0,0]; r[t-17] = 1; return r; }
+  const k = t+(soft?"s":"h");
+  if(_dm.has(k)) return _dm.get(k);
+  const r = [0,0,0,0,0,0];
+  for(const [v,p] of DRAW){ const d = dealerFrom(...addCard(t,soft,v)); for(let i=0;i<6;i++) r[i] += p*d[i]; }
+  _dm.set(k, r); return r;
+}
+const DEALER = {};
+for(const u of [2,3,4,5,6,7,8,9,10,11]){
+  const start = u===11 ? [11,true] : [u,false];
+  const hole = DRAW.filter(([v]) => !(u===10 && v===1) && !(u===11 && v===10)); // dealer peeked: no blackjack
+  const tot = hole.reduce((s,[,p])=>s+p, 0);
+  const r = [0,0,0,0,0,0];
+  for(const [v,p] of hole){ const d = dealerFrom(...addCard(start[0],start[1],v)); for(let i=0;i<6;i++) r[i] += p/tot*d[i]; }
+  DEALER[u] = r;
+}
+const BUST = Object.fromEntries(Object.entries(DEALER).map(([u,d])=>[u, Math.round(d[5]*100)])); // dealer bust %
+
+function evStand(t, D){
+  if(t>21) return -1;
+  let ev = D[5];
+  for(let f=17; f<=21; f++) ev += t>f ? D[f-17] : t<f ? -D[f-17] : 0;
+  return ev;
+}
+function evHit(t, soft, D, memo){
+  const k = t+(soft?"s":"h");
+  if(memo.has(k)) return memo.get(k);
+  let ev = 0;
+  for(const [v,p] of DRAW){
+    const [nt,ns] = addCard(t,soft,v);
+    ev += p * (nt>21 ? -1 : Math.max(evStand(nt,D), evHit(nt,ns,D,memo)));
+  }
+  memo.set(k, ev); return ev;
+}
+function evDouble(t, soft, D){
+  let ev = 0;
+  for(const [v,p] of DRAW) ev += p * evStand(addCard(t,soft,v)[0], D);
+  return 2*ev;
+}
+function evSplit(pv, D, memo){ // pv: 2..10, 11 for aces. Double after split; no resplit (a close approximation)
+  const start = pv===11 ? [11,true] : [pv,false];
+  let ev = 0;
+  for(const [v,p] of DRAW){
+    const [nt,ns] = addCard(start[0], start[1], v);
+    ev += p * (pv===11 ? evStand(nt,D) : Math.max(evStand(nt,D), evHit(nt,ns,D,memo), evDouble(nt,ns,D)));
+  }
+  return 2*ev;
+}
+// expected value per $1 for each action available on this hand
+function mathFor(cards, up, opt){
+  const D = DEALER[up], memo = new Map();
+  const {total, soft} = handInfo(cards);
+  const ev = {H: evHit(total,soft,D,memo), S: evStand(total,D)};
+  if(opt.canDouble) ev.D = evDouble(total,soft,D);
+  if(opt.canSurrender) ev.R = -0.5;
+  if(opt.canSplit && isPair(cards)) ev.P = evSplit(cardVal(cards[0].r), D, memo);
+  return ev;
+}
+const upName = u => u===11 ? "Ace" : String(u);
+const weak = u => u>=2 && u<=6;
+function bustPct(t){
+  if(t<12) return 0;
+  const vals = [1,2,3,4,5,6,7,8,9,10,10,10,10];
+  return Math.round(vals.filter(v=>v>21-t).length/13*100);
+}
+
+function reasonFor(c){
+  const u = c.up, U = upName(u), b = BUST[u], t = c.total;
+  if(c.kind==="pair"){
+    const v = c.key, P = c.action==="P";
+    switch(v){
+      case 11: return `Two Aces are only a soft 12. Split them and each Ace starts a hand worth 11. Any 10-value card makes 21.`;
+      case 10: return `You already have 20. It beats almost every dealer finish. Never break up a 20 to chase two hands.`;
+      case 8:  return `Two 8s make 16, the worst total in blackjack. Splitting turns it into two hands that each start at 8, which is much better than playing a 16.`;
+      case 9:
+        if(P) return `18 is decent, but against a dealer ${U} each 9 is a strong start. Two hands of 9 win more money than one 18.`;
+        if(u===7) return `Dealer 7 usually finishes on 17, so your 18 is already ahead. Stand and keep the winner.`;
+        return `Dealer ${U} often reaches 19 or 20. Two hands starting with 9 do worse here than one 18. Stand.`;
+      case 7:
+        return P ? `14 is a weak stiff. Against dealer ${U}, each 7 is a better start than one 14, so splitting wins more.`
+                 : `Dealer ${U} is strong. Splitting 7s puts twice the money on two weak hands. Hit the 14 instead.`;
+      case 6:
+        return P ? `12 is weak, but dealer ${U} is a bust card (about ${b}% bust). Two hands put more money in while the dealer is in trouble.`
+                 : `Against a strong ${U}, two hands starting with 6 are both underdogs. Splitting just doubles your losses. Hit the 12.`;
+      case 4:
+        return P ? `With double-after-split allowed, each 4 can catch a 6 or 7 for a strong double against a weak ${U}.`
+                 : `8 is a fine total to hit because you can't bust. Two hands starting at 4 are weak unless the dealer shows 5 or 6.`;
+      default:
+        return P ? `A total of ${t} is weak. Against dealer ${U}, splitting (and doubling after the split when you catch a good card) makes more money than playing ${t}.`
+                 : `Dealer ${U} is strong. Splitting small pairs here puts more money on two weak hands. Just hit.`;
+    }
+  }
+  if(c.kind==="soft"){
+    if(t>=19) return `Soft ${t} is a strong hand that already beats most dealer finishes. Stand.`;
+    if(t===18){
+      if(c.code==="X") return c.action==="D"
+        ? `Dealer ${U} busts about ${b}% of the time. Soft 18 can't bust on one card, so doubling gets more money in while the dealer is in trouble.`
+        : `Doubling would be best, but it isn't available now (you can only double on your first two cards). So stand on 18.`;
+      if(c.code==="S") return u===7 ? `Dealer 7 usually ends on 17, so your 18 is ahead. Stand.`
+        : u===8 ? `Against dealer 8, an 18 usually wins or pushes. Standing is best.`
+        : `18 vs dealer 2 wins more often than it loses, but a 2 isn't weak enough to double into. Stand.`;
+      return `Soft 18 looks good, but dealer ${U} often makes 19 or 20, so 18 is an underdog here. Because the hand is soft, one hit can't bust you.`;
+    }
+    if(t<=12) return `Soft 12 can't bust with one card. Hit.`;
+    if(c.code==="D") return c.action==="D"
+      ? `Dealer ${U} busts about ${b}% of the time. Your soft ${t} can't bust on one card, so this is a safe spot to double your bet.`
+      : `Doubling would be best, but it isn't available now. Take a hit instead. A soft ${t} can't bust.`;
+    return `Soft ${t} can't bust with one card because the Ace can drop to 1. ${t<17?`A ${t} only wins if the dealer busts`:`Soft 17 never beats a dealer who makes a hand`}, and dealer ${U} isn't weak enough to double against. Hit to improve.`;
+  }
+  // hard totals
+  if(t>=17) return `Hard ${t} is a made hand. Any card over ${21-t} busts you (${bustPct(t)}% chance). Stand.`;
+  if(t<=8)  return `You can't bust from ${t}, and ${t} won't win on its own. Hit.`;
+  if(t<=11){
+    if(c.code==="D"){
+      if(c.action==="D"){
+        const tgt = {11:"21",10:"20",9:"19"}[t];
+        return `${t} is a great doubling hand. Any 10-value card (about 31% of the deck) gives you ${tgt}, and you can't bust. Dealer ${U} is ${weak(u)?`weak (busts about ${b}%)`:"beatable"}. When you're the favorite, put more money down.`;
+      }
+      return `Doubling would be best, but it isn't available now. Hit, since you can't bust from ${t}.`;
+    }
+    if(t===11) return `11 vs an Ace is the one 11 you don't double in this game. The dealer has peeked and has no blackjack, but an Ace still makes too many strong hands. Hit.`;
+    if(t===10) return `Against dealer ${U}, 10 isn't strong enough to double because the dealer makes a good hand too often. Hit.`;
+    return `9 only doubles against weak dealer cards (3 to 6). Dealer ${U} ${u===2?"isn't weak enough":"is too strong"}. Hit.`;
+  }
+  // 12-16
+  if(c.code==="R"){
+    if(c.action==="R") return `${t} vs ${U} is one of the worst spots in blackjack. Whether you hit or stand, you lose more than half your bet on average. Surrender costs exactly half, so it's the cheapest way out.`;
+    return `${t} vs ${U} is a bad spot. Surrender would be best, but you can only do it on your first two cards. Otherwise hit, because dealer ${U} makes 17 or more about ${100-b}% of the time.`;
+  }
+  if(c.action==="S") return `Dealer ${U} is a bust card and will bust about ${b}% of the time. Hitting your ${t} busts ${bustPct(t)}% of the time. Stand and let the dealer take the risk.`;
+  if(t===12 && u<=3) return `12 vs ${U} is a classic exception. Only a 10-value card busts you (31%), and dealer ${U} busts only about ${b}% of the time. Hitting wins slightly more over time.`;
+  return `Dealer ${U} will make 17 or better about ${100-b}% of the time. Standing on ${t} only wins if they bust (about ${b}%). Hitting risks a ${bustPct(t)}% bust, but standing loses even more often.`;
+}
+
+function whyNot(c, chosen){
+  const t = c.total, U = upName(c.up), b = BUST[c.up], best = c.action;
+  const hardish = !c.soft;
+  switch(chosen){
+    case "H":
+      if(best==="D") return `Hitting is too timid. You're the favorite here, so double and win more.`;
+      if(best==="P") return `Hitting plays this pair as one ${c.soft?"soft ":""}${t} instead of two better hands.`;
+      if(best==="R") return `Hitting ${t} busts ${bustPct(t)}% of the time and still leaves you behind.`;
+      if(c.soft)     return `Hitting a soft ${t} usually makes it worse. You're already in good shape.`;
+      return `Hitting ${t} busts ${bustPct(t)}% of the time.`;
+    case "S":
+      if(hardish && t<=11) return `Standing on ${t} only wins if the dealer busts, and you can't bust by taking a card.`;
+      if(best==="D") return `Standing passes up a spot where you're the favorite and should be raising your bet.`;
+      if(best==="P") return `Standing keeps a weak ${c.soft?"soft ":""}${t} when splitting gives you two better hands.`;
+      if(c.soft)     return `Standing on soft ${t} is too passive. You can take a card with no risk of busting.`;
+      return `Standing on ${t} only wins if the dealer busts (about ${b}% with ${/^(Ace|8)$/.test(U) ? "an" : "a"} ${U} showing).`;
+    case "D":
+      if(c.kind==="pair" && c.key===11) return `Doubling a pair of Aces gets one card on a soft 12. Splitting gives you two hands starting at 11.`;
+      if(c.kind==="pair" && c.key===10) return `Doubling a 20 risks a winning hand. Any card except an Ace makes it worse.`;
+      if(hardish && t>=12) return `Doubling a ${t} puts twice the money on one card, with a ${bustPct(t)}% bust risk.`;
+      if(c.soft && t>=19) return `Doubling a soft ${t} trades a strong hand for one random card.`;
+      return `Doubling puts twice the money on one card. You aren't enough of a favorite here, so don't raise the stakes.`;
+    case "P":
+      if(c.pairVal===10) return `Splitting 10s breaks up a 20, a hand that already wins most of the time.`;
+      if(c.pairVal===5)  return `Splitting 5s turns a great 10 into two weak hands that each start with 5.`;
+      if(c.pairVal===9)  return `Splitting 9s here gives up a solid 18 for two hands that do worse.`;
+      return `Splitting puts twice the money on two weak hands against a dealer ${U}.`;
+    case "R":
+      return `Surrender gives up half your bet. It's only worth it when you'd lose more than that on average (hard 16 vs 9, 10 or Ace, and 15 vs 10). This hand is better than that.`;
+  }
+  return "";
+}
+
+/* ---------------- math & "what if" insights ---------------- */
+const ACT_W = {H:"hit", S:"stand", D:"double", P:"split", R:"surrender"};
+const CODE_W = {H:"hit", S:"stand", D:"double", X:"double", P:"split", R:"surrender"};
+const cents = ev => { const c = Math.round(ev*100); return (c>0 ? "+" : c<0 ? "−" : "") + Math.abs(c) + "¢"; };
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+function chartCode(kind, total, up){
+  const col = COLS.indexOf(up);
+  if(kind==="pair") return total===5 ? HARD[10][col] : PAIR[total][col];
+  if(kind==="soft") return total>=19 ? "S" : total<=12 ? "H" : SOFT[total][col];
+  return total<=8 ? "H" : total>=17 ? "S" : HARD[total][col];
+}
+function mathInsight(st, ev, chosen){
+  const best = st.action;
+  const order = Object.keys(ev).sort((a,b)=>ev[b]-ev[a]);
+  const list = order.map(a => a===best ? `<b>${cap(ACT_W[a])} ${cents(ev[a])}</b>` : `${cap(ACT_W[a])} ${cents(ev[a])}`).join(" · ");
+  let s = `<b>The math:</b> average result per $1 bet. ${list}.`;
+  if(chosen && chosen!==best && ev[chosen]!==undefined){
+    const gap = (ev[best] - ev[chosen]) * 100;
+    if(gap < 0.5) s += ` ${cap(ACT_W[chosen])} and ${ACT_W[best]} are almost dead even here (within ${Math.max(Math.abs(gap),0.1).toFixed(1)}¢). The 6-deck chart edges toward ${ACT_W[best]}.`;
+    else if(gap < 1.5) s += ` Your ${ACT_W[chosen]} costs about 1¢ per $1. Small, but it adds up over thousands of hands.`;
+    else s += ` Your ${ACT_W[chosen]} costs about <b>${Math.round(gap)}¢ per $1</b> compared with ${ACT_W[best]}, or about $${(gap/100*25).toFixed(2)} every time on a $25 bet.`;
+  } else {
+    const second = order.find(a => a!==best);
+    if(second){
+      const gap = (ev[best] - ev[second]) * 100;
+      if(gap < 2) s += ` Close call: ${ACT_W[second]} is only ${Math.max(Math.abs(gap),0.1).toFixed(1)}¢ behind.`;
+      else if(gap >= 15) s += ` Not close: the next best play, ${ACT_W[second]}, is ${Math.round(gap)}¢ worse.`;
+    }
+  }
+  return s;
+}
+function edgeInsight(st){
+  const me = CODE_W[st.code], parts = [];
+  if(st.kind!=="pair"){
+    const lo = st.kind==="soft" ? 12 : 4, hi = 21, sp = st.soft ? "soft " : "";
+    const diffs = [], same = [];
+    for(const d of [1,-1]){
+      const t = st.total + d;
+      if(t<lo || t>hi) continue;
+      const w = CODE_W[chartCode(st.kind, t, st.up)];
+      if(w!==me) diffs.push(`with one ${d>0?"more":"less"} (${sp}${t}) you'd ${w}`);
+      else same.push(t);
+    }
+    if(diffs.length) parts.push(cap(diffs.join(", and ")) + ".");
+    else if(same.length===2) parts.push(`${cap(sp)}${same[1]} and ${sp}${same[0]} play the same way, so this isn't a borderline total.`);
+  }
+  const key = st.kind==="pair" ? st.key : st.total;
+  const art = u => (/^(Ace|8)$/.test(upName(u)) ? "an " : "a ") + upName(u);
+  const dd = [];
+  for(const d of [-1,1]){
+    const u = st.up + d;
+    if(u<2 || u>11) continue;
+    const w = CODE_W[chartCode(st.kind, key, u)];
+    if(w!==me) dd.push({u, w});
+  }
+  if(dd.length===2 && dd[0].w===dd[1].w) parts.push(`Against ${art(dd[0].u)} or ${art(dd[1].u)} instead, you'd ${dd[0].w}.`);
+  else if(dd.length) parts.push(`If the dealer showed one card different, ${dd.map(x=>`against ${art(x.u)} you'd ${x.w}`).join(", but ")}.`);
+  else parts.push(`Dealer cards on either side of ${upName(st.up)} get the same play.`);
+  return `<b>The line:</b> ` + parts.join(" ");
+}
+
+function handDesc(c, cards){
+  const list = cards.map(x=>x.r).join(", ");
+  const tag = c.kind==="pair" ? "pair" : c.kind==="soft" ? `soft ${c.total}` : `hard ${c.total}`;
+  return `${list} (${tag}) vs dealer ${upName(c.up)}`;
+}
+function cellFor(c){
+  const col = COLS.indexOf(c.up);
+  if(c.kind==="pair") return {table:"pair", row:c.key, col};
+  if(c.kind==="soft") return (c.total>=13 && c.total<=20) ? {table:"soft", row:c.total, col} : null;
+  return {table:"hard", row: c.total<=8 ? "5-8" : c.total>=17 ? "17+" : c.total, col};
+}
+
+/* ---------------- feedback overlay ---------------- */
+let fbTimer = null;
+function showFeedback(cls, title, sub, paras, mini){
+  if(mode==="play") return; // Play mode gives no right/wrong feedback; results are only in the menu
+  clearTimeout(fbTimer);
+  const fb = $("#fb");
+  fb.className = `show ${cls} ${mini?"mini":""}`;
+  $("#fbTitle").textContent = title;
+  $("#fbSub").textContent = sub || "";
+  $("#fbBody").innerHTML = (paras||[]).map(p=>`<p>${p}</p>`).join("");
+  $("#fbChart").classList.toggle("hidden", !lastCell);
+  if(mini) fbTimer = setTimeout(hideFeedback, 1400);
+  fitFeedback();
+  requestAnimationFrame(fitFeedback); // re-measure once the graph and cards have settled
+}
+// Drill on wide screens: center the explanation between the top bar and the graph.
+// If it's too tall for that space, widen it to the left (never over the cards) so it fits.
+function fitFeedback(){
+  const fb = $("#fb");
+  fb.style.top = ""; fb.style.width = ""; fb.style.maxHeight = ""; fb.style.removeProperty("--fs");
+  if(!(mode==="drill" && wideMQ.matches) || !fb.classList.contains("show")) return;
+  const topB = $(".topbar").getBoundingClientRect().bottom + 8;
+  const botB = $("#trend").getBoundingClientRect().top - 14;
+  const avail = botB - topB;
+  const cardsRight = Math.max(...["#dealerCards", "#playerHands", "#actUI", "#nextUI"]
+    .map(s => $(s).getBoundingClientRect().right));
+  const right = fb.getBoundingClientRect().right;
+  const maxW = right - (cardsRight + 32);
+  let w = fb.getBoundingClientRect().width;
+  while(fb.scrollHeight > avail && w < maxW){
+    w = Math.min(maxW, w + 40);
+    fb.style.width = w + "px";
+  }
+  // still too tall: shrink the text a step at a time (down to 75%) rather than scrolling
+  for(let fs = 0.95; fb.scrollHeight > avail && fs >= 0.75; fs -= 0.05) fb.style.setProperty("--fs", fs.toFixed(2));
+  fb.style.maxHeight = avail + "px"; // only on very short windows would it ever need to scroll
+  fb.style.top = ((topB + botB) / 2) + "px";
+}
+window.addEventListener("resize", fitFeedback);
+function hideFeedback(){ clearTimeout(fbTimer); $("#fb").className = ""; }
+
+/* ---------------- judging a decision ---------------- */
+let lastCell = null;
+const CLOSE_CENTS = 5; // hit/double swaps within this many cents per $1 count as a close call
+// returns 1 (correct), 0 (close call: neutral, yellow) or -1 (mistake)
+function judge(st, chosen, cards){
+  const ok = chosen===st.action;
+  const k = st.scoreKind;
+  const desc = handDesc(st, cards);
+  const ev = mathFor(cards, st.up, st.opt);
+  const swap = !ok && ["H","D"].includes(chosen) && ["H","D"].includes(st.action);
+  const close = swap && ev[chosen]!==undefined && (ev[st.action] - ev[chosen])*100 <= CLOSE_CENTS;
+  lastCell = cellFor(st);
+  if(close){ // neutral: no accuracy, streak or mistake-log change
+    if(mode!=="play") beep(520,0.12,"triangle",0.04);
+    showFeedback("close", `≈ Close call: ${ACT[chosen]}. The chart says ${ACT[st.action]}`, desc, [
+      `<b>Why ${ACT[st.action].toLowerCase()} is a bit better:</b> ${reasonFor(st)}`,
+      edgeInsight(st),
+      mathInsight(st, ev, chosen),
+    ]);
+    save(); renderScore(); renderChart();
+    return 0;
+  }
+  S.stats[k][1]++;
+  if(ok){ S.stats[k][0]++; S.streak++; S.best = Math.max(S.best, S.streak); }
+  else{
+    S.streak = 0;
+    S.log.unshift({d:desc, c:ACT[chosen], b:ACT[st.action]});
+    S.log = S.log.slice(0,15);
+  }
+  if(ok){
+    SFX.ok();
+    if(mode==="play") showFeedback("good", `✓ ${ACT[chosen]} is correct`, "", [], true);
+    else showFeedback("good", `✓ Correct: ${ACT[chosen]}`, desc, [reasonFor(st), edgeInsight(st), mathInsight(st, ev)]);
+  } else {
+    SFX.bad();
+    showFeedback("bad", `✗ ${ACT[chosen]} is wrong. Best play: ${ACT[st.action]}`, desc, [
+      `<b>Why not ${ACT[chosen].toLowerCase()}:</b> ${whyNot(st, chosen)}`,
+      `<b>Why ${ACT[st.action].toLowerCase()}:</b> ${reasonFor(st)}`,
+      edgeInsight(st),
+      mathInsight(st, ev, chosen),
+    ]);
+  }
+  save(); renderScore(); renderChart();
+  return ok ? 1 : -1;
+}
+
+/* =========================================================
+   DRILL MODE
+   ========================================================= */
+const D = {cards:[], up:null, hole:null, answered:false};
+function newDrill(){
+  hideFeedback();
+  let kind = S.filter;
+  if(kind==="all"){ const r = Math.random(); kind = r<0.45 ? "hard" : r<0.72 ? "soft" : "pair"; }
+  let cards;
+  if(kind==="hard"){
+    let a, b;
+    do{ a = 2+rand(9); b = 2+rand(9); } while(a===b || a+b<7 || a+b>17);
+    cards = [mkCard(a), mkCard(b)];
+  } else if(kind==="soft"){
+    cards = [mkCard(11), mkCard(2+rand(8))];
+    if(Math.random()<0.5) cards.reverse();
+  } else {
+    const v = pick([2,3,4,5,6,7,8,9,10,11]);
+    cards = [mkCard(v), mkCard(v)];
+  }
+  D.cards = cards;
+  D.up = mkCard(cardVal(pick(RANKS)));
+  D.hole = {r:"2", s:"S", fresh:true};
+  D.answered = false;
+  lastCell = S.hintCell ? currentDrillCell() : null; renderChart();
+  render();
+}
+/* ---------------- running-score graph ---------------- */
+const TREND_N = 40; // hands shown
+function pushTrend(delta){ // +1 correct, -1 mistake, 0 close call (flat step)
+  const last = S.trend.length ? S.trend[S.trend.length-1] : 0;
+  S.trend.push(last + delta);
+  if(S.trend.length > 200) S.trend = S.trend.slice(-200);
+  save();
+  renderTrend(delta);
+}
+let trendGeom = null;
+function renderTrend(animOk){
+  const svg = $("#trendSvg");
+  if(!svg || !svg.clientWidth) return;
+  const W = svg.clientWidth, H = svg.clientHeight || 240, L = 10, R = 34, T = 16, B = 16;
+  const all = S.trend;
+  const fmt = v => (v>0 ? "+" : v<0 ? "−" : "") + Math.abs(v);
+  $("#trendVal").textContent = fmt(all.length ? all[all.length-1] : 0);
+  if(!all.length){
+    svg.innerHTML = `<text class="empty" x="${W/2}" y="${H/2}" text-anchor="middle">Answer a hand to start the graph</text>`;
+    trendGeom = null; return;
+  }
+  // window: last TREND_N results, plus the score just before them as the start point
+  const start = Math.max(0, all.length - TREND_N);
+  const pts = [start ? all[start-1] : 0, ...all.slice(start)];
+  const lo = Math.min(-2, ...pts), hi = Math.max(2, ...pts);
+  const step = (W - L - R) / TREND_N;
+  const x = i => L + i*step;
+  const y = v => T + (hi - v) / (hi - lo) * (H - T - B);
+  const P = pts.map((v,i)=>[x(i), y(v)]);
+  const d = arr => arr.map((p,i)=>`${i?"L":"M"}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join("");
+  const n = P.length - 1;
+  const prev = P[n-1], end = P[n];
+  svg.innerHTML =
+    `<line class="zero" x1="${L}" x2="${W-R+6}" y1="${y(0)}" y2="${y(0)}"/>` +
+    `<text class="zl" x="${W-R+10}" y="${y(0)+4}">0</text>` +
+    (n>1 ? `<path class="ln" d="${d(P.slice(0,n))}"/>` : "") +
+    `<path class="ln seg" d="${d([prev,end])}"/>` +
+    `<g class="mk" style="transform:translate(${(animOk===undefined?end:prev)[0]}px,${(animOk===undefined?end:prev)[1]}px)"><circle r="5"/></g>` +
+    `<circle class="hov" r="4" style="display:none"/>`;
+  trendGeom = {P, pts, start, all: all.length};
+  if(animOk !== undefined){
+    const seg = svg.querySelector(".seg"), len = seg.getTotalLength();
+    seg.style.strokeDasharray = len; seg.style.strokeDashoffset = len;
+    seg.getBoundingClientRect(); // commit the start state before animating
+    seg.style.strokeDashoffset = 0;
+    const mk = svg.querySelector(".mk");
+    requestAnimationFrame(()=>{ mk.style.transform = `translate(${end[0]}px,${end[1]}px)`; });
+    const f = $("#trendFloat");
+    f.className = ""; f.textContent = animOk>0 ? "+1" : animOk<0 ? "−1" : "±0";
+    f.style.left = (end[0] + 18) + "px"; f.style.top = end[1] + "px";
+    f.getBoundingClientRect();
+    f.className = animOk>0 ? "up" : animOk<0 ? "down" : "flat";
+  }
+}
+$("#trendSvg").addEventListener("mousemove", e=>{
+  if(!trendGeom) return;
+  const r = e.currentTarget.getBoundingClientRect(), mx = e.clientX - r.left;
+  const {P, pts, start} = trendGeom;
+  let i = 0, best = Infinity;
+  P.forEach((p,k)=>{ const dd = Math.abs(p[0]-mx); if(dd<best){best=dd; i=k;} });
+  const hov = e.currentTarget.querySelector(".hov"), tip = $("#trendTip");
+  hov.setAttribute("cx", P[i][0]); hov.setAttribute("cy", P[i][1]); hov.style.display = "";
+  const v = pts[i], sign = v>0 ? "+" : v<0 ? "−" : "";
+  tip.textContent = i===0 ? `Start · score ${sign}${Math.abs(v)}`
+    : `Hand ${start+i} · ${pts[i]>pts[i-1] ? "correct" : pts[i]<pts[i-1] ? "mistake" : "close call"} · score ${sign}${Math.abs(v)}`;
+  tip.style.left = P[i][0] + "px"; tip.style.top = P[i][1] + "px"; tip.style.display = "block";
+});
+$("#trendSvg").addEventListener("mouseleave", e=>{
+  const hov = e.currentTarget.querySelector(".hov"); if(hov) hov.style.display = "none";
+  $("#trendTip").style.display = "none";
+});
+window.addEventListener("resize", ()=>renderTrend());
+
+function currentDrillCell(){
+  return cellFor(strategy(D.cards, cardVal(D.up.r), {canDouble:true, canSplit:true, canSurrender:true}));
+}
+function toggleHint(){
+  S.hintCell = !S.hintCell; save();
+  if(mode==="drill" && !D.answered){ lastCell = S.hintCell ? currentDrillCell() : null; }
+  renderChart(); renderHintToggle();
+}
+function renderHintToggle(){ $("#hintToggle").textContent = "HIGHLIGHT HAND: " + (S.hintCell ? "ON" : "OFF"); }
+function drillAnswer(a){
+  if(D.answered) return;
+  if(a==="P" && !isPair(D.cards)) return;
+  const st = strategy(D.cards, cardVal(D.up.r), {canDouble:true, canSplit:true, canSurrender:true});
+  pushTrend(judge(st, a, D.cards));
+  fitFeedback();
+  D.answered = true;
+  render();
+}
+
+/* =========================================================
+   PLAY MODE
+   ========================================================= */
+const P = {shoe:[], cut:0, bank:S.bank, pending:25, chipStack:[25], drop:null, hands:[], active:-1, dealer:[], hidden:true, phase:"bet", busy:false, start:0, banner:""};
+const PACE = 1.7; // dealing speed: higher = slower (1 = original speed)
+const sleep = ms => new Promise(r=>setTimeout(r, ms*PACE));
+function newShoe(){
+  const s = [];
+  for(let d=0; d<6; d++) for(const su of SUITS) for(const r of RANKS) s.push({r, s:su});
+  for(let i=s.length-1; i>0; i--){ const j = rand(i+1); [s[i],s[j]] = [s[j],s[i]]; }
+  P.shoe = s; P.cut = Math.floor(s.length*0.25);
+}
+function draw(){
+  if(!P.shoe.length) newShoe();
+  const c = P.shoe.pop(); c.fresh = true; SFX.deal(); return c;
+}
+const upv = () => cardVal(P.dealer[0].r);
+function handOpts(h){
+  return {
+    canDouble: h.cards.length===2 && P.bank>=h.bet && !h.splitAces,
+    canSplit: isPair(h.cards) && P.hands.filter(x=>x.seat===h.seat).length<4 && P.bank>=h.bet && !h.splitAces,
+    canSurrender: h.cards.length===2 && !h.fromSplit,
+  };
+}
+const seatBet = () => Math.min(P.pending, Math.floor(P.bank / S.numHands));
+async function playDeal(){
+  if(P.busy || P.phase!=="bet") return;
+  const bet = seatBet(), n = S.numHands;
+  if(bet<=0) return;
+  hideFeedback();
+  let shuffled = false;
+  if(!P.shoe.length || P.shoe.length<P.cut){ newShoe(); shuffled = true; }
+  P.start = P.bank;
+  P.bank -= bet*n;
+  P.hands = Array.from({length:n}, (_,i)=>({cards:[], bet, seat:i, done:false, res:""}));
+  P.dealer = []; P.hidden = true; P.active = 0;
+  P.banner = shuffled ? "<small>NEW SHOE</small>" : "";
+  P.phase = "dealing"; P.busy = true;
+  render();
+  for(let round=0; round<2; round++){
+    for(const h of P.hands){ h.cards.push(draw()); render(); await sleep(220); }
+    P.dealer.push(draw()); render(); await sleep(220);
+  }
+  P.banner = "";
+  await afterPeek();
+}
+async function afterPeek(){
+  const dBJ = isBJ(P.dealer);
+  if(upv()>=10 && dBJ){
+    revealHole();
+    for(const h of P.hands){
+      if(isBJ(h.cards)){ P.bank += h.bet; h.res = "PUSH"; } else h.res = "LOSE";
+    }
+    P.banner = "<small>DEALER BLACKJACK</small>";
+    return endRound();
+  }
+  // player blackjacks are paid right away and take no more decisions
+  for(const h of P.hands){
+    if(isBJ(h.cards)){ P.bank += h.bet*2.5; h.res = "BLACKJACK"; h.bj = true; h.done = true; }
+  }
+  if(P.hands.every(h=>h.done)){
+    revealHole();
+    P.banner = "<small>BLACKJACK!</small>";
+    return endRound();
+  }
+  P.active = P.hands.findIndex(h=>!h.done);
+  P.phase = "player"; P.busy = false;
+  render();
+}
+function revealHole(){ if(P.hidden){ P.hidden = false; P.dealer[1].flip = true; SFX.flip(); } }
+async function playAction(a){
+  if(P.phase!=="player" || P.busy) return;
+  const h = P.hands[P.active], o = handOpts(h);
+  if((a==="D"&&!o.canDouble) || (a==="P"&&!o.canSplit) || (a==="R"&&!o.canSurrender)) return;
+  judge(strategy(h.cards, upv(), o), a, h.cards);
+  P.busy = true; render();
+  if(a==="H"){
+    h.cards.push(draw()); render(); await sleep(260);
+    const t = handInfo(h.cards).total;
+    if(t>21){ h.done = true; h.res = "BUST"; }
+    else if(t===21) h.done = true;
+  } else if(a==="S"){
+    h.done = true;
+  } else if(a==="D"){
+    P.bank -= h.bet; h.bet *= 2; h.cards.push(draw()); render(); await sleep(320);
+    if(handInfo(h.cards).total>21) h.res = "BUST";
+    h.done = true;
+  } else if(a==="P"){
+    P.bank -= h.bet;
+    const c2 = h.cards.pop(); c2.fresh = false;
+    const nh = {cards:[c2], bet:h.bet, done:false, res:"", fromSplit:true};
+    h.fromSplit = true;
+    P.hands.splice(P.active+1, 0, nh);
+    render(); await sleep(200);
+    h.cards.push(draw()); render(); await sleep(260);
+    nh.cards.push(draw()); render(); await sleep(260);
+    if(c2.r==="A"){ h.splitAces = nh.splitAces = true; h.done = nh.done = true; }
+    else{
+      if(handInfo(h.cards).total===21) h.done = true;
+      if(handInfo(nh.cards).total===21) nh.done = true;
+    }
+  } else if(a==="R"){
+    h.surrendered = true; h.done = true; h.res = "SURRENDER"; P.bank += h.bet/2;
+  }
+  await advance();
+}
+async function advance(){
+  const i = P.hands.findIndex(h=>!h.done);
+  if(i>=0){ P.active = i; P.busy = false; render(); return; }
+  await dealerTurn();
+}
+async function dealerTurn(){
+  P.phase = "dealer"; P.active = -1;
+  revealHole(); render(); await sleep(450);
+  const live = P.hands.some(h=>!h.surrendered && !h.bj && handInfo(h.cards).total<=21);
+  if(live){
+    while(handInfo(P.dealer).total<17){ P.dealer.push(draw()); render(); await sleep(420); }
+  }
+  const dt = handInfo(P.dealer).total;
+  for(const h of P.hands){
+    if(h.surrendered || h.bj) continue;
+    const t = handInfo(h.cards).total;
+    if(t>21) h.res = "BUST";
+    else if(dt>21 || t>dt){ h.res = "WIN"; P.bank += h.bet*2; }
+    else if(t===dt){ h.res = "PUSH"; P.bank += h.bet; }
+    else h.res = "LOSE";
+  }
+  P.banner = dt>21 && live ? "<small>DEALER BUSTS</small>" : "";
+  endRound();
+}
+function endRound(){
+  const net = P.bank - P.start;
+  const tag = net>0 ? `<span class="win">+$${net}</span>` : net<0 ? `<span class="lose">−$${-net}</span>` : `<span class="push">PUSH</span>`;
+  P.banner = `${P.banner}${tag}`;
+  if(net>0) SFX.win(); else if(net<0) SFX.lose();
+  P.phase = "bet"; P.busy = false; P.active = -1;
+  S.bank = P.bank; save();
+  render(); renderScore();
+}
+
+/* =========================================================
+   RENDERING
+   ========================================================= */
+let mode = "drill";
+function totalLabel(cards){
+  const {total, soft} = handInfo(cards);
+  if(total>21) return `${total}`;
+  return soft && total<21 ? `soft ${total}` : String(total);
+}
+function render(){
+  const dealerEl = $("#dealerCards"), handsEl = $("#playerHands");
+  document.body.classList.toggle("betIntro", mode==="play" && P.phase==="bet" && !P.hands.length);
+  // no "Dealer –" label while chips and hand count are being picked
+  $("#dLabel").style.visibility = (mode==="play" && P.phase==="bet") ? "hidden" : "visible";
+  if(mode==="drill"){
+    dealerEl.innerHTML = cardHTML(D.up) + cardHTML(D.hole, true);
+    $("#dTotal").textContent = upName(cardVal(D.up.r));
+    handsEl.dataset.n = 1;
+    handsEl.innerHTML = `<div class="hand"><div class="cards">${D.cards.map(c=>cardHTML(c)).join("")}</div><div class="meta"><span class="pill">${totalLabel(D.cards)}</span></div></div>`;
+    $("#banner").innerHTML = "";
+    D.up.fresh = false; D.hole.fresh = false; D.cards.forEach(c=>c.fresh=false);
+  } else {
+    dealerEl.innerHTML = P.dealer.map((c,i)=>cardHTML(c, i===1 && P.hidden)).join("");
+    $("#dTotal").textContent = !P.dealer.length ? "–" : P.hidden ? upName(upv()) : totalLabel(P.dealer);
+    handsEl.dataset.n = P.hands.length;
+    handsEl.innerHTML = P.hands.map((h,i)=>`
+      <div class="hand ${i===P.active && P.phase==="player" && P.hands.length>1 ? "active" : ""}">
+        <div class="cards">${h.cards.map(c=>cardHTML(c)).join("")}</div>
+        <div class="meta"><span class="pill">$${h.bet}</span>${h.cards.length?`<span class="pill">${totalLabel(h.cards)}</span>`:""}${h.res?`<span class="res ${h.res}">${h.res}</span>`:""}</div>
+      </div>`).join("");
+    $("#banner").innerHTML = P.banner;
+    P.dealer.forEach(c=>{c.fresh=false; c.flip=false;});
+    P.hands.forEach(h=>h.cards.forEach(c=>c.fresh=false));
+  }
+  renderControls();
+}
+function renderControls(){
+  const act = $$("#actUI .btn");
+  const set = (a, on) => { act.find(x=>x.dataset.act===a).disabled = !on; };
+  if(mode==="drill"){
+    $("#betUI").classList.add("hidden");
+    $("#actUI").classList.toggle("hidden", D.answered);
+    $("#nextUI").classList.toggle("hidden", !D.answered);
+    ["H","S","D","R"].forEach(a=>set(a, !D.answered));
+    set("P", !D.answered && isPair(D.cards));
+  } else {
+    $("#nextUI").classList.add("hidden");
+    const betting = P.phase==="bet";
+    $("#betUI").classList.toggle("hidden", !betting);
+    $("#actUI").classList.toggle("hidden", betting);
+    const bet = seatBet();
+    $("#betAmt").textContent = "$"+bet + ` × ${S.numHands}`;
+    renderPile(bet);
+    $$("#handsSeg button").forEach(b=>b.classList.toggle("on", +b.dataset.hands===S.numHands));
+    $("#dealBtn").disabled = bet<=0;
+    $("#resetBank").classList.toggle("hidden", P.bank>=5);
+    const h = P.hands[P.active];
+    const can = P.phase==="player" && !P.busy && !!h;
+    const o = h ? handOpts(h) : {};
+    set("H", can); set("S", can);
+    set("D", can && o.canDouble); set("P", can && o.canSplit); set("R", can && o.canSurrender);
+  }
+}
+/* ---------------- chip pile on the first bet screen ---------------- */
+function renderPile(bet){
+  // use the chips actually clicked; if the bet was capped by the bank, rebuild it from the biggest chips
+  let chips = P.chipStack;
+  if(chips.reduce((s,c)=>s+c,0) !== bet){
+    chips = []; let left = bet;
+    for(const d of [100,25,5]) while(left>=d){ chips.push(d); left -= d; }
+    if(left>0) chips.push(left); // odd leftover when the bank is nearly empty
+    P.chipStack = chips.slice();
+  }
+  const MAXV = 7; // chips drawn per stack; more are shown as a count
+  const cols = [100,25,5].filter(d=>chips.includes(d))
+    .concat(chips.filter(c=>![100,25,5].includes(c)).slice(0,1));
+  $("#chipPile").innerHTML = cols.length ? cols.map(d=>{
+    const n = chips.filter(c=>c===d).length, shown = Math.min(n, MAXV);
+    const cls = d===100 ? "c100" : d===25 ? "c25" : "c5";
+    const pieces = Array.from({length:shown}, (_,i)=>
+      `<div class="pchip ${cls} ${i===shown-1 && P.drop===d ? "drop" : ""}" style="--i:${i}">${i===shown-1 ? d : ""}</div>`).join("");
+    return `<div class="pileCol">${pieces}${n>1 ? `<div class="pileCount" style="--i:${shown-1}">×${n}</div>` : ""}</div>`;
+  }).join("") : `<div class="pileEmpty">Tap a chip to bet</div>`;
+  P.drop = null;
+}
+
+const totals = () => ["hard","soft","pair"].reduce((acc,k)=>[acc[0]+S.stats[k][0], acc[1]+S.stats[k][1]],[0,0]);
+function pct(a){ return a[1] ? Math.round(a[0]/a[1]*100)+"%" : "–"; }
+function renderScore(){
+  $("#accV").textContent = pct(totals());
+  $("#streakV").textContent = S.streak;
+  $("#bankV").textContent = "$" + P.bank;
+}
+function renderMenu(){
+  const st = S.stats, all = totals();
+  const tile = (label, val) => `<div class="stat"><div>${label}</div><b>${val}</b></div>`;
+  $("#stats").innerHTML =
+    tile("Accuracy", `${pct(all)} <span style="font-size:13px;font-weight:400;color:rgba(255,255,255,.55)">of ${all[1]}</span>`) +
+    tile("Streak / best", `${S.streak} / ${S.best}`) +
+    tile("Hard hands", pct(st.hard)) + tile("Soft hands", pct(st.soft)) +
+    tile("Pairs", pct(st.pair));
+  $("#logList").innerHTML = S.log.length
+    ? S.log.map(l=>`<li><span>${l.d}</span><span><span class="was">${l.c}</span> → <span class="best">${l.b}</span></span></li>`).join("")
+    : `<li class="empty">No mistakes yet.</li>`;
+  $$("#filterSeg button").forEach(b=>b.classList.toggle("on", b.dataset.filter===S.filter));
+  $("#sndBtn").textContent = "SOUND: " + (S.sound ? "ON" : "OFF");
+  $("#drillSec").classList.toggle("hidden", mode!=="drill");
+  $$("#modeSeg button").forEach(t=>t.classList.toggle("on", t.dataset.mode===mode));
+  renderChartToggle();
+  renderHintToggle();
+  renderChart();
+}
+function renderChartToggle(){
+  const label = S.showChart ? "ON" : "OFF";
+  $("#chartToggle").textContent = "CHART: " + label;
+  $("#chartToggle2").textContent = "SIDE CHART: " + label;
+  document.body.classList.toggle("chartOn", S.showChart);
+  alignChartToggle();
+}
+function toggleChart(){ S.showChart = !S.showChart; save(); renderChartToggle(); }
+const wideMQ = window.matchMedia("(min-width:1200px)");
+function placeFeedback(){ // drill on wide screens: explanations live in the right-hand pane
+  const fb = $("#fb");
+  if(mode==="drill" && wideMQ.matches) $("#rightPane").insertBefore(fb, $("#trend"));
+  else $("#controls").insertBefore(fb, $("#controls").firstChild);
+}
+wideMQ.addEventListener("change", ()=>{ placeFeedback(); renderTrend(); });
+
+/* ---------------- chart ---------------- */
+const CODE_LABEL = {H:"H",S:"S",D:"D",X:"Ds",P:"P",R:"R"};
+function chartTable(title, tbl, rows){
+  const here = lastCell && lastCell.table===tbl ? lastCell : null;
+  const head = `<thead><tr><th></th>${["2","3","4","5","6","7","8","9","10","A"].map((x,i)=>`<th class="${here && here.col===i ? "hlh" : ""}">${x}</th>`).join("")}</tr></thead>`;
+  const body = rows.map(([label,key,codes])=>{
+    const rowHit = here && String(here.row)===String(key);
+    return `<tr><th class="${rowHit ? "hlh" : ""}">${label}</th>${[...codes].map((c,i)=>`<td class="c-${c} ${rowHit && here.col===i ? "hl" : ""}">${CODE_LABEL[c]}</td>`).join("")}</tr>`;
+  }).join("");
+  return `<table><caption>${title}</caption>${head}<tbody>${body}</tbody></table>`;
+}
+function renderChart(){
+  const hard = [["5–8","5-8","HHHHHHHHHH"], ...[9,10,11,12,13,14,15,16].map(t=>[t,t,HARD[t]]), ["17+","17+","SSSSSSSSSS"]];
+  const soft = [13,14,15,16,17,18,19,20].map(t=>[`A,${t-11}`, t, SOFT[t] || "SSSSSSSSSS"]);
+  const pair = [11,10,9,8,7,6,5,4,3,2].map(v=>{
+    const n = v===11 ? "A" : v;
+    return [`${n},${n}`, v, v===5 ? HARD[10] : PAIR[v]];
+  });
+  const html = chartTable("Hard totals","hard",hard) + chartTable("Soft totals","soft",soft) + chartTable("Pairs","pair",pair);
+  $("#charts").innerHTML = html;
+  $("#paneCharts").innerHTML = html;
+  alignChartToggle();
+}
+function alignChartToggle(){ // center the CHART toggle over the side chart's tables
+  const t = document.querySelector("#paneCharts table");
+  if(t && t.offsetWidth) document.querySelector(".tbLeft").style.width = t.offsetWidth + "px";
+}
+window.addEventListener("resize", alignChartToggle);
+const menuOpen = () => !$("#menu").classList.contains("hidden");
+function openMenu(toChart){
+  renderMenu();
+  $("#menu").classList.remove("hidden");
+  const sheet = $(".sheet");
+  // scroll only the menu sheet; scrollIntoView would also scroll the page and clip the top bar
+  sheet.scrollTop = toChart ? $("#chartSec").offsetTop - 10 : 0;
+}
+function closeMenu(){ $("#menu").classList.add("hidden"); $("#clearData").hidden = false; $("#clearConfirm").hidden = true; }
+
+/* ---------------- mode switching ---------------- */
+function setMode(m){
+  mode = m;
+  hideFeedback();
+  document.body.classList.toggle("drill", m==="drill");
+  document.body.classList.toggle("play", m==="play");
+  $$("#modeSeg button").forEach(t=>t.classList.toggle("on", t.dataset.mode===m));
+  placeFeedback();
+  if(m==="drill") newDrill(); else render();
+  renderScore();
+  if(m==="drill") requestAnimationFrame(()=>renderTrend());
+}
+
+/* ---------------- events ---------------- */
+$$("#modeSeg button").forEach(t=>t.addEventListener("click", ()=>{
+  if(t.dataset.mode!==mode) setMode(t.dataset.mode);
+  closeMenu();
+}));
+$("#startDrill").addEventListener("click", ()=>setMode("drill"));
+$("#chartToggle").addEventListener("click", toggleChart);
+$("#chartToggle2").addEventListener("click", toggleChart);
+$("#hintToggle").addEventListener("click", toggleHint);
+$$("#actUI .btn").forEach(b=>b.addEventListener("click", ()=>{
+  const a = b.dataset.act;
+  if(mode==="drill") drillAnswer(a); else playAction(a);
+}));
+$("#nextBtn").addEventListener("click", newDrill);
+$$("[data-chip]").forEach(b=>b.addEventListener("click", ()=>{
+  if(P.phase!=="bet") return;
+  const max = Math.floor(P.bank / S.numHands), chip = +b.dataset.chip;
+  const before = Math.min(P.pending, max);
+  P.pending = Math.min(max, before + chip);
+  if(P.pending === before + chip){ P.chipStack.push(chip); P.drop = chip; }
+  SFX.chip(); renderControls();
+}));
+$$("#handsSeg button").forEach(b=>b.addEventListener("click", ()=>{
+  if(P.phase!=="bet") return;
+  S.numHands = +b.dataset.hands; save(); renderControls();
+}));
+$("#clearBet").addEventListener("click", ()=>{ P.pending = 0; P.chipStack = []; renderControls(); });
+$("#dealBtn").addEventListener("click", playDeal);
+$("#resetBank").addEventListener("click", ()=>{ P.bank = 1000; P.pending = 25; P.chipStack = [25]; S.bank = 1000; P.banner = ""; save(); render(); renderScore(); });
+$("#fbClose").addEventListener("click", hideFeedback);
+$("#fbChart").addEventListener("click", ()=>openMenu(true));
+$("#menuBtn").addEventListener("click", ()=>openMenu(false));
+$("#menuClose").addEventListener("click", closeMenu);
+$("#menu").addEventListener("click", e=>{ if(e.target.id==="menu") closeMenu(); });
+$("#sndBtn").addEventListener("click", ()=>{ S.sound = !S.sound; save(); renderMenu(); });
+$$("#filterSeg button").forEach(b=>b.addEventListener("click", ()=>{ S.filter = b.dataset.filter; save(); renderMenu(); if(mode==="drill") newDrill(); }));
+function showClearConfirm(on){
+  $("#clearData").hidden = on;
+  $("#clearConfirm").hidden = !on;
+  (on ? $("#clearNo") : $("#clearData")).focus();
+}
+$("#clearData").addEventListener("click", ()=>{ if(!P.busy) showClearConfirm(true); });
+$("#clearNo").addEventListener("click", ()=>showClearConfirm(false));
+$("#clearYes").addEventListener("click", ()=>{
+  showClearConfirm(false);
+  if(P.busy) return;
+  try{ localStorage.removeItem("pixel21"); }catch(e){}
+  S = DEFAULT();
+  Object.assign(P, {bank:1000, pending:25, chipStack:[25], drop:null, hands:[], active:-1, dealer:[], hidden:true, phase:"bet", busy:false, banner:""});
+  lastCell = null;
+  save();
+  renderChartToggle(); renderMenu(); setMode(mode);
+});
+document.addEventListener("keydown", e=>{
+  if(e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if(k==="escape"){ menuOpen() ? closeMenu() : hideFeedback(); return; }
+  if(k==="c"){ menuOpen() ? closeMenu() : openMenu(true); return; }
+  if(k==="m"){ menuOpen() ? closeMenu() : openMenu(false); return; }
+  if(k==="t" && mode==="drill"){ toggleChart(); return; }
+  if(k==="g" && mode==="drill"){ toggleHint(); return; }
+  if(menuOpen()) return;
+  const map = {h:"H", s:"S", d:"D", p:"P", r:"R"};
+  if(mode==="drill"){
+    if(map[k]) drillAnswer(map[k]);
+    else if((k==="enter"||k===" ") && D.answered){ e.preventDefault(); newDrill(); }
+  } else {
+    if(map[k]) playAction(map[k]);
+    else if((k==="enter"||k===" ") && P.phase==="bet"){ e.preventDefault(); playDeal(); }
+  }
+});
+
+/* ---------------- boot ---------------- */
+if(P.bank<5){ P.bank = 1000; S.bank = 1000; }
+renderChartToggle();
+renderChart();
+setMode("play");
+</script>
+</body>
+</html>

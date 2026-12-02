@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Blackjack | Alexander Torres</title>
+  <meta name="description" content="Torres Blackjack Game: a playable blackjack trainer that explains every decision with basic strategy and the math behind it.">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="preload" href="/assets/fonts/big-shoulders-display-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/atkinson-hyperlegible-next-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    /* No site nav bar; the game fills the whole window.
+       The game itself lives in game.html (a copy of the standalone project) and is shown zoomed out.
+       Zoom: change --zoom (1 = full size, 0.9 = 90%). */
+    :root { --zoom: 0.95; }
+    html, body { height: 100%; }
+    body { display: flex; flex-direction: column; overflow: hidden; }
+    body::after { display: none; } /* no paper grain behind the game */
+    .game { flex: 1; min-height: 0; position: relative; overflow: hidden; background: #165f37; }
+    /* Render the game at a larger size, then scale it down, so it lays out as if the window were bigger. */
+    .game iframe {
+      position: absolute; top: 0; left: 0; border: 0;
+      width: calc(100% / var(--zoom)); height: calc(100% / var(--zoom));
+      transform: scale(var(--zoom)); transform-origin: 0 0;
+    }
+  </style>
+</head>
+<body>
+  <main class="game" id="game" tabindex="-1">
+    <iframe src="game.html" title="Torres Blackjack Game"></iframe>
+  </main>
+
+  <script>
+    // Give the game keyboard focus so its shortcuts (H, S, D, P, R, Enter) work right away.
+    const frame = document.querySelector(".game iframe");
+    frame.addEventListener("load", () => frame.contentWindow.focus());
+  </script>
+</body>
+</html>

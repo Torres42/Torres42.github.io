@@ -1,5 +1,15 @@
 [
   {
+    "slug": "blackjack",
+    "title": "Torres Blackjack Game",
+    "summary": "A playable blackjack trainer. Drill mode deals random hands and explains every decision with basic strategy and the math behind it. Play mode deals full rounds from a 6-deck shoe.",
+    "tags": ["JavaScript", "HTML", "CSS", "Game"],
+    "date": "2026-12-02",
+    "url": "",
+    "repo": "",
+    "thumb": ""
+  },
+  {
     "slug": "compare",
     "title": "Company Compare",
     "summary": "Two tickers side by side, by year or by quarter. Company financials formatted for easy comparison. Rebuilt from a page I made for an investment research portal, running here on fictional sample data.",
