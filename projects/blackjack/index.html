@@ -20,10 +20,10 @@
     .game { flex: 1; min-height: 0; position: relative; overflow: hidden; background: #165f37; }
     /* Phones and tablets only (touch screens): leave empty felt at the bottom so Safari's
        bottom toolbar doesn't cover the game's buttons. Desktop is unaffected.
-       Buffer size: change 80px. */
+       Buffer size: change 100px. */
     @media (hover: none) and (pointer: coarse) {
       body { background: #165f37; }
-      .game { margin-bottom: 80px; }
+      .game { margin-bottom: 100px; }
     }
     /* Render the game at a larger size, then scale it down, so it lays out as if the window were bigger. */
     .game iframe {
