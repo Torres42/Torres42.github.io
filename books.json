@@ -1,5 +1,14 @@
 [
   {
+    "title": "The Stranger",
+    "author": "Albert Camus",
+    "genre": "Existential Fiction",
+    "finished": "2026-12-01",
+    "cover": "assets/book-covers/The%20Stranger.jpg",
+    "link": "https://www.goodreads.com/book/isbn/9780679720201",
+    "notes": ""
+  },
+  {
     "title": "Sunrise on the Reaping",
     "author": "Suzanne Collins",
     "genre": "YA Dystopian Fiction",

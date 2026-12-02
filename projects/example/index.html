@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Example Project | Alexander Torres</title>
+  <meta name="theme-color" content="#ffffff">
+  <!-- Absolute paths reuse the main site's fonts and styles. Drop these for a fully custom look. -->
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <!-- Absolute paths (leading /) so these links work from inside /projects/<slug>/ -->
+  <header class="site-nav">
+    <div class="lane-wrap site-nav__inner">
+      <a href="/index.html#top" class="wordmark" aria-label="Alexander Torres, home">AT</a>
+      <nav class="site-nav__links" aria-label="Main navigation">
+        <a href="/index.html#experience">Experience</a>
+        <a href="/index.html#involvement">Involvement</a>
+        <a href="/index.html#skills">Skills</a>
+        <a href="/index.html#contact">Contact</a>
+        <a href="/projects.html" aria-current="page">Projects</a>
+        <a href="/reading.html">Reading</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="lane-wrap reading-head">
+    <p><a href="/projects.html">← All projects</a></p>
+    <h1 class="page-title" id="heading">Example Project</h1>
+    <p class="prose" id="intro"></p>
+    <dl class="project-facts" id="facts"></dl>
+  </main>
+
+  <script>
+    // Relative path: resolves to /projects/example/data.json
+    fetch("data.json")
+      .then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
+      .then((data) => {
+        document.title = `${data.heading} | Alexander Torres`;
+        document.getElementById("heading").textContent = data.heading;
+        document.getElementById("intro").textContent = data.intro;
+        const facts = document.getElementById("facts");
+        data.items.forEach(({ label, value }) => {
+          const dt = document.createElement("dt");
+          const dd = document.createElement("dd");
+          dt.textContent = label;
+          dd.textContent = value;
+          facts.append(dt, dd);
+        });
+      })
+      .catch((error) => {
+        console.error("Could not load data.json:", error);
+        document.getElementById("intro").textContent = "This project's data couldn’t load. Try refreshing.";
+      });
+  </script>
+</body>
+</html>
