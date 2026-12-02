@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Projects | Alexander Torres</title>
+  <meta name="description" content="Projects built and hosted by Alexander Torres.">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="preload" href="assets/fonts/big-shoulders-display-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/atkinson-hyperlegible-next-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-arrow" viewBox="0 0 12 12"><path d="M3 9L9 3M4 3h5v5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"/></symbol>
+  </svg>
+  <a class="skip-link" href="#projects-heading">Skip to the project list</a>
+
+  <header class="site-nav">
+    <div class="lane-wrap site-nav__inner">
+      <a href="index.html#top" class="wordmark" aria-label="Alexander Torres, home">AT</a>
+      <nav class="site-nav__links" aria-label="Main navigation">
+        <a href="index.html#experience">Experience</a>
+        <a href="index.html#involvement">Involvement</a>
+        <a href="index.html#skills">Skills</a>
+        <a href="index.html#contact">Contact</a>
+        <a href="projects.html" aria-current="page">Projects</a>
+        <a href="reading.html">Reading</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="lane-wrap reading-head">
+      <h1 class="page-title">Projects</h1>
+    </section>
+
+    <div class="lane-wrap"><div class="lane-line"></div></div>
+
+    <section class="lane-wrap book-section" aria-labelledby="projects-heading">
+      <h2 class="section-title sr-only" id="projects-heading">All projects</h2>
+      <div class="project-grid" id="project-list"></div>
+      <p class="empty-state" id="empty-projects" hidden>No projects yet.</p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="lane-wrap">© <span id="year"></span> · Alexander Torres</div>
+  </footer>
+
+  <a href="about.html" class="site-tool" aria-label="About the site">
+    <img src="assets/logos/wrench.png" alt="" width="38" height="38">
+    <span class="site-tool__label" aria-hidden="true">About the site</span>
+  </a>
+
+  <script>
+    document.getElementById("year").textContent = new Date().getFullYear();
+
+    const list = document.getElementById("project-list");
+    const emptyMessage = document.getElementById("empty-projects");
+    const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+    function escapeHtml(value) {
+      return String(value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // "2026-12-02" -> "Dec 2026"
+    function formatDate(iso) {
+      const [year, month] = iso.split("-").map(Number);
+      return `${MONTHS[month - 1]} ${year}`;
+    }
+
+    // Where the card opens: an explicit "url" (e.g. another repo's Pages site),
+    // otherwise the project's folder on this site.
+    function projectHref(p) {
+      return p.url || `projects/${encodeURIComponent(p.slug)}/`;
+    }
+
+    function projectHtml(p) {
+      const title = escapeHtml(p.title);
+      const thumb = p.thumb
+        ? `<img class="project__thumb" src="${escapeHtml(p.thumb)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`
+        : "";
+      const tags = (p.tags || []).map((t) => `<li>${escapeHtml(t)}</li>`).join("");
+      // Optional longer write-up, shown in place by the "Read more" button.
+      // "links": { "word": "https://..." } turns the first time each word appears (summary first, then
+      // the write-up) into a link.
+      const detailsId = `more-${p.slug}`;
+      const linkLeft = new Map(Object.entries(p.links || {}));
+      function linkify(text) {
+        let html = escapeHtml(text);
+        for (const [word, url] of linkLeft) {
+          const at = html.indexOf(escapeHtml(word));
+          if (at === -1) continue;
+          const a = `<a class="project__link" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(word)}<span class="sr-only"> (opens in a new tab)</span></a>`;
+          html = html.slice(0, at) + a + html.slice(at + escapeHtml(word).length);
+          linkLeft.delete(word);
+        }
+        return html;
+      }
+      const details = (p.details || []).length
+        ? `<div class="project__details" id="${escapeHtml(detailsId)}" hidden>${p.details.map((d) => `<p>${linkify(d)}</p>`).join("")}</div>
+          <button type="button" class="project__more" aria-expanded="false" aria-controls="${escapeHtml(detailsId)}">Read more<span class="sr-only"> about ${title}</span></button>`
+        : "";
+      const repo = p.repo
+        ? `<a class="project__repo" href="${escapeHtml(p.repo)}" target="_blank" rel="noopener noreferrer" aria-label="${title} source code on GitHub">Source</a>`
+        : "";
+      return `<article class="project">
+          ${thumb}
+          <p class="project__date"><time datetime="${escapeHtml(p.date)}">${formatDate(p.date)}</time></p>
+          <h3 class="project__title"><a href="${escapeHtml(projectHref(p))}" target="_blank" rel="noopener">${title}<svg class="project__arrow" aria-hidden="true"><use href="#i-arrow"/></svg><span class="sr-only"> (opens in a new tab)</span></a></h3>
+          <p class="project__summary">${linkify(p.summary)}</p>
+          ${details}
+          ${tags ? `<ul class="project__tags" aria-label="Built with">${tags}</ul>` : ""}
+          ${repo}
+        </article>`;
+    }
+
+    // Read more / Show less: toggles a card's details without opening the project.
+    list.addEventListener("click", (event) => {
+      const button = event.target.closest(".project__more");
+      if (!button) return;
+      const open = button.getAttribute("aria-expanded") !== "true";
+      button.setAttribute("aria-expanded", String(open));
+      document.getElementById(button.getAttribute("aria-controls")).hidden = !open;
+      button.firstChild.textContent = open ? "Show less" : "Read more";
+    });
+
+    fetch("projects.json")
+      .then((response) => {
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        return response.json();
+      })
+      .then((projects) => {
+        const sorted = projects.slice().sort((a, b) => b.date.localeCompare(a.date));
+        list.innerHTML = sorted.map(projectHtml).join("\n        ");
+        emptyMessage.hidden = sorted.length !== 0;
+      })
+      .catch((error) => {
+        console.error("Could not load projects.json:", error);
+        emptyMessage.textContent = "Sorry, the project list couldn’t load right now. Please try refreshing the page.";
+        emptyMessage.hidden = false;
+      });
+  </script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/gsap.min.js"></script>
+  <script>
+    // One white glimmer across the "Projects" title when the page first loads (same as the Reading page).
+    (() => {
+      const { gsap } = window;
+      if (!gsap || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      const title = document.querySelector(".page-title");
+      if (!title) return;
+      const glimmer = document.createElement("span");
+      glimmer.className = "glimmer";
+      glimmer.setAttribute("aria-hidden", "true");
+      title.append(glimmer);
+      gsap.fromTo(glimmer, { "--glimmer-x": "-22%" }, {
+        "--glimmer-x": "100%",
+        duration: 0.99,
+        delay: 0.3,
+        ease: "power2.inOut",
+        onComplete: () => glimmer.remove()
+      });
+    })();
+  </script>
+</body>
+</html>

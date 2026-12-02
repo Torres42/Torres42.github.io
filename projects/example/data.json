@@ -1,0 +1,9 @@
+{
+  "heading": "Example Project",
+  "intro": "This page lives at /projects/example/ and reads its own data.json. Replace this folder's contents with a real project.",
+  "items": [
+    { "label": "Folder", "value": "projects/example/" },
+    { "label": "Data file", "value": "projects/example/data.json" },
+    { "label": "Listed in", "value": "projects.json (slug: \"example\")" }
+  ]
+}

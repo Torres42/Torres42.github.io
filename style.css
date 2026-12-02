@@ -272,3 +272,47 @@ body::after {
   30% { transform: scale(1.6); }
 }
 @media (prefers-reduced-motion: reduce) { .coming-soon .dots span { animation: none; } }
+
+/* ---------- Projects ---------- */
+/* align-items: start so opening "Read more" on one card doesn't stretch the others in its row. */
+.project-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); align-items: start; gap: var(--space-5); }
+.project {
+  position: relative; display: flex; flex-direction: column; gap: var(--space-2);
+  padding: var(--space-5); border: var(--border-hair) solid var(--color-rule-strong);
+  background: color-mix(in srgb, var(--color-surface) 50%, var(--color-ground));
+  transition: border-color 200ms ease-out, transform 200ms ease-out;
+}
+.project:hover { border-color: var(--color-accent); transform: translateY(-2px); }
+.project__thumb { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; margin-bottom: var(--space-2); border: var(--border-hair) solid var(--color-rule); }
+.project__date { color: var(--color-text-muted); font-size: var(--type-label); letter-spacing: var(--tracking-label); text-transform: uppercase; }
+.project__title { font-size: var(--type-title); line-height: var(--leading-tight); }
+.project__title a { color: inherit; text-decoration: none; }
+/* Stretch the title link over the whole card so the card is one click target. */
+.project__title a::after { content: ""; position: absolute; inset: 0; }
+.project__title a:focus-visible { outline: none; }
+.project:has(.project__title a:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.project__arrow { width: 0.6em; height: 0.6em; margin-left: var(--space-2); vertical-align: 0.15em; color: var(--color-accent); }
+.project__summary { color: var(--color-text); font-size: var(--type-small); line-height: var(--leading-body); } /* same as the Read more text below it */
+.project__tags { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: auto; padding: var(--space-3) 0 0; list-style: none; }
+.project__tags li { padding: 0 var(--space-2); border: var(--border-hair) solid var(--color-rule-strong); font-size: var(--type-label); }
+/* Read more: the longer write-up opens inside the card. The button sits above the stretched title link
+   (z-index 1) so pressing it expands the card instead of opening the project. */
+.project__details { display: grid; gap: var(--space-3); margin-top: var(--space-1); /* card gap (space-2) + this = space-3, same as between paragraphs */ color: var(--color-text); font-size: var(--type-small); line-height: var(--leading-body); }
+.project__details[hidden] { display: none; }
+/* Links inside the write-up sit above the stretched title link, like the Read more button. */
+.project__link { position: relative; z-index: 1; }
+.project__more {
+  position: relative; z-index: 1; align-self: flex-start;
+  padding: 0; border: 0; background: none; cursor: pointer;
+  color: var(--color-accent); font: inherit; font-size: var(--type-small); font-weight: var(--weight-bold);
+  text-decoration: underline; text-decoration-thickness: var(--border-hair); text-underline-offset: 0.22em;
+}
+.project__more:hover { color: var(--color-accent-hover); }
+/* Sits above the stretched title link so it stays separately clickable. */
+.project__repo { position: relative; z-index: 1; align-self: flex-start; color: var(--color-accent); font-size: var(--type-small); }
+.project-facts { display: grid; grid-template-columns: auto 1fr; gap: var(--space-2) var(--space-5); margin-top: var(--space-6); }
+.project-facts dt { color: var(--color-text-muted); }
+@media (prefers-reduced-motion: reduce) {
+  .project { transition: none; }
+  .project:hover { transform: none; }
+}

@@ -1,0 +1,30 @@
+[
+  {
+    "slug": "compare",
+    "title": "Company Compare",
+    "summary": "Two tickers side by side, by year or by quarter. Company financials formatted for easy comparison. Rebuilt from a page I made for an investment research portal, running here on fictional sample data.",
+    "details": [
+      "My KMF internship started with learning about value investing through business fundamentals. When we first started analyzing 10-Ks and other financial documents, I was lost because I had no other values to compare them to. I learned that without a reference point, a single document of numbers was meaningless.",
+      "This is what inspired me to build a web application tab for the Watching section of an investment research portal. It allows the user to select any two tickers (or the same one), choose a yearly or quarterly report for each, and read their synthesis summary and key ratios next to each other.",
+      "This version keeps the portal's layout and look. It swaps the private research backend for a local data file of ten fictional companies, covering 2010 to today, so every figure on the page is sample data.",
+      "Each side has a ticker search that matches on ticker or company name, a report cadence, year and quarter picker, a summary card (synthesis status, weighted sentiment, reports included), and a column of valuation, profitability, and dividend measures. This was super fun to make and a great introduction to web development!"
+    ],
+    "links": { "KMF": "https://kmfinvestments.com/" },
+    "tags": ["JavaScript", "Tailwind CSS", "JSON", "Finance"],
+    "date": "2026-06-01",
+    "url": "",
+    "repo": "",
+    "thumb": ""
+  },
+  {
+    "slug": "personal-website",
+    "title": "Personal Website",
+    "summary": "About this site",
+    "links": { "About this site": "about.html" },
+    "tags": ["HTML", "CSS", "JavaScript", "JSON"],
+    "date": "2026-11-30",
+    "url": "about.html",
+    "repo": "",
+    "thumb": ""
+  }
+]

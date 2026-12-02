@@ -25,6 +25,7 @@
         <a href="index.html#involvement">Involvement</a>
         <a href="index.html#skills">Skills</a>
         <a href="index.html#contact">Contact</a>
+        <a href="projects.html">Projects</a>
         <a href="reading.html" aria-current="page">Reading</a>
       </nav>
     </div>
@@ -42,16 +43,38 @@
           </div>
         </div>
         <div class="cover-feature" aria-hidden="true">
-          <div class="cover-stack" id="cover-stack"></div>
+          <!-- Personal favorites fan, written into the page so it shows right away (no wait for books.json).
+               Back to front: the last one is on top. To change a book: save a 300px-wide cover in
+               assets/book-covers/favorites/, then update its href, src, width/height, title text, and
+               --tilt (fan angle), --scale (size, 1 = normal) and --shift (nudges the hover title; negative = left).
+               The links are for mouse/touch only (tabindex -1); the same books are reachable in the list below. -->
+          <div class="cover-stack">
+            <a class="cover-stack__item" href="https://www.goodreads.com/book/isbn/9780525431992" target="_blank" rel="noopener noreferrer" tabindex="-1">
+              <img src="assets/book-covers/favorites/bad-blood.webp" alt="" width="300" height="515" style="--tilt: -8deg; --scale: 0.9">
+              <span class="cover-stack__title" style="--shift: -12px">Bad Blood</span>
+            </a>
+            <a class="cover-stack__item" href="https://www.goodreads.com/book/isbn/9780441013593" target="_blank" rel="noopener noreferrer" tabindex="-1">
+              <img src="assets/book-covers/favorites/dune.webp" alt="" width="300" height="450" style="--tilt: -3deg">
+              <span class="cover-stack__title">Dune</span>
+            </a>
+            <a class="cover-stack__item" href="https://www.goodreads.com/book/isbn/9781501135910" target="_blank" rel="noopener noreferrer" tabindex="-1">
+              <img src="assets/book-covers/favorites/shoe-dog.webp" alt="" width="300" height="450" style="--tilt: 3deg">
+              <span class="cover-stack__title">Shoe Dog</span>
+            </a>
+            <a class="cover-stack__item" href="https://www.goodreads.com/book/isbn/9780060850524" target="_blank" rel="noopener noreferrer" tabindex="-1">
+              <img src="assets/book-covers/favorites/brave-new-world.webp" alt="" width="300" height="458" style="--tilt: 8deg">
+              <span class="cover-stack__title" style="--shift: 12px">Brave New World</span>
+            </a>
+          </div>
           <p class="group-label cover-feature__label">Personal favorites</p>
         </div>
       </div>
       <article class="now" aria-labelledby="now-title">
-        <div class="cover"><img src="assets/book-covers/The%20Stranger.jpg" alt="" decoding="async" width="96" height="144" onerror="this.parentNode.classList.add('is-missing')"><span class="cover__fallback" aria-hidden="true">TS</span></div>
+        <div class="cover"><img src="assets/book-covers/A%20Short%20Stay%20in%20Hell.jpg" alt="" decoding="async" width="96" height="144" onerror="this.parentNode.classList.add('is-missing')"><span class="cover__fallback" aria-hidden="true">SS</span></div>
         <div>
           <p class="group-label now__label">On the Nightstand</p>
-          <h2 class="now__title" id="now-title"><a href="https://www.goodreads.com/book/isbn/9780679720201" target="_blank" rel="noopener noreferrer" aria-label="The Stranger on Goodreads">The Stranger</a></h2>
-          <p class="book__meta">Albert Camus · Existential Fiction</p>
+          <h2 class="now__title" id="now-title"><a href="https://www.goodreads.com/book/isbn/9780983748427" target="_blank" rel="noopener noreferrer" aria-label="A Short Stay in Hell on Goodreads">A Short Stay in Hell</a></h2>
+          <p class="book__meta">Steven L. Peck · Philosophical Fiction</p>
           <p class="now__status">Reading now</p>
         </div>
       </article>
@@ -143,51 +166,10 @@
         </article>`;
     }
 
-    // Decorative header fan: a fixed set of favourites, back to front (last one is on top).
-    // Titles must match books.json exactly; covers come from there.
-    const STACK_TITLES = ["Bad Blood", "Dune", "Shoe Dog", "Brave New World"];
-    const COVER_TILTS = ["-8deg", "-3deg", "3deg", "8deg"];
-    const COVER_SCALE = { "Bad Blood": 0.9 }; // optional per-book size tweak (1 = normal)
-    const TITLE_SHIFT = { "Bad Blood": "-12px", "Brave New World": "12px" }; // nudge hover titles (negative = left)
-    function renderCoverStack(allBooks) {
-      const stack = document.getElementById("cover-stack");
-      const picks = STACK_TITLES
-        .map((title) => allBooks.find((book) => book.title === title))
-        .filter(Boolean);
-      picks.forEach((book, i) => {
-        const img = document.createElement("img");
-        img.src = book.cover;
-        img.alt = "";
-        img.loading = "lazy";
-        img.decoding = "async";
-        img.style.setProperty("--tilt", COVER_TILTS[i]);
-        if (COVER_SCALE[book.title]) img.style.setProperty("--scale", COVER_SCALE[book.title]);
-
-        // Mouse/touch shortcut to Goodreads; the stack is aria-hidden, so keep it out of the
-        // tab order (the same links are reachable in the book list below).
-        const item = document.createElement(book.link ? "a" : "span");
-        item.className = "cover-stack__item";
-        if (book.link) {
-          item.href = book.link;
-          item.target = "_blank";
-          item.rel = "noopener noreferrer";
-          item.tabIndex = -1;
-        }
-        const caption = document.createElement("span");
-        caption.className = "cover-stack__title";
-        caption.textContent = book.title;
-        if (TITLE_SHIFT[book.title]) caption.style.setProperty("--shift", TITLE_SHIFT[book.title]);
-        item.append(img, caption);
-        img.addEventListener("error", () => item.remove());
-        stack.appendChild(item);
-      });
-    }
-
     function renderBooks(data) {
       const sorted = data.slice().sort((a, b) => b.finished.localeCompare(a.finished));
       bookList.innerHTML = sorted.map(bookHtml).join("\n        ");
       books = Array.from(bookList.querySelectorAll(".book"));
-      renderCoverStack(sorted);
 
       const years = [...new Set(sorted.map((book) => book.finished.slice(0, 4)))].sort().reverse();
       years.forEach((year) => yearFilter.add(new Option(year, year)));

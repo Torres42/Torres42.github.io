@@ -1,0 +1,100 @@
+/* Source for compare.css: the research portal's globals.css (font import moved to a <link> in index.html). */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --font-sans: 'Montserrat', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+  --mainTransition: all 0.3s linear;
+}
+
+@layer base {
+  * { @apply border-surface-border; }
+  body {
+    @apply bg-surface text-gray-900 antialiased;
+    font-weight: 400;
+    line-height: 1.5;
+  }
+  h1, h2, h3, h4 { font-weight: 600; }
+  [hidden] { display: none !important; }
+  ::-webkit-scrollbar { @apply w-1.5 h-1.5; }
+  ::-webkit-scrollbar-track { @apply bg-surface; }
+  ::-webkit-scrollbar-thumb { @apply rounded-full bg-surface-border; }
+  ::-webkit-scrollbar-thumb:hover { @apply bg-gray-400; }
+}
+
+/* ---------- Site nav: same header as every other page on the site ----------
+   Copied from /system.css (Navigation, skip link, lane-wrap) plus the overrides in /style.css,
+   because loading those files whole would restyle the portal layout below the nav.
+   Values come from /tokens.css, which index.html links before this file.
+   If you change the nav in system.css or style.css, mirror it here and rebuild. */
+.lane-wrap {
+  width: 100%;
+  max-width: calc(var(--content-max) + 2 * var(--lane));
+  margin-inline: auto;
+  padding-inline: var(--lane);
+}
+.site-nav {
+  position: sticky; top: 0; z-index: 30;
+  background: #ffffff; /* style.css sets --color-ground to white site-wide */
+  border-bottom: 1px solid #000;
+  font-family: var(--font-body); line-height: var(--leading-body);
+  -webkit-font-smoothing: antialiased;
+}
+.site-nav__inner {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-5);
+  min-height: var(--nav-height);
+}
+.wordmark {
+  font-family: var(--font-display); font-weight: var(--weight-display);
+  font-size: var(--type-callout); line-height: 1; letter-spacing: var(--tracking-section);
+  text-transform: uppercase; color: var(--color-text); text-decoration: none;
+}
+.wordmark:hover { color: var(--color-text); }
+.site-nav__links { display: flex; flex-wrap: wrap; justify-content: flex-end; column-gap: var(--space-5); row-gap: var(--space-1); }
+.site-nav__links a {
+  position: relative; padding-block: var(--space-2);
+  color: #000; font-size: var(--type-body); text-decoration: none;
+  transition: color var(--dur-fast) var(--ease-out);
+}
+.site-nav__links a::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: var(--rule-signal);
+  background: var(--color-accent); transform: scaleX(0); transform-origin: left;
+  transition: transform var(--dur-base) var(--ease-out);
+}
+.site-nav__links a:hover, .site-nav__links a[aria-current="page"] { color: var(--color-text); }
+.site-nav__links a[aria-current="page"]::after { transform: scaleX(1); }
+.site-nav a:focus-visible, .skip-link:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); border-radius: var(--radius-control); }
+.skip-link {
+  position: absolute; left: var(--lane); top: var(--space-2); z-index: 40;
+  padding: var(--space-2) var(--space-4); background: var(--color-accent); color: var(--color-on-accent);
+  font-family: var(--font-body); font-weight: var(--weight-bold); text-decoration: none; transform: translateY(-200%);
+}
+.skip-link:focus-visible { transform: none; }
+@media (max-width: 40rem) {
+  .site-nav__inner { flex-direction: column; align-items: stretch; gap: 0; padding-top: var(--space-3); }
+  .site-nav__links {
+    flex-wrap: nowrap; justify-content: flex-start; column-gap: var(--space-4);
+    overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--lane)); padding-inline: var(--lane);
+  }
+  .site-nav__links::-webkit-scrollbar { display: none; }
+  .site-nav__links a { white-space: nowrap; font-size: var(--type-small); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-nav__links a::after { transition: none; }
+}
+
+/* ---------- This page only: "AT / KMF logo" in place of the plain AT wordmark ---------- */
+.brand-pair { display: flex; align-items: center; gap: var(--space-3); align-self: flex-start; }
+.site-nav__inner .brand-pair { align-self: center; }
+.brand-pair__slash {
+  font-family: var(--font-display); font-weight: var(--weight-display); font-size: var(--type-callout); line-height: 1;
+  color: var(--color-text-muted);
+}
+.brand-pair__kmf { display: block; border-radius: var(--radius-control); }
+.brand-pair__kmf img { display: block; height: 3rem; width: auto; } /* height of the whole circle; the KMF letters are about a third of it */
+@media (max-width: 40rem) {
+  .site-nav__inner .brand-pair { align-self: flex-start; }
+  .brand-pair__kmf img { height: 2.5rem; }
+}
