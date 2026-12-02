@@ -1,7 +1,7 @@
 [
   {
     "slug": "blackjack",
-    "title": "Torres Blackjack Game",
+    "title": "Blackjack Game",
     "summary": "A playable blackjack trainer. Drill mode deals random hands and explains every decision with basic strategy and the math behind it. Play mode deals full rounds from a 6-deck shoe.",
     "tags": ["JavaScript", "HTML", "CSS", "Game"],
     "date": "2026-12-02",

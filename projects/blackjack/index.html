@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Blackjack | Alexander Torres</title>
-  <meta name="description" content="Torres Blackjack Game: a playable blackjack trainer that explains every decision with basic strategy and the math behind it.">
+  <meta name="description" content="Blackjack Game: a playable blackjack trainer that explains every decision with basic strategy and the math behind it.">
   <meta name="theme-color" content="#ffffff">
   <link rel="preload" href="/assets/fonts/big-shoulders-display-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/fonts/atkinson-hyperlegible-next-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -18,6 +18,13 @@
     body { display: flex; flex-direction: column; overflow: hidden; }
     body::after { display: none; } /* no paper grain behind the game */
     .game { flex: 1; min-height: 0; position: relative; overflow: hidden; background: #165f37; }
+    /* Phones and tablets only (touch screens): leave empty felt at the bottom so Safari's
+       bottom toolbar doesn't cover the game's buttons. Desktop is unaffected.
+       Buffer size: change 80px. */
+    @media (hover: none) and (pointer: coarse) {
+      body { background: #165f37; }
+      .game { margin-bottom: 80px; }
+    }
     /* Render the game at a larger size, then scale it down, so it lays out as if the window were bigger. */
     .game iframe {
       position: absolute; top: 0; left: 0; border: 0;
@@ -28,7 +35,7 @@
 </head>
 <body>
   <main class="game" id="game" tabindex="-1">
-    <iframe src="game.html" title="Torres Blackjack Game"></iframe>
+    <iframe src="game.html" title="Blackjack Game"></iframe>
   </main>
 
   <script>
