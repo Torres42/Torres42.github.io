@@ -2,7 +2,12 @@
   {
     "slug": "blackjack",
     "title": "Blackjack Game",
-    "summary": "A playable blackjack trainer. Drill mode deals random hands and explains every decision with basic strategy and the math behind it. Play mode deals full rounds from a 6-deck shoe.",
+    "summary": "A playable blackjack trainer. Drill mode deals random hands and explains every decision with basic strategy and the math behind it. Play mode deals full rounds with chips from a 6-deck shoe.",
+    "details": [
+      "My friends wanted to go to a casino over winter break, and I didn't want to show up guessing at the correct probabilities every hand, so I built a tool to practice with first.",
+      "The whole game is one HTML file written in plain JavaScript and CSS, with no libraries. I coded the basic strategy chart for a common table setup (6 decks, dealer stands on all 17s, double after split, late surrender) and used it to check every move. Drill mode deals random hands, which you can narrow to splits, soft totals or hard totals. After each decision it explains the right play and roughly how much a mistake costs. I set up different modes (all, splits, soft hands, hard hands) to practice learning basic strategy with different hand types. The Play mode deals full rounds from a shuffled shoe, with betting, up to three hands at once, and splits.",
+      "Accuracy, streaks, a running-score graph and your bankroll are saved in the browser, so progress carries over between visits. The mobile browser version has a restricted UI but is still playable. This took a good chunk of an afternoon and I think it turned out great!"
+    ],
     "tags": ["JavaScript", "HTML", "CSS", "Game"],
     "date": "2026-12-02",
     "url": "",

@@ -26,7 +26,19 @@
 
   /* ---------- top bar ---------- */
   .topbar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:14px 24px;gap:16px}
-  .tbRight{display:flex;justify-content:flex-end}
+  .tbRight{display:flex;justify-content:flex-end;align-items:center;gap:16px}
+  /* drill hand filter: sits between the HUD and the menu button */
+  #topFilter{flex:1;display:flex;justify-content:center}
+  #topFilter .seg{padding:4px;border-radius:10px}
+  #topFilter .seg button{font-size:11px;padding:10px 14px;border-radius:7px}
+  body.play #topFilter{display:none}
+  /* narrower windows: the filter drops to its own centered row under the HUD */
+  @media (max-width:1099px){
+    .tbRight{display:contents}
+    #menuBtn{grid-column:3;grid-row:1;justify-self:end}
+    #topFilter{grid-column:1 / -1;grid-row:2;margin-top:4px}
+  }
+  @media (max-width:640px){ #topFilter .seg button{padding:9px 10px} }
   .tbLeft{width:320px;display:flex;justify-content:center} /* width synced to the side chart in JS */
   @media (max-width:1199px){
     .tbLeft{width:auto!important}
@@ -81,6 +93,9 @@
 
   /* ---------- running-score graph (drill, right pane) ---------- */
   #trend{margin-top:auto;padding-top:20px;width:300px;align-self:flex-end}
+  body:not(.graphOn) #trend{visibility:hidden} /* keeps its space so the explanation box doesn't jump */
+  #graphToggle{align-self:flex-end;margin-top:10px;min-width:calc(10ch + 30px)}
+  #graphToggle2{min-width:calc(10ch + 30px)}
   .trendHead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;font-size:13px;color:rgba(255,255,255,.7)}
   .trendHead small{color:rgba(255,255,255,.45);font-size:12px}
   .trendHead b{font-family:var(--pixel);font-size:18px;color:#fff}
@@ -180,14 +195,32 @@
   /* first bet of a Play session: big betting panel centered on an empty table */
   .betTitle{display:none;font-family:var(--pixel);font-size:26px;color:var(--gold);text-align:center;margin-bottom:18px;text-shadow:0 3px 0 rgba(0,0,0,.35)}
   body.betIntro .betTitle{display:block}
-  /* start screen: Play / Drill switch above "Place your bet" */
-  .startMode{display:none;justify-content:center;margin-bottom:26px}
-  body.betIntro .startMode{display:flex}
   body:not(.betIntro) .handsPick{display:none} /* hand count is chosen once, on the opening bet screen */
-  .startMode .seg{padding:5px;border-radius:12px}
-  .startMode .seg button{font-size:15px;padding:14px 24px;border-radius:9px}
-  .startMode .seg button:disabled{cursor:default}
-  @media (max-width:640px){ .startMode .seg button{font-size:11px;padding:10px 14px} }
+  /* first load: pick Drill or Play before anything else shows */
+  #startScreen{display:none;flex:1;flex-direction:column;align-items:center;justify-content:center;gap:48px;padding:20px 20px 10vh}
+  body.choosing #startScreen{display:flex}
+  body.choosing .stage, body.choosing .hud, body.choosing .tbLeft, body.choosing .tbRight{display:none}
+  .startTitle{font-family:var(--pixel);font-size:40px;color:var(--gold);text-align:center;text-shadow:0 4px 0 rgba(0,0,0,.35)}
+  .startBtns{display:flex;gap:40px;flex-wrap:wrap;justify-content:center}
+  .startBtn{
+    width:340px;display:flex;flex-direction:column;align-items:center;gap:20px;padding:46px 28px;
+    border:4px solid rgba(255,255,255,.85);border-radius:16px;background:rgba(0,0,0,.22);color:#fff;cursor:pointer;
+    font-family:var(--sans);transition:background .15s, transform .15s;
+  }
+  @media (hover:hover){ .startBtn:hover{background:rgba(255,255,255,.14);transform:translateY(-3px)} } /* mouse only: on touch screens a tapped button would stay lit */
+  .startBtn:active{transform:translateY(1px)}
+  .startBtn.primary{background:var(--gold);border-color:var(--gold);color:#1a1a1a}
+  @media (hover:hover){ .startBtn.primary:hover{background:#ffd36b} }
+  .startBtn .sbName{font-family:var(--pixel);font-size:34px}
+  .startBtn .sbDesc{font-size:16px;line-height:1.45;opacity:.85;max-width:240px}
+  @media (max-width:640px){
+    #startScreen{gap:30px}
+    .startTitle{font-size:24px}
+    .startBtns{flex-direction:column;gap:18px;width:100%;align-items:center}
+    .startBtn{width:min(320px,100%);padding:26px 20px;gap:12px}
+    .startBtn .sbName{font-size:24px}
+    .startBtn .sbDesc{font-size:14px}
+  }
   /* chip pile: one stack per chip value, shown above the Hands / Bet line on the first bet screen */
   #chipPile{display:none;align-items:flex-end;justify-content:center;gap:28px;height:170px;margin-bottom:22px}
   body.betIntro #chipPile{display:flex}
@@ -319,9 +352,24 @@
       <div class="hudItem playOnly"><span class="v" id="bankV">$0</span><span class="k">Bank</span></div>
     </div>
     <div class="tbRight">
+      <div id="topFilter">
+        <div class="seg">
+          <button data-filter="all">ALL</button>
+          <button data-filter="pair">SPLITS</button>
+          <button data-filter="soft">SOFT</button>
+          <button data-filter="hard">HARD</button>
+        </div>
+      </div>
       <button class="menuBtn" id="menuBtn" aria-label="Menu"><span></span><span></span><span></span></button>
     </div>
   </header>
+
+  <div id="startScreen">
+    <div class="startTitle">BLACKJACK</div>
+    <div class="startBtns">
+      <button class="startBtn" data-start="drill"><span class="sbName">DRILL</span><span class="sbDesc">Practice basic strategy one hand at a time, with an explanation after every decision.</span></button>
+      <button class="startBtn primary" data-start="play"><span class="sbName">PLAY</span><span class="sbDesc">Bet chips and play full rounds from a 6-deck shoe.</span></button>
+    </div>  </div>
 
   <div class="stage">
   <aside id="chartPane"><div class="chartWrap">
@@ -358,12 +406,6 @@
       </div>
 
       <div id="betUI" class="hidden">
-        <div class="startMode">
-          <div class="seg">
-            <button class="on" disabled>PLAY</button>
-            <button id="startDrill">DRILL MODE</button>
-          </div>
-        </div>
         <div class="betTitle">PLACE YOUR BET</div>
         <div id="chipPile"></div>
         <div class="row" style="flex-direction:column;gap:12px">
@@ -411,6 +453,7 @@
         <div id="trendTip"></div>
       </div>
     </div>
+    <button class="btn ghost small" id="graphToggle" title="Show or hide the running-score graph (A)">GRAPH: ON</button>
   </aside>
   </div>
 </div>
@@ -453,7 +496,8 @@
         <button data-filter="pair">PAIRS</button>
       </div>
       <p style="margin-top:14px"><button class="btn small" id="chartToggle2">SIDE CHART: ON</button>
-        <button class="btn small" id="hintToggle" style="margin-left:8px">HIGHLIGHT HAND: ON</button></p>
+        <button class="btn small" id="hintToggle" style="margin-left:8px">HIGHLIGHT HAND: ON</button>
+        <button class="btn small" id="graphToggle2" style="margin-left:8px">GRAPH: ON</button></p>
       <p style="margin-top:6px;font-size:13px;color:rgba(255,255,255,.55)">On wide screens, Drill mode shows the strategy chart on the left and explanations on the right.</p>
     </section>
 
@@ -484,7 +528,7 @@
 
     <section>
       <h3>Keyboard shortcuts</h3>
-      <p><kbd>H</kbd> hit · <kbd>S</kbd> stand · <kbd>D</kbd> double · <kbd>P</kbd> split · <kbd>R</kbd> surrender · <kbd>Enter</kbd> deal / next ·<kbd>C</kbd> chart · <kbd>T</kbd> side chart on/off · <kbd>G</kbd> highlight hand on/off ·<kbd>M</kbd> menu</p>
+      <p><kbd>H</kbd> hit · <kbd>S</kbd> stand · <kbd>D</kbd> double · <kbd>P</kbd> split · <kbd>R</kbd> surrender · <kbd>Enter</kbd> deal / next ·<kbd>C</kbd> chart · <kbd>T</kbd> side chart on/off · <kbd>G</kbd> highlight hand on/off · <kbd>A</kbd> graph on/off ·<kbd>M</kbd> menu</p>
     </section>
   </div>
 </div>
@@ -520,7 +564,7 @@ const SFX = {
 };
 
 /* ---------------- persistence ---------------- */
-const DEFAULT = ()=>({stats:{hard:[0,0],soft:[0,0],pair:[0,0]}, streak:0, best:0, bank:1000, log:[], sound:true, filter:"all", numHands:1, showChart:true, hintCell:true, trend:[]});
+const DEFAULT = ()=>({stats:{hard:[0,0],soft:[0,0],pair:[0,0]}, streak:0, best:0, bank:1000, log:[], sound:true, filter:"all", numHands:1, showChart:true, showGraph:true, hintCell:true, trend:[]});
 let S;
 try{ S = Object.assign(DEFAULT(), JSON.parse(localStorage.getItem("pixel21")||"{}")); }catch(e){ S = DEFAULT(); }
 const save = ()=>{ try{ localStorage.setItem("pixel21", JSON.stringify(S)); }catch(e){} }; // storage key kept so saved progress survives the rename
@@ -1291,7 +1335,7 @@ function renderMenu(){
   $("#logList").innerHTML = S.log.length
     ? S.log.map(l=>`<li><span>${l.d}</span><span><span class="was">${l.c}</span> → <span class="best">${l.b}</span></span></li>`).join("")
     : `<li class="empty">No mistakes yet.</li>`;
-  $$("#filterSeg button").forEach(b=>b.classList.toggle("on", b.dataset.filter===S.filter));
+  $$("#filterSeg button, #topFilter button").forEach(b=>b.classList.toggle("on", b.dataset.filter===S.filter));
   $("#sndBtn").textContent = "SOUND: " + (S.sound ? "ON" : "OFF");
   $("#drillSec").classList.toggle("hidden", mode!=="drill");
   $$("#modeSeg button").forEach(t=>t.classList.toggle("on", t.dataset.mode===mode));
@@ -1307,6 +1351,13 @@ function renderChartToggle(){
   alignChartToggle();
 }
 function toggleChart(){ S.showChart = !S.showChart; save(); renderChartToggle(); }
+function renderGraphToggle(){
+  const label = "GRAPH: " + (S.showGraph ? "ON" : "OFF");
+  $("#graphToggle").textContent = label;
+  $("#graphToggle2").textContent = label;
+  document.body.classList.toggle("graphOn", S.showGraph);
+}
+function toggleGraph(){ S.showGraph = !S.showGraph; save(); renderGraphToggle(); }
 const wideMQ = window.matchMedia("(min-width:1200px)");
 function placeFeedback(){ // drill on wide screens: explanations live in the right-hand pane
   const fb = $("#fb");
@@ -1361,6 +1412,10 @@ function setMode(m){
   document.body.classList.toggle("play", m==="play");
   $$("#modeSeg button").forEach(t=>t.classList.toggle("on", t.dataset.mode===m));
   placeFeedback();
+  if(m==="drill"){ // every switch into Drill starts on ALL hands
+    S.filter = "all"; save();
+    $$("#filterSeg button, #topFilter button").forEach(b=>b.classList.toggle("on", b.dataset.filter==="all"));
+  }
   if(m==="drill") newDrill(); else render();
   renderScore();
   if(m==="drill") requestAnimationFrame(()=>renderTrend());
@@ -1371,10 +1426,19 @@ $$("#modeSeg button").forEach(t=>t.addEventListener("click", ()=>{
   if(t.dataset.mode!==mode) setMode(t.dataset.mode);
   closeMenu();
 }));
-$("#startDrill").addEventListener("click", ()=>setMode("drill"));
+// first-load chooser: picking a mode reveals the table
+const choosing = () => document.body.classList.contains("choosing");
+function chooseMode(m){
+  document.body.classList.remove("choosing");
+  setMode(m);
+  alignChartToggle(); // the top bar was hidden while choosing, so re-measure it
+}
+$$("[data-start]").forEach(b=>b.addEventListener("click", ()=>chooseMode(b.dataset.start)));
 $("#chartToggle").addEventListener("click", toggleChart);
 $("#chartToggle2").addEventListener("click", toggleChart);
 $("#hintToggle").addEventListener("click", toggleHint);
+$("#graphToggle").addEventListener("click", toggleGraph);
+$("#graphToggle2").addEventListener("click", toggleGraph);
 $$("#actUI .btn").forEach(b=>b.addEventListener("click", ()=>{
   const a = b.dataset.act;
   if(mode==="drill") drillAnswer(a); else playAction(a);
@@ -1401,7 +1465,7 @@ $("#menuBtn").addEventListener("click", ()=>openMenu(false));
 $("#menuClose").addEventListener("click", closeMenu);
 $("#menu").addEventListener("click", e=>{ if(e.target.id==="menu") closeMenu(); });
 $("#sndBtn").addEventListener("click", ()=>{ S.sound = !S.sound; save(); renderMenu(); });
-$$("#filterSeg button").forEach(b=>b.addEventListener("click", ()=>{ S.filter = b.dataset.filter; save(); renderMenu(); if(mode==="drill") newDrill(); }));
+$$("#filterSeg button, #topFilter button").forEach(b=>b.addEventListener("click", ()=>{ S.filter = b.dataset.filter; save(); renderMenu(); if(mode==="drill") newDrill(); }));
 function showClearConfirm(on){
   $("#clearData").hidden = on;
   $("#clearConfirm").hidden = !on;
@@ -1417,16 +1481,22 @@ $("#clearYes").addEventListener("click", ()=>{
   Object.assign(P, {bank:1000, pending:25, chipStack:[25], drop:null, hands:[], active:-1, dealer:[], hidden:true, phase:"bet", busy:false, banner:""});
   lastCell = null;
   save();
-  renderChartToggle(); renderMenu(); setMode(mode);
+  renderChartToggle(); renderGraphToggle(); renderMenu(); setMode(mode);
 });
 document.addEventListener("keydown", e=>{
   if(e.ctrlKey || e.metaKey || e.altKey) return;
   const k = e.key.toLowerCase();
+  if(choosing()){
+    if(k==="d") chooseMode("drill");
+    else if(k==="p") chooseMode("play");
+    return;
+  }
   if(k==="escape"){ menuOpen() ? closeMenu() : hideFeedback(); return; }
   if(k==="c"){ menuOpen() ? closeMenu() : openMenu(true); return; }
   if(k==="m"){ menuOpen() ? closeMenu() : openMenu(false); return; }
   if(k==="t" && mode==="drill"){ toggleChart(); return; }
   if(k==="g" && mode==="drill"){ toggleHint(); return; }
+  if(k==="a" && mode==="drill"){ toggleGraph(); return; }
   if(menuOpen()) return;
   const map = {h:"H", s:"S", d:"D", p:"P", r:"R"};
   if(mode==="drill"){
@@ -1441,8 +1511,10 @@ document.addEventListener("keydown", e=>{
 /* ---------------- boot ---------------- */
 if(P.bank<5){ P.bank = 1000; S.bank = 1000; }
 renderChartToggle();
+renderGraphToggle();
 renderChart();
-setMode("play");
+document.body.classList.add("choosing"); // start on the Drill / Play chooser
+
 </script>
 </body>
 </html>
