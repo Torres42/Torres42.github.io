@@ -144,6 +144,12 @@
   .res{padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700;color:#122;background:#ccc}
   .res.WIN,.res.BLACKJACK{background:var(--good)} .res.LOSE,.res.BUST{background:var(--bad)}
   .res.PUSH{background:var(--gold)} .res.SURRENDER{background:#bbb}
+  /* play mode: optional quiet grade of each decision on a hand */
+  .marks{display:flex;justify-content:center;gap:5px;min-height:18px;font-size:18px;font-weight:700;line-height:1;opacity:.75}
+  body.play.noTotals .pill.total, body.play.noTotals #dTotal{display:none}
+  /* surrender rule: .sr shows only when surrender is allowed, .nsr only when it isn't */
+  body.noSurr .sr, body:not(.noSurr) .nsr{display:none!important}
+  .marks .ok{color:var(--good)} .marks .bad{color:var(--bad)} .marks .close{color:var(--gold)}
 
   /* ---------- cards ---------- */
   .card{
@@ -378,7 +384,7 @@
       <span class="c c-D">D</span><span>Double, else hit</span>
       <span class="c c-X">Ds</span><span>Double, else stand</span>
       <span class="c c-P">P</span><span>Split</span>
-      <span class="c c-R">R</span><span>Surrender, else hit</span>
+      <span class="c c-R sr">R</span><span class="sr">Surrender, else hit</span>
     </div>
   </div></aside>
 
@@ -433,7 +439,7 @@
         <button class="btn" data-act="S">STAND</button>
         <button class="btn" data-act="D">DOUBLE</button>
         <button class="btn" data-act="P">SPLIT</button>
-        <button class="btn" data-act="R">SURRENDER</button>
+        <button class="btn sr" data-act="R">SURRENDER</button>
       </div>
 
       <div id="nextUI" class="row hidden">
@@ -474,6 +480,10 @@
           <button class="btn small" id="sndBtn">SOUND: ON</button>
         </div>
         <div>
+          <h3>Rules</h3>
+          <button class="btn small" id="surrToggle" title="Allow late surrender. Off: the chart shows Hit instead">SURRENDER: OFF</button>
+        </div>
+        <div>
           <h3>Data</h3>
           <button class="btn small" id="clearData">CLEAR DATA</button>
           <div id="clearConfirm" hidden>
@@ -499,6 +509,20 @@
       <p style="margin-top:6px;font-size:13px;color:rgba(255,255,255,.55)">On wide screens, Drill mode shows the strategy chart on the left and explanations on the right.</p>
     </section>
 
+    <section id="playSec">
+      <h3>Play</h3>
+      <button class="btn small" id="marksToggle">GRADE MY PLAYS: OFF</button>
+      <button class="btn small" id="totalsToggle" style="margin-left:8px">HAND TOTALS: ON</button>
+      <p style="margin-top:6px;font-size:13px;color:rgba(255,255,255,.55)">Grade my plays shows a small ✓, ✗ or ≈ (close call) above each hand after every decision, graded the same way as Drill. Turn hand totals off to add up your cards and the dealer's yourself.</p>
+      <h3 style="margin-top:16px">Dealer speed</h3>
+      <div class="seg" id="speedSeg" style="display:inline-flex">
+        <button data-speed="slow">SLOW</button>
+        <button data-speed="medium">MEDIUM</button>
+        <button data-speed="fast">FAST</button>
+      </div>
+      <p style="margin-top:6px;font-size:13px;color:rgba(255,255,255,.55)">How quickly the dealer flips the hidden card and draws on its turn.</p>
+    </section>
+
     <section>
       <h3>Score</h3>
       <div class="stats" id="stats"></div>
@@ -509,7 +533,7 @@
       <div class="charts" id="charts"></div>
       <div class="legend">
         <span class="c-H">H Hit</span><span class="c-S">S Stand</span><span class="c-D">D Double, else hit</span>
-        <span class="c-X">Ds Double, else stand</span><span class="c-P">P Split</span><span class="c-R">R Surrender, else hit</span>
+        <span class="c-X">Ds Double, else stand</span><span class="c-P">P Split</span><span class="c-R sr">R Surrender, else hit</span>
       </div>
       <p style="margin-top:10px;font-size:13px;color:rgba(255,255,255,.55)">Rows are your hand, columns are the dealer's upcard. The outlined square is your last decision.</p>
     </section>
@@ -521,12 +545,12 @@
 
     <section>
       <h3>Table rules</h3>
-      <p>6 decks · dealer stands on all 17s · blackjack pays 3 to 2 · double on any two cards · double after split · split up to 4 hands (split Aces get one card) · late surrender · dealer peeks for blackjack.</p>
+      <p>6 decks · dealer stands on all 17s · blackjack pays 3 to 2 · double on any two cards · double after split · split up to 4 hands (split Aces get one card) · <span class="sr">late surrender</span><span class="nsr">no surrender</span> · dealer peeks for blackjack.</p>
     </section>
 
     <section>
       <h3>Keyboard shortcuts</h3>
-      <p><kbd>H</kbd> hit · <kbd>S</kbd> stand · <kbd>D</kbd> double · <kbd>P</kbd> split · <kbd>R</kbd> surrender · <kbd>Enter</kbd> deal / next ·<kbd>C</kbd> chart · <kbd>T</kbd> side chart on/off · <kbd>G</kbd> highlight hand on/off · <kbd>A</kbd> graph on/off ·<kbd>M</kbd> menu</p>
+      <p><kbd>H</kbd> hit · <kbd>S</kbd> stand · <kbd>D</kbd> double · <kbd>P</kbd> split · <span class="sr"><kbd>R</kbd> surrender · </span><kbd>Enter</kbd> deal / next ·<kbd>C</kbd> chart · <kbd>T</kbd> side chart on/off · <kbd>G</kbd> highlight hand on/off · <kbd>A</kbd> graph on/off ·<kbd>M</kbd> menu</p>
     </section>
   </div>
 </div>
@@ -562,7 +586,7 @@ const SFX = {
 };
 
 /* ---------------- persistence ---------------- */
-const DEFAULT = ()=>({stats:{hard:[0,0],soft:[0,0],pair:[0,0]}, streak:0, best:0, bank:1000, log:[], sound:true, filter:"all", numHands:1, showChart:true, showGraph:true, hintCell:true, trend:[]});
+const DEFAULT = ()=>({stats:{hard:[0,0],soft:[0,0],pair:[0,0]}, streak:0, best:0, bank:1000, log:[], sound:true, filter:"all", numHands:1, showChart:true, showGraph:true, hintCell:true, playMarks:false, showTotals:true, surrender:false, dealerSpeed:"medium", trend:[]});
 let S;
 try{ S = Object.assign(DEFAULT(), JSON.parse(localStorage.getItem("pixel21")||"{}")); }catch(e){ S = DEFAULT(); }
 const save = ()=>{ try{ localStorage.setItem("pixel21", JSON.stringify(S)); }catch(e){} }; // storage key kept so saved progress survives the rename
@@ -600,7 +624,7 @@ function cardHTML(c, hidden){
     <div class="corner br">${c.r}<span class="s">${s}</span></div></div>`;
 }
 
-/* ---------------- basic strategy (6D, S17, DAS, LS) ---------------- */
+/* ---------------- basic strategy (6D, S17, DAS, LS; R cells become H when surrender is off) ---------------- */
 const COLS = [2,3,4,5,6,7,8,9,10,11];
 // codes: H hit, S stand, D double/else hit, X double/else stand, P split, R surrender/else hit
 const HARD = {9:"HDDDDHHHHH",10:"DDDDDDDDHH",11:"DDDDDDDDDH",12:"HHSSSHHHHH",13:"SSSSSHHHHH",14:"SSSSSHHHHH",15:"SSSSSHHHRH",16:"SSSSSHHRRR"};
@@ -621,6 +645,7 @@ function strategy(cards, up, opt){
     kind = "hard"; key = info.total;
     code = info.total<=8 ? "H" : info.total>=17 ? "S" : HARD[info.total][col];
   }
+  if(code==="R" && !S.surrender) code = "H"; // no-surrender basic strategy hits these hands
   let action = code;
   if(code==="D") action = opt.canDouble ? "D" : "H";
   if(code==="X") action = opt.canDouble ? "D" : "S";
@@ -1071,18 +1096,20 @@ $("#trendSvg").addEventListener("mouseleave", e=>{
 window.addEventListener("resize", ()=>renderTrend());
 
 function currentDrillCell(){
-  return cellFor(strategy(D.cards, cardVal(D.up.r), {canDouble:true, canSplit:true, canSurrender:true}));
+  return cellFor(strategy(D.cards, cardVal(D.up.r), {canDouble:true, canSplit:true, canSurrender:S.surrender}));
 }
 function toggleHint(){
   S.hintCell = !S.hintCell; save();
   if(mode==="drill" && !D.answered){ lastCell = S.hintCell ? currentDrillCell() : null; }
+  if(mode==="play") lastCell = currentPlayCell();
   renderChart(); renderHintToggle();
 }
 function renderHintToggle(){ $("#hintToggle").textContent = "HIGHLIGHT HAND: " + (S.hintCell ? "ON" : "OFF"); }
 function drillAnswer(a){
   if(D.answered) return;
   if(a==="P" && !isPair(D.cards)) return;
-  const st = strategy(D.cards, cardVal(D.up.r), {canDouble:true, canSplit:true, canSurrender:true});
+  if(a==="R" && !S.surrender) return;
+  const st = strategy(D.cards, cardVal(D.up.r), {canDouble:true, canSplit:true, canSurrender:S.surrender});
   pushTrend(judge(st, a, D.cards));
   fitFeedback();
   D.answered = true;
@@ -1095,6 +1122,9 @@ function drillAnswer(a){
 const P = {shoe:[], cut:0, bank:S.bank, pending:25, chipStack:[25], drop:null, hands:[], active:-1, dealer:[], hidden:true, phase:"bet", busy:false, start:0, banner:""};
 const PACE = 1.7; // dealing speed: higher = slower (1 = original speed)
 const sleep = ms => new Promise(r=>setTimeout(r, ms*PACE));
+// Dealer speed setting: scales only the dealer's own turn (hole-card reveal and draws). Medium = original pace.
+const DEALER_PACE = {slow:1.7, medium:1, fast:0.5};
+const dealerPace = () => DEALER_PACE[S.dealerSpeed] || 1;
 function newShoe(){
   const s = [];
   for(let d=0; d<6; d++) for(const su of SUITS) for(const r of RANKS) s.push({r, s:su});
@@ -1110,7 +1140,7 @@ function handOpts(h){
   return {
     canDouble: h.cards.length===2 && P.bank>=h.bet && !h.splitAces,
     canSplit: isPair(h.cards) && P.hands.filter(x=>x.seat===h.seat).length<4 && P.bank>=h.bet && !h.splitAces,
-    canSurrender: h.cards.length===2 && !h.fromSplit,
+    canSurrender: S.surrender && h.cards.length===2 && !h.fromSplit,
   };
 }
 const seatBet = () => Math.min(P.pending, Math.floor(P.bank / S.numHands));
@@ -1163,7 +1193,8 @@ async function playAction(a){
   if(P.phase!=="player" || P.busy) return;
   const h = P.hands[P.active], o = handOpts(h);
   if((a==="D"&&!o.canDouble) || (a==="P"&&!o.canSplit) || (a==="R"&&!o.canSurrender)) return;
-  judge(strategy(h.cards, upv(), o), a, h.cards);
+  const g = judge(strategy(h.cards, upv(), o), a, h.cards);
+  (h.marks = h.marks || []).push({g, a}); // kept even when hidden, so toggling mid-hand shows them
   P.busy = true; render();
   if(a==="H"){
     h.cards.push(draw()); render(); await sleep(260);
@@ -1202,10 +1233,10 @@ async function advance(){
 }
 async function dealerTurn(){
   P.phase = "dealer"; P.active = -1;
-  revealHole(); render(); await sleep(450);
+  revealHole(); render(); await sleep(450*dealerPace());
   const live = P.hands.some(h=>!h.surrendered && !h.bj && handInfo(h.cards).total<=21);
   if(live){
-    while(handInfo(P.dealer).total<17){ P.dealer.push(draw()); render(); await sleep(420); }
+    while(handInfo(P.dealer).total<17){ P.dealer.push(draw()); render(); await sleep(420*dealerPace()); }
   }
   const dt = handInfo(P.dealer).total;
   for(const h of P.hands){
@@ -1256,14 +1287,50 @@ function render(){
     handsEl.dataset.n = P.hands.length;
     handsEl.innerHTML = P.hands.map((h,i)=>`
       <div class="hand ${i===P.active && P.phase==="player" && P.hands.length>1 ? "active" : ""}">
-        <div class="cards">${h.cards.map(c=>cardHTML(c)).join("")}</div>
-        <div class="meta"><span class="pill">$${h.bet}</span>${h.cards.length?`<span class="pill">${totalLabel(h.cards)}</span>`:""}${h.res?`<span class="res ${h.res}">${h.res}</span>`:""}</div>
+        ${marksHTML(h)}<div class="cards">${h.cards.map(c=>cardHTML(c)).join("")}</div>
+        <div class="meta"><span class="pill">$${h.bet}</span>${h.cards.length?`<span class="pill total">${totalLabel(h.cards)}</span>`:""}${h.res?`<span class="res ${h.res}">${h.res}</span>`:""}</div>
       </div>`).join("");
     $("#banner").innerHTML = P.banner;
     P.dealer.forEach(c=>{c.fresh=false; c.flip=false;});
     P.hands.forEach(h=>h.cards.forEach(c=>c.fresh=false));
+    syncPlayCell();
   }
   renderControls();
+}
+// Play mode: optional ✓ / ✗ / ≈ for each decision on a hand, graded exactly as in Drill
+const MARK = {"1":["ok","✓","correct"], "0":["close","≈","close call"], "-1":["bad","✗","mistake"]};
+function marksHTML(h){
+  if(!S.playMarks) return "";
+  // the row is always there while the setting is on, so cards don't jump down when the first mark appears
+  return `<div class="marks">${(h.marks||[]).map(({g,a})=>{
+    const [cls, ch, word] = MARK[g];
+    return `<span class="${cls}" title="${ACT[a]}: ${word}" aria-label="${ACT[a]}: ${word}">${ch}</span>`;
+  }).join("")}</div>`;
+}
+function renderMarksToggle(){ $("#marksToggle").textContent = "GRADE MY PLAYS: " + (S.playMarks ? "ON" : "OFF"); }
+function renderSurrToggle(){
+  $("#surrToggle").textContent = "SURRENDER: " + (S.surrender ? "ON" : "OFF");
+  document.body.classList.toggle("noSurr", !S.surrender);
+}
+function toggleSurr(){
+  S.surrender = !S.surrender; save(); renderSurrToggle();
+  if(mode==="drill" && !D.answered) lastCell = S.hintCell ? currentDrillCell() : null;
+  render(); renderChart(); // play mode re-syncs its highlight inside render()
+}
+function renderTotalsToggle(){ // Play mode only: CSS hides the totals under body.play.noTotals
+  $("#totalsToggle").textContent = "HAND TOTALS: " + (S.showTotals ? "ON" : "OFF");
+  document.body.classList.toggle("noTotals", !S.showTotals);
+}
+// Play mode: the chart highlight follows the hand currently being played
+function currentPlayCell(){
+  const h = P.hands[P.active];
+  if(!S.hintCell || P.phase!=="player" || !h || h.done || h.cards.length<2) return null;
+  return cellFor(strategy(h.cards, upv(), handOpts(h)));
+}
+function syncPlayCell(){
+  const c = currentPlayCell();
+  if(JSON.stringify(c) === JSON.stringify(lastCell)) return;
+  lastCell = c; renderChart();
 }
 function renderControls(){
   const act = $$("#actUI .btn");
@@ -1336,6 +1403,9 @@ function renderMenu(){
   $$("#filterSeg button, #topFilter button").forEach(b=>b.classList.toggle("on", b.dataset.filter===S.filter));
   $("#sndBtn").textContent = "SOUND: " + (S.sound ? "ON" : "OFF");
   $("#drillSec").classList.toggle("hidden", mode!=="drill");
+  $("#playSec").classList.toggle("hidden", mode!=="play");
+  renderMarksToggle(); renderTotalsToggle(); renderSurrToggle();
+  $$("#speedSeg button").forEach(b=>b.classList.toggle("on", b.dataset.speed===S.dealerSpeed));
   $$("#modeSeg button").forEach(t=>t.classList.toggle("on", t.dataset.mode===mode));
   renderChartToggle();
   renderHintToggle();
@@ -1376,7 +1446,7 @@ function chartTable(title, tbl, rows){
   return `<table><caption>${title}</caption>${head}<tbody>${body}</tbody></table>`;
 }
 function renderChart(){
-  const hard = [["5–8","5-8","HHHHHHHHHH"], ...[9,10,11,12,13,14,15,16].map(t=>[t,t,HARD[t]]), ["17+","17+","SSSSSSSSSS"]];
+  const hard = [["5–8","5-8","HHHHHHHHHH"], ...[9,10,11,12,13,14,15,16].map(t=>[t,t,S.surrender ? HARD[t] : HARD[t].replace(/R/g,"H")]), ["17+","17+","SSSSSSSSSS"]];
   const soft = [13,14,15,16,17,18,19,20].map(t=>[`A,${t-11}`, t, SOFT[t] || "SSSSSSSSSS"]);
   const pair = [11,10,9,8,7,6,5,4,3,2].map(v=>{
     const n = v===11 ? "A" : v;
@@ -1463,6 +1533,10 @@ $("#menuBtn").addEventListener("click", ()=>openMenu(false));
 $("#menuClose").addEventListener("click", closeMenu);
 $("#menu").addEventListener("click", e=>{ if(e.target.id==="menu") closeMenu(); });
 $("#sndBtn").addEventListener("click", ()=>{ S.sound = !S.sound; save(); renderMenu(); });
+$("#marksToggle").addEventListener("click", ()=>{ S.playMarks = !S.playMarks; save(); renderMarksToggle(); render(); });
+$("#surrToggle").addEventListener("click", toggleSurr);
+$$("#speedSeg button").forEach(b=>b.addEventListener("click", ()=>{ S.dealerSpeed = b.dataset.speed; save(); renderMenu(); }));
+$("#totalsToggle").addEventListener("click",()=>{ S.showTotals = !S.showTotals; save(); renderTotalsToggle(); });
 $$("#filterSeg button, #topFilter button").forEach(b=>b.addEventListener("click", ()=>{ S.filter = b.dataset.filter; save(); renderMenu(); if(mode==="drill") newDrill(); }));
 function showClearConfirm(on){
   $("#clearData").hidden = on;
@@ -1493,7 +1567,7 @@ document.addEventListener("keydown", e=>{
   if(k==="c"){ menuOpen() ? closeMenu() : openMenu(true); return; }
   if(k==="m"){ menuOpen() ? closeMenu() : openMenu(false); return; }
   if(k==="t" && mode==="drill"){ toggleChart(); return; }
-  if(k==="g" && mode==="drill"){ toggleHint(); return; }
+  if(k==="g"){ toggleHint(); return; }
   if(k==="a" && mode==="drill"){ toggleGraph(); return; }
   if(menuOpen()) return;
   const map = {h:"H", s:"S", d:"D", p:"P", r:"R"};
@@ -1510,6 +1584,8 @@ document.addEventListener("keydown", e=>{
 if(P.bank<5){ P.bank = 1000; S.bank = 1000; }
 renderChartToggle();
 renderGraphToggle();
+renderTotalsToggle();
+renderSurrToggle();
 renderChart();
 document.body.classList.add("choosing"); // start on the Drill / Play chooser
 
