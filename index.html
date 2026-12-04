@@ -9,6 +9,22 @@
   <link rel="preload" href="assets/fonts/big-shoulders-display-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/atkinson-hyperlegible-next-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
+  <!-- Hide the animated hero/entries before first paint so they don't flash fully drawn while GSAP
+       downloads. The intro script removes this class once GSAP has set each element's starting state.
+       Safety net: if GSAP never arrives, show everything after 4s. -->
+  <style>
+    html.intro-pending .hero__content > .name,
+    html.intro-pending .hero__content > .meta,
+    html.intro-pending .hero__content > .lead,
+    html.intro-pending .hero__content > .btn-row > .btn,
+    html.intro-pending #experience .entry,
+    html.intro-pending #involvement .entry,
+    html.intro-pending #skills .skill-groups > div { visibility: hidden; }
+  </style>
+  <script>
+    document.documentElement.classList.add("intro-pending");
+    window.setTimeout(() => document.documentElement.classList.remove("intro-pending"), 4000);
+  </script>
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -286,7 +302,8 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/ScrollTrigger.min.js"></script>
   <script>
     (() => {
-      if (!window.gsap || !window.ScrollTrigger) return;
+      const releaseIntro = () => document.documentElement.classList.remove("intro-pending");
+      if (!window.gsap || !window.ScrollTrigger) { releaseIntro(); return; }
 
       const { gsap } = window;
       const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -415,6 +432,10 @@
           }
         });
       });
+
+      // Every animated element now carries GSAP's inline starting state, so the CSS pre-hide can go
+      // (same task, so nothing paints in between).
+      releaseIntro();
     })();
   </script>
 </body>
