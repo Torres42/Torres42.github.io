@@ -151,6 +151,60 @@
   body.noSurr .sr, body:not(.noSurr) .nsr{display:none!important}
   .marks .ok{color:var(--good)} .marks .bad{color:var(--bad)} .marks .close{color:var(--gold)}
 
+  /* ---------- shoe & discard tray (Play mode) ----------
+     Side view of a dealing shoe: cards stand on edge, pushed toward the mouth (left), so the stack shrinks
+     toward the mouth as the shoe empties. The gold line is the cut card. Sizes come from --fill, --cut, --used. */
+  #table{position:relative}
+  #shoe,#discard{position:absolute;top:0;display:none;flex-direction:column;gap:6px;pointer-events:none}
+  body.play #shoe, body.play #discard{display:flex}
+  body.play.noDeck #shoe, body.play.noDeck #discard,
+  body.play.noShoeArt #shoe, body.play.noShoeArt #discard{display:none} /* shoe off, or graphic switched off */
+  #shoeToggle{min-width:calc(18ch + 30px)}
+  #shoe{right:28px;align-items:flex-end}
+  #discard{left:28px;align-items:flex-start}
+  /* wide tables: bigger, and pulled in to sit just beside the dealer's cards instead of out in the corners.
+     The gap scales with the card width, so a 5-card dealer hand still clears both pieces. */
+  @media (min-width:1100px){
+    #shoe,#discard{--shoeGap:calc(var(--cw)*1.9 + 20px);top:max(0px, calc(var(--cw)*.7 - 50px))}
+    #shoe{right:auto;left:calc(50% + var(--shoeGap));transform:scale(1.45);transform-origin:top left}
+    #discard{left:auto;right:calc(50% + var(--shoeGap));transform:scale(1.45);transform-origin:top right;align-items:flex-end}
+  }
+  .shoeBox{position:relative;width:150px;height:62px;background:#262626;
+    clip-path:polygon(16% 0, 100% 0, 100% 100%, 0 100%); /* slanted front, like a real shoe's mouth */
+    box-shadow:inset 0 -6px 0 #151515, inset 0 4px 0 #3a3a3a}
+  .shoeMouth{position:absolute;left:9px;bottom:6px;width:26px;height:44px;border:3px solid #fff;border-radius:3px;
+    background:#b3202f repeating-linear-gradient(45deg, rgba(255,255,255,.14) 0 3px, transparent 3px 7px);
+    transform:skewX(-18deg);transform-origin:bottom left} /* the next card, peeking out of the mouth */
+  .shoeStack{position:absolute;left:34px;right:8px;top:8px;bottom:10px}
+  .shoeCards{height:100%;width:calc(var(--fill,1) * 100%);transition:width .3s steps(6);
+    background:repeating-linear-gradient(90deg, #f4f4f4 0 2px, #c9c9c9 2px 3px)} /* card edges */
+  .shoeCut{position:absolute;top:-5px;bottom:-5px;width:3px;left:calc(var(--cut,.75) * 100%);background:var(--gold);
+    box-shadow:0 0 0 1px rgba(0,0,0,.35);transition:left .3s steps(6)}
+  #shoe.pastCut .shoeCut{left:0;opacity:.9} /* the cut card has come out: it sits at the mouth until the shuffle */
+  #shoe.shuffling .shoeCards{animation:shoeFill .7s steps(7) both}
+  @keyframes shoeFill{from{width:0}to{width:100%}}
+  .shoeInfo{display:flex;align-items:baseline;gap:8px}
+  .shoeInfo b{font-family:var(--pixel);font-size:14px;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.35)}
+  .shoeInfo span{font-size:11px;letter-spacing:.16em;color:rgba(255,255,255,.55)}
+  .shoeNote{font-size:11px;color:rgba(255,255,255,.55)}
+  #shoe.pastCut .shoeNote{color:var(--gold)}
+  .discardTray{width:52px;height:62px;display:flex;align-items:flex-end;padding:0 5px 5px;
+    border:3px solid #262626;border-top:0;background:rgba(0,0,0,.22)}
+  .discardCards{width:100%;height:calc(var(--used,0) * 100%);transition:height .3s steps(6);
+    background:repeating-linear-gradient(0deg, #f4f4f4 0 2px, #c9c9c9 2px 3px)} /* cards lying flat, seen from the side */
+  #discard span{font-size:11px;letter-spacing:.16em;color:rgba(255,255,255,.55)}
+  @media (prefers-reduced-motion:reduce){ .shoeCards,.shoeCut,.discardCards{transition:none} #shoe.shuffling .shoeCards{animation:none} }
+  @media (max-width:900px){ /* smaller tables: a compact shoe, no discard tray, so the dealer's cards keep the room */
+    body.play #discard{display:none}
+    #shoe{right:10px;transform:scale(.72);transform-origin:top right}
+    .shoeNote{display:none}
+  }
+  @media (max-width:640px){
+    body.betIntro #shoe{display:none}
+    /* phones: the dealer's row is full width, so the shoe drops into the open strip beside the result banner */
+    #shoe{top:calc(var(--cw)*1.4 + 40px + 2vh)}
+  }
+
   /* ---------- cards ---------- */
   .card{
     width:var(--cw);height:calc(var(--cw)*1.4);flex:none;position:relative;
@@ -372,7 +426,7 @@
     <div class="startTitle">BLACKJACK</div>
     <div class="startBtns">
       <button class="startBtn" data-start="drill"><span class="sbName">DRILL</span><span class="sbDesc">Practice basic strategy one hand at a time, with an explanation after every decision.</span></button>
-      <button class="startBtn" data-start="play"><span class="sbName">PLAY</span><span class="sbDesc">Bet chips and play full rounds from a 6-deck shoe.</span></button>
+      <button class="startBtn" data-start="play"><span class="sbName">PLAY</span><span class="sbDesc">Bet chips and play full rounds from <span class="deckDesc">a 6-deck shoe</span>.</span></button>
     </div>  </div>
 
   <div class="stage">
@@ -389,6 +443,19 @@
   </div></aside>
 
   <section id="table">
+    <!-- Play mode: the shoe (right) and the discard tray (left). Sizes are driven by --fill/--cut/--used set in renderShoe(). -->
+    <div id="shoe" class="playOnly" role="img">
+      <div class="shoeBox" aria-hidden="true">
+        <div class="shoeMouth"></div>
+        <div class="shoeStack"><div class="shoeCards"></div><i class="shoeCut"></i></div>
+      </div>
+      <div class="shoeInfo" aria-hidden="true"><b id="shoeLeft">312</b><span id="shoeDecks">6-DECK SHOE</span></div>
+      <div class="shoeNote" id="shoeNote" aria-hidden="true"></div>
+    </div>
+    <div id="discard" class="playOnly" aria-hidden="true">
+      <div class="discardTray"><div class="discardCards"></div></div>
+      <span>DISCARD</span>
+    </div>
     <div class="zone">
       <div class="label" id="dLabel">Dealer <span class="pill" id="dTotal">–</span></div>
       <div class="cards" id="dealerCards"></div>
@@ -482,6 +549,11 @@
         <div>
           <h3>Rules</h3>
           <button class="btn small" id="surrToggle" title="Allow late surrender. Off: the chart shows Hit instead">SURRENDER: OFF</button>
+          <div class="seg" id="decksSeg" style="display:inline-flex;margin-left:8px;vertical-align:middle" title="Shoe size. Play deals from this shoe, and the odds in explanations use it. OFF: every card is drawn at random from an endless deck">
+            <button data-decks="0">OFF</button>
+            <button data-decks="4">4 DECKS</button>
+            <button data-decks="6">6 DECKS</button>
+          </div>
         </div>
         <div>
           <h3>Data</h3>
@@ -521,6 +593,9 @@
         <button data-speed="fast">FAST</button>
       </div>
       <p style="margin-top:6px;font-size:13px;color:rgba(255,255,255,.55)">How quickly the dealer flips the hidden card and draws on its turn.</p>
+      <h3 style="margin-top:16px">Shoe</h3>
+      <button class="btn small" id="shoeToggle">SHOE GRAPHIC: OFF</button>
+      <p style="margin-top:6px;font-size:13px;color:rgba(255,255,255,.55)">Shows the shoe and discard tray on the table. Shoe size is under Rules (OFF deals from an endless deck, with no shoe or reshuffle). Changing it takes effect on the next hand.</p>
     </section>
 
     <section>
@@ -545,7 +620,7 @@
 
     <section>
       <h3>Table rules</h3>
-      <p>6 decks · dealer stands on all 17s · blackjack pays 3 to 2 · double on any two cards · double after split · split up to 4 hands (split Aces get one card) · <span class="sr">late surrender</span><span class="nsr">no surrender</span> · dealer peeks for blackjack.</p>
+      <p><span id="deckRule">6 decks (cut card at 75%)</span> · dealer stands on all 17s · blackjack pays 3 to 2 · double on any two cards · double after split · split up to 4 hands (split Aces get one card) · <span class="sr">late surrender</span><span class="nsr">no surrender</span> · dealer peeks for blackjack.</p>
     </section>
 
     <section>
@@ -586,9 +661,11 @@ const SFX = {
 };
 
 /* ---------------- persistence ---------------- */
-const DEFAULT = ()=>({stats:{hard:[0,0],soft:[0,0],pair:[0,0]}, streak:0, best:0, bank:1000, log:[], sound:true, filter:"all", numHands:1, showChart:true, showGraph:true, hintCell:true, playMarks:false, showTotals:true, surrender:false, dealerSpeed:"medium", trend:[]});
+const DEFAULT = ()=>({stats:{hard:[0,0],soft:[0,0],pair:[0,0]}, streak:0, best:0, bank:1000, log:[], sound:true, filter:"all", numHands:1, showChart:true, showGraph:true, hintCell:true, playMarks:false, showTotals:true, surrender:false, dealerSpeed:"medium", decks:6, shoeArt:false, trend:[]});
 let S;
 try{ S = Object.assign(DEFAULT(), JSON.parse(localStorage.getItem("pixel21")||"{}")); }catch(e){ S = DEFAULT(); }
+if(![0,4,6].includes(S.decks)) S.decks = 6; // 0 = shoe off (endless deck)
+delete S.showShoe; // old name for shoeArt: dropped so saves from when the graphic defaulted to on start hidden
 const save = ()=>{ try{ localStorage.setItem("pixel21", JSON.stringify(S)); }catch(e){} }; // storage key kept so saved progress survives the rename
 
 /* ---------------- cards & hands ---------------- */
@@ -655,36 +732,51 @@ function strategy(cards, up, opt){
 }
 
 /* ---------------- the coach's explanations ---------------- */
-/* ---------------- the math: exact expected values (infinite-deck approximation) ----------------
-   Cards are drawn with fixed odds (1/13 each, 4/13 for ten-value cards). The dealer stands on all 17s
-   and has already peeked, so a dealer 10 has no Ace underneath and a dealer Ace has no ten. */
-const DRAW = [1,2,3,4,5,6,7,8,9,10].map(v=>[v, v===10 ? 4/13 : 1/13]);
+/* ---------------- the math: expected values for the chosen shoe size ----------------
+   With the shoe off (S.decks 0) every card has fixed odds: 1/13 each, 4/13 for ten-value cards.
+   Otherwise the odds come from a real S.decks-deck shoe (4 or 6) with the cards you can see taken out: your cards
+   and the dealer's upcard. After that, each draw uses those odds without removing the card it drew
+   (the usual "fixed composition" approximation; it differs from a full card-by-card calculation by
+   a fraction of a cent). The dealer stands on all 17s and has already peeked, so a dealer 10 has no
+   Ace underneath and a dealer Ace has no ten. The basic-strategy chart is the same for 4 and 6 decks
+   under these rules, so only the numbers change, not the chart. */
+const vIdx = v => v===11 ? 1 : v; // ace counts as 1 in the odds tables
+function drawProbs(removed){ // removed: card values (2..10, 11 = ace) -> [[value 1..10, probability], ...]
+  if(!S.decks) return [1,2,3,4,5,6,7,8,9,10].map(v=>[v, v===10 ? 4/13 : 1/13]); // endless deck: nothing is used up
+  const cnt = [0, ...[1,2,3,4,5,6,7,8,9,10].map(v => (v===10 ? 16 : 4) * S.decks)];
+  for(const v of removed) cnt[vIdx(v)] = Math.max(0, cnt[vIdx(v)] - 1);
+  const tot = cnt.reduce((a,b)=>a+b, 0);
+  return [1,2,3,4,5,6,7,8,9,10].map(v=>[v, cnt[v]/tot]).filter(([,p])=>p>0);
+}
 function addCard(t, soft, v){
   if(v===1){ return t+11<=21 ? [t+11, true] : [t+1, soft]; }
   t += v;
   if(t>21 && soft){ t -= 10; soft = false; }
   return [t, soft];
 }
-const _dm = new Map();
-function dealerFrom(t, soft){ // -> probabilities [17,18,19,20,21,bust]
+function dealerFrom(t, soft, dw, memo){ // -> probabilities [17,18,19,20,21,bust]
   if(t>21) return [0,0,0,0,0,1];
   if(t>=17){ const r = [0,0,0,0,0,0]; r[t-17] = 1; return r; }
   const k = t+(soft?"s":"h");
-  if(_dm.has(k)) return _dm.get(k);
+  if(memo.has(k)) return memo.get(k);
   const r = [0,0,0,0,0,0];
-  for(const [v,p] of DRAW){ const d = dealerFrom(...addCard(t,soft,v)); for(let i=0;i<6;i++) r[i] += p*d[i]; }
-  _dm.set(k, r); return r;
+  for(const [v,p] of dw){ const d = dealerFrom(...addCard(t,soft,v), dw, memo); for(let i=0;i<6;i++) r[i] += p*d[i]; }
+  memo.set(k, r); return r;
 }
-const DEALER = {};
-for(const u of [2,3,4,5,6,7,8,9,10,11]){
-  const start = u===11 ? [11,true] : [u,false];
-  const hole = DRAW.filter(([v]) => !(u===10 && v===1) && !(u===11 && v===10)); // dealer peeked: no blackjack
+function dealerTable(u, dw){ // dealer's final-total odds given upcard u (2..11)
+  const start = u===11 ? [11,true] : [u,false], memo = new Map();
+  const hole = dw.filter(([v]) => !(u===10 && v===1) && !(u===11 && v===10)); // dealer peeked: no blackjack
   const tot = hole.reduce((s,[,p])=>s+p, 0);
   const r = [0,0,0,0,0,0];
-  for(const [v,p] of hole){ const d = dealerFrom(...addCard(start[0],start[1],v)); for(let i=0;i<6;i++) r[i] += p/tot*d[i]; }
-  DEALER[u] = r;
+  for(const [v,p] of hole){ const d = dealerFrom(...addCard(start[0],start[1],v), dw, memo); for(let i=0;i<6;i++) r[i] += p/tot*d[i]; }
+  return r;
 }
-const BUST = Object.fromEntries(Object.entries(DEALER).map(([u,d])=>[u, Math.round(d[5]*100)])); // dealer bust %
+const _bust = new Map();
+function bustOf(u){ // dealer bust % with upcard u, for the current shoe size
+  const k = S.decks+":"+u;
+  if(!_bust.has(k)) _bust.set(k, Math.round(dealerTable(u, drawProbs([u]))[5]*100));
+  return _bust.get(k);
+}
 
 function evStand(t, D){
   if(t>21) return -1;
@@ -692,38 +784,39 @@ function evStand(t, D){
   for(let f=17; f<=21; f++) ev += t>f ? D[f-17] : t<f ? -D[f-17] : 0;
   return ev;
 }
-function evHit(t, soft, D, memo){
+function evHit(t, soft, D, dw, memo){
   const k = t+(soft?"s":"h");
   if(memo.has(k)) return memo.get(k);
   let ev = 0;
-  for(const [v,p] of DRAW){
+  for(const [v,p] of dw){
     const [nt,ns] = addCard(t,soft,v);
-    ev += p * (nt>21 ? -1 : Math.max(evStand(nt,D), evHit(nt,ns,D,memo)));
+    ev += p * (nt>21 ? -1 : Math.max(evStand(nt,D), evHit(nt,ns,D,dw,memo)));
   }
   memo.set(k, ev); return ev;
 }
-function evDouble(t, soft, D){
+function evDouble(t, soft, D, dw){
   let ev = 0;
-  for(const [v,p] of DRAW) ev += p * evStand(addCard(t,soft,v)[0], D);
+  for(const [v,p] of dw) ev += p * evStand(addCard(t,soft,v)[0], D);
   return 2*ev;
 }
-function evSplit(pv, D, memo){ // pv: 2..10, 11 for aces. Double after split; no resplit (a close approximation)
+function evSplit(pv, D, dw, memo){ // pv: 2..10, 11 for aces. Double after split; no resplit (a close approximation)
   const start = pv===11 ? [11,true] : [pv,false];
   let ev = 0;
-  for(const [v,p] of DRAW){
+  for(const [v,p] of dw){
     const [nt,ns] = addCard(start[0], start[1], v);
-    ev += p * (pv===11 ? evStand(nt,D) : Math.max(evStand(nt,D), evHit(nt,ns,D,memo), evDouble(nt,ns,D)));
+    ev += p * (pv===11 ? evStand(nt,D) : Math.max(evStand(nt,D), evHit(nt,ns,D,dw,memo), evDouble(nt,ns,D,dw)));
   }
   return 2*ev;
 }
 // expected value per $1 for each action available on this hand
 function mathFor(cards, up, opt){
-  const D = DEALER[up], memo = new Map();
+  const dw = drawProbs([...cards.map(c=>cardVal(c.r)), up]); // shoe minus the cards on show
+  const D = dealerTable(up, dw), memo = new Map();
   const {total, soft} = handInfo(cards);
-  const ev = {H: evHit(total,soft,D,memo), S: evStand(total,D)};
-  if(opt.canDouble) ev.D = evDouble(total,soft,D);
+  const ev = {H: evHit(total,soft,D,dw,memo), S: evStand(total,D)};
+  if(opt.canDouble) ev.D = evDouble(total,soft,D,dw);
   if(opt.canSurrender) ev.R = -0.5;
-  if(opt.canSplit && isPair(cards)) ev.P = evSplit(cardVal(cards[0].r), D, memo);
+  if(opt.canSplit && isPair(cards)) ev.P = evSplit(cardVal(cards[0].r), D, dw, memo);
   return ev;
 }
 const upName = u => u===11 ? "Ace" : String(u);
@@ -735,7 +828,7 @@ function bustPct(t){
 }
 
 function reasonFor(c){
-  const u = c.up, U = upName(u), b = BUST[u], t = c.total;
+  const u = c.up, U = upName(u), b = bustOf(u), t = c.total;
   if(c.kind==="pair"){
     const v = c.key, P = c.action==="P";
     switch(v){
@@ -803,7 +896,7 @@ function reasonFor(c){
 }
 
 function whyNot(c, chosen){
-  const t = c.total, U = upName(c.up), b = BUST[c.up], best = c.action;
+  const t = c.total, U = upName(c.up), b = bustOf(c.up), best = c.action;
   const hardish = !c.soft;
   switch(chosen){
     case "H":
@@ -853,14 +946,16 @@ function mathInsight(st, ev, chosen){
   let s = `<b>The math:</b> average result per $1 bet. ${list}.`;
   if(chosen && chosen!==best && ev[chosen]!==undefined){
     const gap = (ev[best] - ev[chosen]) * 100;
-    if(gap < 0.5) s += ` ${cap(ACT_W[chosen])} and ${ACT_W[best]} are almost dead even here (within ${Math.max(Math.abs(gap),0.1).toFixed(1)}¢). The 6-deck chart edges toward ${ACT_W[best]}.`;
+    if(gap <= 0) s += ` ${S.decks ? `With these exact cards out of the ${S.decks}-deck shoe` : "By the math"}, your ${ACT_W[chosen]} actually comes out ${Math.max(-gap,0.1).toFixed(1)}¢ ahead. The chart is built for a full shoe and picks ${ACT_W[best]}, so this one is a coin flip either way.`;
+    else if(gap < 0.5) s += ` ${cap(ACT_W[chosen])} and ${ACT_W[best]} are almost dead even here (within ${Math.max(Math.abs(gap),0.1).toFixed(1)}¢). The chart edges toward ${ACT_W[best]}.`;
     else if(gap < 1.5) s += ` Your ${ACT_W[chosen]} costs about 1¢ per $1. Small, but it adds up over thousands of hands.`;
     else s += ` Your ${ACT_W[chosen]} costs about <b>${Math.round(gap)}¢ per $1</b> compared with ${ACT_W[best]}, or about $${(gap/100*25).toFixed(2)} every time on a $25 bet.`;
   } else {
     const second = order.find(a => a!==best);
     if(second){
       const gap = (ev[best] - ev[second]) * 100;
-      if(gap < 2) s += ` Close call: ${ACT_W[second]} is only ${Math.max(Math.abs(gap),0.1).toFixed(1)}¢ behind.`;
+      if(gap < 0) s += ` Close call: with these exact cards out, ${ACT_W[second]} edges ahead by ${Math.max(-gap,0.1).toFixed(1)}¢, but the chart (built for a full shoe) picks ${ACT_W[best]}.`;
+      else if(gap < 2) s += ` Close call: ${ACT_W[second]} is only ${Math.max(gap,0.1).toFixed(1)}¢ behind.`;
       else if(gap >= 15) s += ` Not close: the next best play, ${ACT_W[second]}, is ${Math.round(gap)}¢ worse.`;
     }
   }
@@ -959,7 +1054,9 @@ function judge(st, chosen, cards){
   const desc = handDesc(st, cards);
   const ev = mathFor(cards, st.up, st.opt);
   const swap = !ok && ["H","D"].includes(chosen) && ["H","D"].includes(st.action);
-  const close = swap && ev[chosen]!==undefined && (ev[st.action] - ev[chosen])*100 <= CLOSE_CENTS;
+  // also a close call: any play the math rates at least as well as the chart's, for these exact cards
+  const close = !ok && ev[chosen]!==undefined && ev[st.action]!==undefined
+    && (ev[chosen] >= ev[st.action] || (swap && (ev[st.action] - ev[chosen])*100 <= CLOSE_CENTS));
   lastCell = cellFor(st);
   if(close){ // neutral: no accuracy, streak or mistake-log change
     if(mode!=="play") beep(520,0.12,"triangle",0.04);
@@ -1125,15 +1222,46 @@ const sleep = ms => new Promise(r=>setTimeout(r, ms*PACE));
 // Dealer speed setting: scales only the dealer's own turn (hole-card reveal and draws). Medium = original pace.
 const DEALER_PACE = {slow:1.7, medium:1, fast:0.5};
 const dealerPace = () => DEALER_PACE[S.dealerSpeed] || 1;
+// The shoe: S.decks full decks (4 or 6), shuffled with Fisher-Yates so every order is equally likely.
+// Cards come off the end of the array. The cut card sits 25% from the back (75% penetration): once
+// fewer cards than that are left, the round in progress finishes and the next deal starts a new shoe.
 function newShoe(){
   const s = [];
-  for(let d=0; d<6; d++) for(const su of SUITS) for(const r of RANKS) s.push({r, s:su});
+  for(let d=0; d<S.decks; d++) for(const su of SUITS) for(const r of RANKS) s.push({r, s:su});
   for(let i=s.length-1; i>0; i--){ const j = rand(i+1); [s[i],s[j]] = [s[j],s[i]]; }
-  P.shoe = s; P.cut = Math.floor(s.length*0.25);
+  P.shoe = s; P.size = s.length; P.cut = Math.floor(s.length*0.25); P.needShuffle = false;
 }
 function draw(){
-  if(!P.shoe.length) newShoe();
-  const c = P.shoe.pop(); c.fresh = true; SFX.deal(); return c;
+  let c;
+  if(P.endless) c = {r:pick(RANKS), s:pick(SUITS)}; // shoe off: every card is a fresh random draw from an endless deck
+  else{
+    if(!P.shoe.length) newShoe(); // safety net only: the cut card reshuffles long before this
+    c = P.shoe.pop();
+  }
+  c.fresh = true; SFX.deal(); return c;
+}
+// Shoe graphic: the stack shrinks toward the mouth as cards are dealt; the gold line is the cut card.
+function renderShoe(){
+  const el = $("#shoe"), tb = $("#table");
+  if(!S.decks) return; // shoe off: the graphic is hidden (body.noDeck)
+  // before the first deal, or after a deck-count change between hands: show a full shoe of the new size
+  const fresh = !P.shoe.length || (P.needShuffle && P.phase==="bet");
+  const size = fresh ? 52*S.decks : P.size;
+  const left = fresh ? size : P.shoe.length;
+  const cut = fresh ? Math.floor(size*0.25) : P.cut;
+  tb.style.setProperty("--fill", (left/size).toFixed(4));               // share of the shoe still to deal
+  tb.style.setProperty("--cut", (Math.max(left-cut,0)/size).toFixed(4)); // cut card's distance from the mouth
+  tb.style.setProperty("--used", ((size-left)/size).toFixed(4));         // share in the discard tray
+  const pastCut = !fresh && left<cut;
+  el.classList.toggle("pastCut", pastCut);
+  $("#shoeLeft").textContent = left;
+  $("#shoeDecks").textContent = `${S.decks}-DECK SHOE`;
+  $("#shoeNote").textContent = pastCut ? "Cut card out: shuffle next hand" : `${(left/52).toFixed(1)} decks left`;
+  el.setAttribute("aria-label", `${S.decks}-deck shoe, ${left} of ${size} cards left${pastCut ? ", shuffling before the next hand" : ""}`);
+}
+function shuffleAnim(){
+  const el = $("#shoe");
+  el.classList.remove("shuffling"); void el.offsetWidth; el.classList.add("shuffling");
 }
 const upv = () => cardVal(P.dealer[0].r);
 function handOpts(h){
@@ -1150,7 +1278,8 @@ async function playDeal(){
   if(bet<=0) return;
   hideFeedback();
   let shuffled = false;
-  if(!P.shoe.length || P.shoe.length<P.cut){ newShoe(); shuffled = true; }
+  P.endless = !S.decks; // fixed for the whole round, so a mid-round settings change waits for the next deal
+  if(!P.endless && (!P.shoe.length || P.shoe.length<P.cut || P.needShuffle)){ newShoe(); shuffled = true; shuffleAnim(); }
   P.start = P.bank;
   P.bank -= bet*n;
   P.hands = Array.from({length:n}, (_,i)=>({cards:[], bet, seat:i, done:false, res:""}));
@@ -1271,6 +1400,7 @@ function totalLabel(cards){
 }
 function render(){
   const dealerEl = $("#dealerCards"), handsEl = $("#playerHands");
+  renderShoe();
   document.body.classList.toggle("betIntro", mode==="play" && P.phase==="bet" && !P.hands.length);
   // no "Dealer –" label while chips and hand count are being picked
   $("#dLabel").style.visibility = (mode==="play" && P.phase==="bet") ? "hidden" : "visible";
@@ -1311,6 +1441,22 @@ function renderMarksToggle(){ $("#marksToggle").textContent = "GRADE MY PLAYS: "
 function renderSurrToggle(){
   $("#surrToggle").textContent = "SURRENDER: " + (S.surrender ? "ON" : "OFF");
   document.body.classList.toggle("noSurr", !S.surrender);
+}
+function renderDecks(){
+  $$("#decksSeg button").forEach(b=>b.classList.toggle("on", +b.dataset.decks===S.decks));
+  $$(".deckDesc").forEach(e=>e.textContent = S.decks ? `a ${S.decks}-deck shoe` : "an endless deck");
+  $("#deckRule").textContent = S.decks ? `${S.decks} decks (cut card at 75%)` : "Endless deck (every card drawn at random, no shoe)";
+  document.body.classList.toggle("noDeck", !S.decks);
+  document.body.classList.toggle("noShoeArt", !S.shoeArt);
+  $("#shoeToggle").textContent = "SHOE GRAPHIC: " + (S.shoeArt ? "ON" : "OFF");
+  $("#shoeToggle").disabled = !S.decks; // nothing to show without a shoe
+  renderShoe();
+}
+function setDecks(n){
+  if(n===S.decks) return;
+  S.decks = n; save();
+  P.needShuffle = true; // a round in progress finishes from the old shoe; the next deal opens the new one
+  renderDecks();
 }
 function toggleSurr(){
   S.surrender = !S.surrender; save(); renderSurrToggle();
@@ -1404,7 +1550,7 @@ function renderMenu(){
   $("#sndBtn").textContent = "SOUND: " + (S.sound ? "ON" : "OFF");
   $("#drillSec").classList.toggle("hidden", mode!=="drill");
   $("#playSec").classList.toggle("hidden", mode!=="play");
-  renderMarksToggle(); renderTotalsToggle(); renderSurrToggle();
+  renderMarksToggle(); renderTotalsToggle(); renderSurrToggle(); renderDecks();
   $$("#speedSeg button").forEach(b=>b.classList.toggle("on", b.dataset.speed===S.dealerSpeed));
   $$("#modeSeg button").forEach(t=>t.classList.toggle("on", t.dataset.mode===mode));
   renderChartToggle();
@@ -1535,6 +1681,8 @@ $("#menu").addEventListener("click", e=>{ if(e.target.id==="menu") closeMenu(); 
 $("#sndBtn").addEventListener("click", ()=>{ S.sound = !S.sound; save(); renderMenu(); });
 $("#marksToggle").addEventListener("click", ()=>{ S.playMarks = !S.playMarks; save(); renderMarksToggle(); render(); });
 $("#surrToggle").addEventListener("click", toggleSurr);
+$$("#decksSeg button").forEach(b=>b.addEventListener("click", ()=>setDecks(+b.dataset.decks)));
+$("#shoeToggle").addEventListener("click", ()=>{ S.shoeArt = !S.shoeArt; save(); renderDecks(); });
 $$("#speedSeg button").forEach(b=>b.addEventListener("click", ()=>{ S.dealerSpeed = b.dataset.speed; save(); renderMenu(); }));
 $("#totalsToggle").addEventListener("click",()=>{ S.showTotals = !S.showTotals; save(); renderTotalsToggle(); });
 $$("#filterSeg button, #topFilter button").forEach(b=>b.addEventListener("click", ()=>{ S.filter = b.dataset.filter; save(); renderMenu(); if(mode==="drill") newDrill(); }));
@@ -1550,7 +1698,7 @@ $("#clearYes").addEventListener("click", ()=>{
   if(P.busy) return;
   try{ localStorage.removeItem("pixel21"); }catch(e){}
   S = DEFAULT();
-  Object.assign(P, {bank:1000, pending:25, chipStack:[25], drop:null, hands:[], active:-1, dealer:[], hidden:true, phase:"bet", busy:false, banner:""});
+  Object.assign(P, {bank:1000, pending:25, chipStack:[25], drop:null, hands:[], active:-1, dealer:[], hidden:true, phase:"bet", busy:false, banner:"", needShuffle:true}); // settings reset: start a fresh shoe at the default size
   lastCell = null;
   save();
   renderChartToggle(); renderGraphToggle(); renderMenu(); setMode(mode);
@@ -1586,6 +1734,7 @@ renderChartToggle();
 renderGraphToggle();
 renderTotalsToggle();
 renderSurrToggle();
+renderDecks();
 renderChart();
 document.body.classList.add("choosing"); // start on the Drill / Play chooser
 
