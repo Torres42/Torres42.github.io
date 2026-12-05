@@ -22,7 +22,7 @@
     "details": [
       "My KMF internship started with learning about value investing through business fundamentals. When we first started analyzing 10-Ks and other financial documents, I was lost because I had no context for the values I was analyzing. My analysis became more useful once I had something to compare it to, whether it be earlier periods, competitors, or the value of the business.",
       "This is what inspired me to build a web application tab for the Watching section of their investment research portal. It allows the user to select any two tickers (or the same one), choose a yearly or quarterly report for each, and read their synthesis summary and key ratios next to each other.",
-      "This version keeps the portal's layout and look. It swaps the private research backend for a local data file of eleven fictional companies (based on some of my favorite books), covering 2016 to today, so every figure on the page is sample data.",
+      "This version keeps the portal's layout and look. It swaps the private research backend for a local data file of eleven fictional companies (based on some of my favorite books), covering 2010 to today, so every figure on the page is sample data.",
       "Each side has a ticker search that matches on ticker or company name, a report cadence, year and quarter picker, a summary card (synthesis status, weighted sentiment, reports included), and a column of valuation, profitability, and dividend measures. This was super fun to make and a great introduction to web development!"
     ],
     "links": { "KMF internship": "index.html#experience" },
