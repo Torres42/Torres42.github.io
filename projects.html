@@ -120,14 +120,14 @@
         </article>`;
     }
 
-    // Read more / Show less: toggles a card's details without opening the project.
+    // Read more / Read less: toggles a card's details without actually opening the project.
     list.addEventListener("click", (event) => {
       const button = event.target.closest(".project__more");
       if (!button) return;
       const open = button.getAttribute("aria-expanded") !== "true";
       button.setAttribute("aria-expanded", String(open));
       document.getElementById(button.getAttribute("aria-controls")).hidden = !open;
-      button.firstChild.textContent = open ? "Show less" : "Read more";
+      button.firstChild.textContent = open ? "Read less" : "Read more";
     });
 
     fetch("projects.json")

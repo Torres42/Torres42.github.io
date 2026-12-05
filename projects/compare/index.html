@@ -353,7 +353,7 @@
     fetch("data.json")
       .then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
       .then((data) => {
-        universe = data.companies ?? [];
+        universe = (data.companies ?? []).slice().sort((a, b) => a.ticker.localeCompare(b.ticker)); // alphabetical in the ticker dropdown
         $("note").textContent = data.note;
         render();
       })

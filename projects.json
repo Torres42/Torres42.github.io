@@ -2,11 +2,12 @@
   {
     "slug": "blackjack",
     "title": "Blackjack Game",
-    "summary": "A playable blackjack trainer. Drill mode deals random hands and explains every decision with basic strategy and the math behind it. Play mode deals full rounds with chips from a 6-deck shoe.",
+    "summary": "A playable blackjack trainer. Drill mode deals random hands and explains every decision with basic strategy and the math behind it. Play mode deals full betting rounds from a real shoe, with optional grading of your plays and card-counting practice.",
     "details": [
       "My friends wanted to go to a casino over winter break, and I didn't want to show up guessing at the correct probabilities every hand, so I built a tool to practice with first.",
-      "The whole game is one HTML file written in plain JavaScript and CSS, with no libraries. I coded the basic strategy chart for a common table setup (6 decks, dealer stands on all 17s, double after split, late surrender) and used it to check every move. Drill mode deals random hands, which you can narrow to splits, soft totals or hard totals. After each decision it explains the right play and roughly how much a mistake costs. I set up different modes (all, splits, soft hands, hard hands) to practice learning basic strategy with different hand types. The Play mode deals full rounds from a shuffled shoe, with betting, up to three hands at once, and splits.",
-      "Accuracy, streaks, a running-score graph, and your bankroll are saved in the browser, so progress carries over between visits. The mobile browser version has a restricted UI but is still playable. This took a good chunk of an afternoon and I think it turned out great!"
+      "The whole game is one HTML file written in plain JavaScript and CSS, with no libraries. I coded the basic strategy chart for a common table setup (dealer stands on all 17s, double after split, surrender optional) and used it to check every move. Drill mode deals random hands, which you can narrow to splits, soft totals or hard totals to practice one type of hand at a time. After each decision it explains the right play and roughly how much a mistake costs, using the odds for the shoe you picked.",
+      "Play mode deals full rounds from a shuffled 4- or 6-deck shoe with a cut card (or an endless deck), and lets you bet on up to three hands at once, with doubling, splitting and surrender. Optional settings grade each of your plays, hide the hand totals so you add them up yourself, and show a Hi-Lo running count and true count to check your own card counting against.",
+      "Accuracy, streaks, a running-score graph, and your bankroll are saved in the browser, so progress carries over between visits. The mobile browser version has a restricted UI but is still playable. This was a ton of fun to make, and I think it turned out great!"
     ],
     "tags": ["JavaScript", "HTML", "CSS", "Game"],
     "date": "2026-12-02",
@@ -19,12 +20,12 @@
     "title": "Company Compare",
     "summary": "Two tickers side by side, by year or by quarter. Company financials formatted for easy comparison. Rebuilt from a page I made for an investment research portal, running here on fictional sample data.",
     "details": [
-      "My KMF internship started with learning about value investing through business fundamentals. When we first started analyzing 10-Ks and other financial documents, I was lost because I had no other values to compare them to. I learned that without a reference point, a single document of numbers was meaningless.",
-      "This is what inspired me to build a web application tab for the Watching section of an investment research portal. It allows the user to select any two tickers (or the same one), choose a yearly or quarterly report for each, and read their synthesis summary and key ratios next to each other.",
-      "This version keeps the portal's layout and look. It swaps the private research backend for a local data file of ten fictional companies, covering 2010 to today, so every figure on the page is sample data.",
+      "My KMF internship started with learning about value investing through business fundamentals. When we first started analyzing 10-Ks and other financial documents, I was lost because I had no context for the values I was analyzing. My analysis became more useful once I had something to compare it to, whether it be earlier periods, competitors, or the value of the business.",
+      "This is what inspired me to build a web application tab for the Watching section of their investment research portal. It allows the user to select any two tickers (or the same one), choose a yearly or quarterly report for each, and read their synthesis summary and key ratios next to each other.",
+      "This version keeps the portal's layout and look. It swaps the private research backend for a local data file of eleven fictional companies (based on some of my favorite books), covering 2016 to today, so every figure on the page is sample data.",
       "Each side has a ticker search that matches on ticker or company name, a report cadence, year and quarter picker, a summary card (synthesis status, weighted sentiment, reports included), and a column of valuation, profitability, and dividend measures. This was super fun to make and a great introduction to web development!"
     ],
-    "links": { "KMF": "https://kmfinvestments.com/" },
+    "links": { "KMF internship": "index.html#experience" },
     "tags": ["JavaScript", "Tailwind CSS", "JSON", "Finance"],
     "date": "2026-06-01",
     "url": "",

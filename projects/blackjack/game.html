@@ -51,6 +51,7 @@
   .hudItem .v{font-family:var(--pixel);font-size:28px;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.35)}
   .hudItem .k{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,.55)}
   body:not(.play) .playOnly{display:none}
+  body:not(.showCount) .countOnly, body.noDeck .countOnly{display:none} /* card count: off by default, and needs a shoe */
   body.play .drillOnly{display:none}
   .btn.small{font-size:10px;padding:10px 12px;min-width:0}
   .btn.danger{background:#c0392b;border-color:#c0392b;color:#fff}
@@ -60,8 +61,6 @@
   /* ON/OFF toggles keep the width of their longer "OFF" label (pixel font is monospaced) */
   #sndBtn{min-width:calc(10ch + 30px)}
   #chartToggle{min-width:calc(10ch + 30px)}
-  #chartToggle2{min-width:calc(15ch + 30px)}
-  #hintToggle{min-width:calc(19ch + 30px)}
 
   /* ---------- stage: [chart] [table] [explanations] ---------- */
   .stage{flex:1;min-height:0;display:flex}
@@ -95,7 +94,6 @@
   #trend{margin-top:auto;padding-top:20px;width:300px;align-self:flex-end}
   body:not(.graphOn) #trend{visibility:hidden} /* keeps its space so the explanation box doesn't jump */
   #graphToggle{align-self:flex-end;margin-top:10px;min-width:calc(10ch + 30px)}
-  #graphToggle2{min-width:calc(10ch + 30px)}
   .trendHead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;font-size:13px;color:rgba(255,255,255,.7)}
   .trendHead small{color:rgba(255,255,255,.45);font-size:12px}
   .trendHead b{font-family:var(--pixel);font-size:18px;color:#fff}
@@ -159,7 +157,6 @@
   body.play #shoe, body.play #discard{display:flex}
   body.play.noDeck #shoe, body.play.noDeck #discard,
   body.play.noShoeArt #shoe, body.play.noShoeArt #discard{display:none} /* shoe off, or graphic switched off */
-  #shoeToggle{min-width:calc(18ch + 30px)}
   #shoe{right:28px;align-items:flex-end}
   #discard{left:28px;align-items:flex-start}
   /* wide tables: bigger, and pulled in to sit just beside the dealer's cards instead of out in the corners.
@@ -315,7 +312,14 @@
     body.betIntro #handsSeg button{font-size:14px;padding:12px 18px}
     body.betIntro #betUI .bankline{font-size:18px}
     body.betIntro #betUI .row{gap:16px}
+    /* phones: chips get their own line, with CLEAR and DEAL together underneath (not CLEAR squeezed beside the chips) */
+    #betUI .chipRow{display:flex;flex-basis:100%;justify-content:center;gap:inherit}
+    /* phones: the actions as an even two-column grid (SPLIT no longer left alone on a second row) */
+    #actUI:not(.hidden){display:grid;grid-template-columns:1fr 1fr;gap:10px;width:min(100%,360px);margin:0 auto}
+    #actUI .btn{width:100%}
+    #actUI .sr{grid-column:1/-1}
   }
+  .chipRow{display:contents} /* wide screens: chips sit in the same row as CLEAR and DEAL */
 
   /* ---------- feedback overlay ---------- */
   #fb{
@@ -370,7 +374,19 @@
   .sheet{text-align:center}
   .sheetHead{justify-content:center;position:relative}
   .sheetHead #menuClose{position:absolute;right:0;top:50%;transform:translateY(-50%)}
-  .sheet section > div[style*="display:flex"]{justify-content:center}
+  .topRow{display:flex;gap:22px 48px;justify-content:center;align-items:flex-start;flex-wrap:wrap}
+  /* settings: captioned tiles in a centered two-column grid (one column on narrow sheets) */
+  .opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:640px;margin:0 auto}
+  .opt{background:rgba(255,255,255,.04);border-radius:10px;padding:14px 12px;display:flex;flex-direction:column;align-items:center;gap:10px}
+  .opt.wide{grid-column:1/-1}
+  .opt .seg button{white-space:nowrap;padding:9px 11px}
+  .opt .btn{min-width:min(100%, calc(19ch + 30px))}
+  .optLabel{font-size:11px;letter-spacing:.15em;text-transform:uppercase;color:rgba(255,255,255,.65);font-weight:600}
+  .sheet .optNote{font-size:13px;line-height:1.45;color:rgba(255,255,255,.6);max-width:36ch}
+  .sheet .rulesLine{margin:14px auto 0;max-width:640px;font-size:13px;color:rgba(255,255,255,.6)}
+  .sheet section:last-child{border-bottom:0}
+  .dataBox{max-width:250px} /* the confirm question wraps instead of widening the top row */
+  @media (max-width:700px){ .opts{grid-template-columns:1fr} .opt.wide{grid-column:auto} }
   .sheet .seg{display:inline-flex}
   .sheet .stat{text-align:center;flex:0 1 160px}
   .sheet .stats{display:flex;flex-wrap:wrap;justify-content:center}
@@ -394,7 +410,39 @@
     .hands[data-n="3"]{--cw:clamp(52px, 15.5vw, 90px)}
     .hands[data-n="4"],.hands[data-n="5"],.hands[data-n="6"]{--cw:clamp(46px, 12vw, 80px)}
     .hands{gap:6px}
-    .hand{padding:6px 4px}
+    .hand{padding:6px 4px;min-width:0}
+    /* up to 3 hands stay on one row: their bet / total / result pills wrap under the cards instead of
+       pushing a hand onto a second row, where it would run into the buttons */
+    .hands[data-n="2"],.hands[data-n="3"]{flex-wrap:nowrap}
+    .hands:not([data-n="1"]) .meta{flex-wrap:wrap;justify-content:center;gap:4px 6px}
+    .hands:not([data-n="1"]) .pill{font-size:12px;padding:2px 8px}
+    .hands:not([data-n="1"]) .res{font-size:11px;padding:2px 7px}
+  }
+  /* phones held sideways: very little height, so a slimmer top bar, smaller cards and buttons */
+  @media (max-height:500px) and (orientation:landscape){
+    .topbar{padding:6px 18px}
+    .hud{gap:28px}
+    .hudItem{gap:2px}
+    .hudItem .v{font-size:15px}
+    .hudItem .k{font-size:9px}
+    :root{--cw:clamp(40px, 15vh, 64px)}
+    #table{padding-top:2px;padding-bottom:10px}
+    .zone{gap:6px}
+    .hand{gap:4px;padding:4px}
+    #banner{min-height:24px;font-size:12px}
+    .btn{padding:10px 16px;font-size:11px;min-width:0}
+    #controls{min-height:0}
+    body.betIntro .betTitle{font-size:16px;margin-bottom:6px}
+    body.betIntro #chipPile{display:none} /* the bet amount is still shown as text */
+    body.betIntro #betUI .chip{width:60px;height:60px;font-size:15px;border-width:5px}
+    body.betIntro #betUI .btn{font-size:13px;padding:12px 22px}
+    body.betIntro #handsSeg button{font-size:13px;padding:9px 16px}
+    body.betIntro #betUI .row{gap:14px}
+    body.betIntro #betUI > .row{gap:14px!important}
+    /* between rounds: the bet amount, chips, CLEAR and DEAL share one line so they clear the hands above */
+    body:not(.betIntro) #betUI > .row{flex-direction:row!important;gap:14px!important}
+    body:not(.betIntro) #betUI .chip{width:50px;height:50px;font-size:14px;border-width:4px}
+    #fb{max-height:calc(100vh - 80px);overflow:auto} /* the explanation scrolls instead of running off the top */
   }
 </style>
 </head>
@@ -408,6 +456,8 @@
       <div class="hudItem drillOnly"><span class="v" id="accV">–</span><span class="k">Accuracy</span></div>
       <div class="hudItem drillOnly"><span class="v" id="streakV">0</span><span class="k">Streak</span></div>
       <div class="hudItem playOnly"><span class="v" id="bankV">$0</span><span class="k">Bank</span></div>
+      <div class="hudItem playOnly countOnly" title="Hi-Lo running count: +1 for 2–6, 0 for 7–9, −1 for 10s and Aces"><span class="v" id="rcV">0</span><span class="k">Running</span></div>
+      <div class="hudItem playOnly countOnly" title="True count: running count ÷ decks left in the shoe"><span class="v" id="tcV">0</span><span class="k">True</span></div>
     </div>
     <div class="tbRight">
       <div id="topFilter">
@@ -426,7 +476,7 @@
     <div class="startTitle">BLACKJACK</div>
     <div class="startBtns">
       <button class="startBtn" data-start="drill"><span class="sbName">DRILL</span><span class="sbDesc">Practice basic strategy one hand at a time, with an explanation after every decision.</span></button>
-      <button class="startBtn" data-start="play"><span class="sbName">PLAY</span><span class="sbDesc">Bet chips and play full rounds from <span class="deckDesc">a 6-deck shoe</span>.</span></button>
+      <button class="startBtn" data-start="play"><span class="sbName">PLAY</span><span class="sbDesc">Bet on up to three hands against the dealer from <span class="deckDesc">a 6-deck shoe</span>, with optional grading and card counting.</span></button>
     </div>  </div>
 
   <div class="stage">
@@ -490,9 +540,11 @@
             <div class="bankline">Bet <b id="betAmt">$0</b></div>
           </div>
           <div class="row">
-            <button class="chip c5" data-chip="5">5</button>
-            <button class="chip c25" data-chip="25">25</button>
-            <button class="chip c100" data-chip="100">100</button>
+            <span class="chipRow">
+              <button class="chip c5" data-chip="5">5</button>
+              <button class="chip c25" data-chip="25">25</button>
+              <button class="chip c100" data-chip="100">100</button>
+            </span>
             <button class="btn ghost" id="clearBet">CLEAR</button>
             <button class="btn primary" id="dealBtn">DEAL</button>
             <button class="btn hidden" id="resetBank">NEW $1000</button>
@@ -534,10 +586,10 @@
     <div class="sheetHead"><span>MENU</span><button class="btn ghost" id="menuClose">✕</button></div>
 
     <section>
-      <div style="display:flex;gap:48px;align-items:flex-start;flex-wrap:wrap">
+      <div class="topRow">
         <div>
           <h3>Mode</h3>
-          <div class="seg" id="modeSeg" style="display:inline-flex">
+          <div class="seg" id="modeSeg">
             <button data-mode="drill">DRILL</button>
             <button data-mode="play">PLAY</button>
           </div>
@@ -546,16 +598,7 @@
           <h3>Sound</h3>
           <button class="btn small" id="sndBtn">SOUND: ON</button>
         </div>
-        <div>
-          <h3>Rules</h3>
-          <button class="btn small" id="surrToggle" title="Allow late surrender. Off: the chart shows Hit instead">SURRENDER: OFF</button>
-          <div class="seg" id="decksSeg" style="display:inline-flex;margin-left:8px;vertical-align:middle" title="Shoe size. Play deals from this shoe, and the odds in explanations use it. OFF: every card is drawn at random from an endless deck">
-            <button data-decks="0">OFF</button>
-            <button data-decks="4">4 DECKS</button>
-            <button data-decks="6">6 DECKS</button>
-          </div>
-        </div>
-        <div>
+        <div class="dataBox">
           <h3>Data</h3>
           <button class="btn small" id="clearData">CLEAR DATA</button>
           <div id="clearConfirm" hidden>
@@ -568,34 +611,82 @@
     </section>
 
     <section id="drillSec">
-      <h3>Drill hands</h3>
-      <div class="seg" id="filterSeg" style="display:inline-flex">
-        <button data-filter="all">ALL</button>
-        <button data-filter="hard">HARD</button>
-        <button data-filter="soft">SOFT</button>
-        <button data-filter="pair">PAIRS</button>
+      <h3>Drill</h3>
+      <div class="opts">
+        <div class="opt">
+          <span class="optLabel">Hands</span>
+          <div class="seg" id="filterSeg">
+            <button data-filter="all">ALL</button>
+            <button data-filter="hard">HARD</button>
+            <button data-filter="soft">SOFT</button>
+            <button data-filter="pair">PAIRS</button>
+          </div>
+          <p class="optNote">Which kind of hands the drill deals.</p>
+        </div>
+        <div class="opt">
+          <button class="btn small" id="graphToggle2">GRAPH: ON</button>
+          <p class="optNote">Your right / wrong trend under the explanations.</p>
+        </div>
+        <div class="opt">
+          <button class="btn small" id="chartToggle2">SIDE CHART: ON</button>
+          <p class="optNote">Strategy chart beside the table on wide screens.</p>
+        </div>
+        <div class="opt">
+          <button class="btn small" id="hintToggle">HIGHLIGHT HAND: ON</button>
+          <p class="optNote">Outlines the current hand's square on the chart.</p>
+        </div>
       </div>
-      <p style="margin-top:14px"><button class="btn small" id="chartToggle2">SIDE CHART: ON</button>
-        <button class="btn small" id="hintToggle" style="margin-left:8px">HIGHLIGHT HAND: ON</button>
-        <button class="btn small" id="graphToggle2" style="margin-left:8px">GRAPH: ON</button></p>
-      <p style="margin-top:6px;font-size:13px;color:rgba(255,255,255,.55)">On wide screens, Drill mode shows the strategy chart on the left and explanations on the right.</p>
     </section>
 
     <section id="playSec">
       <h3>Play</h3>
-      <button class="btn small" id="marksToggle">GRADE MY PLAYS: OFF</button>
-      <button class="btn small" id="totalsToggle" style="margin-left:8px">HAND TOTALS: ON</button>
-      <p style="margin-top:6px;font-size:13px;color:rgba(255,255,255,.55)">Grade my plays shows a small ✓, ✗ or ≈ (close call) above each hand after every decision, graded the same way as Drill. Turn hand totals off to add up your cards and the dealer's yourself.</p>
-      <h3 style="margin-top:16px">Dealer speed</h3>
-      <div class="seg" id="speedSeg" style="display:inline-flex">
-        <button data-speed="slow">SLOW</button>
-        <button data-speed="medium">MEDIUM</button>
-        <button data-speed="fast">FAST</button>
+      <div class="opts">
+        <div class="opt">
+          <button class="btn small" id="marksToggle">GRADE MY PLAYS: OFF</button>
+          <p class="optNote">A ✓, ✗ or ≈ (close call) above each hand after every decision.</p>
+        </div>
+        <div class="opt">
+          <button class="btn small" id="totalsToggle">HAND TOTALS: ON</button>
+          <p class="optNote">Turn off to add up your cards and the dealer's yourself.</p>
+        </div>
+        <div class="opt">
+          <button class="btn small" id="countToggle">CARD COUNT: OFF</button>
+          <p class="optNote">Hi-Lo running and true count in the top bar: 2–6 count +1, 7–9 count 0, 10s and Aces −1. The hole card counts once it is flipped.</p>
+        </div>
+        <div class="opt">
+          <button class="btn small" id="shoeToggle">SHOE GRAPHIC: OFF</button>
+          <p class="optNote">Shows the shoe and discard tray beside the dealer.</p>
+        </div>
+        <div class="opt wide">
+          <span class="optLabel">Dealer speed</span>
+          <div class="seg" id="speedSeg">
+            <button data-speed="slow">SLOW</button>
+            <button data-speed="medium">MEDIUM</button>
+            <button data-speed="fast">FAST</button>
+          </div>
+          <p class="optNote">How quickly the dealer flips the hidden card and draws.</p>
+        </div>
       </div>
-      <p style="margin-top:6px;font-size:13px;color:rgba(255,255,255,.55)">How quickly the dealer flips the hidden card and draws on its turn.</p>
-      <h3 style="margin-top:16px">Shoe</h3>
-      <button class="btn small" id="shoeToggle">SHOE GRAPHIC: OFF</button>
-      <p style="margin-top:6px;font-size:13px;color:rgba(255,255,255,.55)">Shows the shoe and discard tray on the table. Shoe size is under Rules (OFF deals from an endless deck, with no shoe or reshuffle). Changing it takes effect on the next hand.</p>
+    </section>
+
+    <section>
+      <h3>Rules</h3>
+      <div class="opts">
+        <div class="opt">
+          <span class="optLabel">Shoe</span>
+          <div class="seg" id="decksSeg">
+            <button data-decks="0">ENDLESS</button>
+            <button data-decks="4">4 DECKS</button>
+            <button data-decks="6">6 DECKS</button>
+          </div>
+          <p class="optNote">Play deals from this shoe and the odds use it. Endless draws every card at random (no counting). Takes effect next hand.</p>
+        </div>
+        <div class="opt">
+          <button class="btn small" id="surrToggle">SURRENDER: OFF</button>
+          <p class="optNote">Allow late surrender. Off: the chart shows Hit instead.</p>
+        </div>
+      </div>
+      <p class="rulesLine"><span id="deckRule">6 decks (cut card at 75%)</span> · dealer stands on all 17s · blackjack pays 3 to 2 · double on any two cards · double after split · split up to 4 hands (split Aces get one card) · <span class="sr">late surrender</span><span class="nsr">no surrender</span> · dealer peeks for blackjack.</p>
     </section>
 
     <section>
@@ -616,11 +707,6 @@
     <section>
       <h3>Recent mistakes</h3>
       <ul class="mistakes" id="logList"></ul>
-    </section>
-
-    <section>
-      <h3>Table rules</h3>
-      <p><span id="deckRule">6 decks (cut card at 75%)</span> · dealer stands on all 17s · blackjack pays 3 to 2 · double on any two cards · double after split · split up to 4 hands (split Aces get one card) · <span class="sr">late surrender</span><span class="nsr">no surrender</span> · dealer peeks for blackjack.</p>
     </section>
 
     <section>
@@ -661,7 +747,7 @@ const SFX = {
 };
 
 /* ---------------- persistence ---------------- */
-const DEFAULT = ()=>({stats:{hard:[0,0],soft:[0,0],pair:[0,0]}, streak:0, best:0, bank:1000, log:[], sound:true, filter:"all", numHands:1, showChart:true, showGraph:true, hintCell:true, playMarks:false, showTotals:true, surrender:false, dealerSpeed:"medium", decks:6, shoeArt:false, trend:[]});
+const DEFAULT = ()=>({stats:{hard:[0,0],soft:[0,0],pair:[0,0]}, streak:0, best:0, bank:1000, log:[], sound:true, filter:"all", numHands:1, showChart:true, showGraph:true, hintCell:true, playMarks:false, showTotals:true, surrender:false, dealerSpeed:"medium", decks:6, shoeArt:false, showCount:false, trend:[]});
 let S;
 try{ S = Object.assign(DEFAULT(), JSON.parse(localStorage.getItem("pixel21")||"{}")); }catch(e){ S = DEFAULT(); }
 if(![0,4,6].includes(S.decks)) S.decks = 6; // 0 = shoe off (endless deck)
@@ -1167,7 +1253,7 @@ function renderTrend(animOk){
     const mk = svg.querySelector(".mk");
     requestAnimationFrame(()=>{ mk.style.transform = `translate(${end[0]}px,${end[1]}px)`; });
     const f = $("#trendFloat");
-    f.className = ""; f.textContent = animOk>0 ? "+1" : animOk<0 ? "−1" : "±0";
+    f.className = ""; f.textContent = animOk>0 ? "+1" : animOk<0 ? "-1" : "±0";
     f.style.left = (end[0] + 18) + "px"; f.style.top = end[1] + "px";
     f.getBoundingClientRect();
     f.className = animOk>0 ? "up" : animOk<0 ? "down" : "flat";
@@ -1230,6 +1316,7 @@ function newShoe(){
   for(let d=0; d<S.decks; d++) for(const su of SUITS) for(const r of RANKS) s.push({r, s:su});
   for(let i=s.length-1; i>0; i--){ const j = rand(i+1); [s[i],s[j]] = [s[j],s[i]]; }
   P.shoe = s; P.size = s.length; P.cut = Math.floor(s.length*0.25); P.needShuffle = false;
+  P.rc = 0; // Hi-Lo running count of every card dealt from this shoe
 }
 function draw(){
   let c;
@@ -1237,6 +1324,7 @@ function draw(){
   else{
     if(!P.shoe.length) newShoe(); // safety net only: the cut card reshuffles long before this
     c = P.shoe.pop();
+    P.rc += hiLo(c);
   }
   c.fresh = true; SFX.deal(); return c;
 }
@@ -1259,6 +1347,24 @@ function renderShoe(){
   $("#shoeNote").textContent = pastCut ? "Cut card out: shuffle next hand" : `${(left/52).toFixed(1)} decks left`;
   el.setAttribute("aria-label", `${S.decks}-deck shoe, ${left} of ${size} cards left${pastCut ? ", shuffling before the next hand" : ""}`);
 }
+// Card counting (Hi-Lo): 2-6 = +1, 7-9 = 0, 10s and Aces = -1. P.rc counts every card dealt from the shoe,
+// so the dealer's face-down card is taken back out until it's revealed. True count = running count / decks left.
+const hiLo = c => { const v = cardVal(c.r); return v<=6 ? 1 : v>=10 ? -1 : 0; };
+function renderCount(){
+  const live = S.decks && P.shoe.length && !P.endless; // no shoe dealt yet (or endless deck): nothing counted
+  const hole = live && P.hidden && P.dealer[1] ? P.dealer[1] : null;
+  const rc = live ? (P.rc||0) - (hole ? hiLo(hole) : 0) : 0;
+  const decksLeft = live ? (P.shoe.length + (hole ? 1 : 0)) / 52 : (S.decks || 1);
+  const tc = rc / decksLeft;
+  const sign = n => n>0 ? "+"+n : n<0 ? "-"+(-n) : "0";
+  $("#rcV").textContent = sign(rc);
+  $("#tcV").textContent = Math.abs(tc)<0.05 ? "0" : sign(+tc.toFixed(1));
+}
+function renderCountToggle(){
+  $("#countToggle").textContent = "CARD COUNT: " + (S.showCount ? "ON" : "OFF");
+  $("#countToggle").disabled = !S.decks; // counting needs a real shoe
+  document.body.classList.toggle("showCount", !!S.showCount);
+}
 function shuffleAnim(){
   const el = $("#shoe");
   el.classList.remove("shuffling"); void el.offsetWidth; el.classList.add("shuffling");
@@ -1266,8 +1372,8 @@ function shuffleAnim(){
 const upv = () => cardVal(P.dealer[0].r);
 function handOpts(h){
   return {
-    canDouble: h.cards.length===2 && P.bank>=h.bet && !h.splitAces,
-    canSplit: isPair(h.cards) && P.hands.filter(x=>x.seat===h.seat).length<4 && P.bank>=h.bet && !h.splitAces,
+    canDouble: h.cards.length===2 && bankShown()>=h.bet && !h.splitAces,
+    canSplit: isPair(h.cards) && P.hands.filter(x=>x.seat===h.seat).length<4 && bankShown()>=h.bet && !h.splitAces,
     canSurrender: S.surrender && h.cards.length===2 && !h.fromSplit,
   };
 }
@@ -1381,7 +1487,7 @@ async function dealerTurn(){
 }
 function endRound(){
   const net = P.bank - P.start;
-  const tag = net>0 ? `<span class="win">+$${net}</span>` : net<0 ? `<span class="lose">−$${-net}</span>` : `<span class="push">PUSH</span>`;
+  const tag = net>0 ? `<span class="win">+${money(net)}</span>` : net<0 ? `<span class="lose">-${money(net)}</span>` : `<span class="push">PUSH</span>`;
   P.banner = `${P.banner}${tag}`;
   if(net>0) SFX.win(); else if(net<0) SFX.lose();
   P.phase = "bet"; P.busy = false; P.active = -1;
@@ -1401,9 +1507,10 @@ function totalLabel(cards){
 function render(){
   const dealerEl = $("#dealerCards"), handsEl = $("#playerHands");
   renderShoe();
+  renderCount();
   document.body.classList.toggle("betIntro", mode==="play" && P.phase==="bet" && !P.hands.length);
   // no "Dealer –" label while chips and hand count are being picked
-  $("#dLabel").style.visibility = (mode==="play" && P.phase==="bet") ? "hidden" : "visible";
+  $("#dLabel").style.visibility = (mode==="play" && P.phase==="bet" && !P.dealer.length) ? "hidden" : "visible"; // after a round it stays, showing the dealer's final total
   if(mode==="drill"){
     dealerEl.innerHTML = cardHTML(D.up) + cardHTML(D.hole, true);
     $("#dTotal").textContent = upName(cardVal(D.up.r));
@@ -1418,13 +1525,17 @@ function render(){
     handsEl.innerHTML = P.hands.map((h,i)=>`
       <div class="hand ${i===P.active && P.phase==="player" && P.hands.length>1 ? "active" : ""}">
         ${marksHTML(h)}<div class="cards">${h.cards.map(c=>cardHTML(c)).join("")}</div>
-        <div class="meta"><span class="pill">$${h.bet}</span>${h.cards.length?`<span class="pill total">${totalLabel(h.cards)}</span>`:""}${h.res?`<span class="res ${h.res}">${h.res}</span>`:""}</div>
+        <div class="meta"><span class="pill">${money(h.bet)}</span>${h.cards.length?`<span class="pill total">${totalLabel(h.cards)}</span>`:""}${h.res?`<span class="res ${h.res}">${h.res}</span>`:""}</div>
       </div>`).join("");
     $("#banner").innerHTML = P.banner;
     P.dealer.forEach(c=>{c.fresh=false; c.flip=false;});
     P.hands.forEach(h=>h.cards.forEach(c=>c.fresh=false));
     syncPlayCell();
   }
+  // Bank = chips not on the table. During a round that's the bank before the deal minus every bet still out
+  // (all hands, plus doubles and splits). Payouts (a blackjack, a surrender) are held back until the round
+  // ends, so one early payout doesn't make the bank look wrong while other hands are still being played.
+  $("#bankV").textContent = money(bankShown());
   renderControls();
 }
 // Play mode: optional ✓ / ✗ / ≈ for each decision on a hand, graded exactly as in Drill
@@ -1450,6 +1561,7 @@ function renderDecks(){
   document.body.classList.toggle("noShoeArt", !S.shoeArt);
   $("#shoeToggle").textContent = "SHOE GRAPHIC: " + (S.shoeArt ? "ON" : "OFF");
   $("#shoeToggle").disabled = !S.decks; // nothing to show without a shoe
+  renderCountToggle();
   renderShoe();
 }
 function setDecks(n){
@@ -1493,7 +1605,7 @@ function renderControls(){
     $("#betUI").classList.toggle("hidden", !betting);
     $("#actUI").classList.toggle("hidden", betting);
     const bet = seatBet();
-    $("#betAmt").textContent = "$"+bet + ` × ${S.numHands}`;
+    $("#betAmt").textContent = money(bet) + ` × ${S.numHands}`;
     renderPile(bet);
     $$("#handsSeg button").forEach(b=>b.classList.toggle("on", +b.dataset.hands===S.numHands));
     $("#dealBtn").disabled = bet<=0;
@@ -1530,10 +1642,18 @@ function renderPile(bet){
 
 const totals = () => ["hard","soft","pair"].reduce((acc,k)=>[acc[0]+S.stats[k][0], acc[1]+S.stats[k][1]],[0,0]);
 function pct(a){ return a[1] ? Math.round(a[0]/a[1]*100)+"%" : "–"; }
+// Money as "$1,087.50": thousands commas, and cents only when there are some (a 3:2 blackjack or a surrender).
+function money(n){
+  const cents = Math.round(Math.abs(n)*100) % 100 !== 0;
+  return "$" + Math.abs(n).toLocaleString("en-US", {minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: 2});
+}
+function bankShown(){
+  return P.phase==="bet" ? P.bank : P.start - P.hands.reduce((sum,h)=>sum+h.bet, 0);
+}
 function renderScore(){
   $("#accV").textContent = pct(totals());
   $("#streakV").textContent = S.streak;
-  $("#bankV").textContent = "$" + P.bank;
+  $("#bankV").textContent = money(bankShown());
 }
 function renderMenu(){
   const st = S.stats, all = totals();
@@ -1683,6 +1803,7 @@ $("#marksToggle").addEventListener("click", ()=>{ S.playMarks = !S.playMarks; sa
 $("#surrToggle").addEventListener("click", toggleSurr);
 $$("#decksSeg button").forEach(b=>b.addEventListener("click", ()=>setDecks(+b.dataset.decks)));
 $("#shoeToggle").addEventListener("click", ()=>{ S.shoeArt = !S.shoeArt; save(); renderDecks(); });
+$("#countToggle").addEventListener("click", ()=>{ S.showCount = !S.showCount; save(); renderCountToggle(); });
 $$("#speedSeg button").forEach(b=>b.addEventListener("click", ()=>{ S.dealerSpeed = b.dataset.speed; save(); renderMenu(); }));
 $("#totalsToggle").addEventListener("click",()=>{ S.showTotals = !S.showTotals; save(); renderTotalsToggle(); });
 $$("#filterSeg button, #topFilter button").forEach(b=>b.addEventListener("click", ()=>{ S.filter = b.dataset.filter; save(); renderMenu(); if(mode==="drill") newDrill(); }));
@@ -1698,7 +1819,7 @@ $("#clearYes").addEventListener("click", ()=>{
   if(P.busy) return;
   try{ localStorage.removeItem("pixel21"); }catch(e){}
   S = DEFAULT();
-  Object.assign(P, {bank:1000, pending:25, chipStack:[25], drop:null, hands:[], active:-1, dealer:[], hidden:true, phase:"bet", busy:false, banner:"", needShuffle:true}); // settings reset: start a fresh shoe at the default size
+  Object.assign(P, {shoe:[], bank:1000, pending:25, chipStack:[25], drop:null, hands:[], active:-1, dealer:[], hidden:true, phase:"bet", busy:false, banner:"", needShuffle:true}); // settings reset: start a fresh shoe at the default size
   lastCell = null;
   save();
   renderChartToggle(); renderGraphToggle(); renderMenu(); setMode(mode);
