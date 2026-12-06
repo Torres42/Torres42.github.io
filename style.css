@@ -173,7 +173,12 @@ body::after {
 }
 .reading-intro { max-width: var(--measure); margin-top: var(--space-6); }
 .quote p { font-size: calc(var(--type-title) * 7 / 6); line-height: var(--leading-tight); }
-.quote cite { display: block; margin-top: var(--space-2); color: var(--color-text-muted); font-size: var(--type-small); font-style: normal; }
+.quote cite {
+  display: flex; align-items: center; gap: var(--space-3); margin-top: var(--space-4);
+  color: var(--color-text); font-size: var(--type-label); font-style: normal; font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-label); text-transform: uppercase;
+}
+.quote cite::before { content: ""; width: calc(var(--space-6) / 3); height: 2px; background: var(--color-accent); }
 /* Header: title + quote on the left, a decorative fan of 4 chosen covers on the right. */
 .reading-head__top { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-7); }
 .cover-feature { margin-right: var(--space-7); }

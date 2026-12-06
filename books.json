@@ -1,5 +1,14 @@
 [
   {
+    "title": "The Little Prince",
+    "author": "Antoine de Saint-Exupéry",
+    "genre": "Philosophical Fable",
+    "finished": "2026-12-05",
+    "cover": "assets/book-covers/The%20Little%20Prince.jpg",
+    "link": "https://www.goodreads.com/book/isbn/9780156012195",
+    "notes": ""
+  },
+  {
     "title": "A Short Stay in Hell",
     "author": "Steven L. Peck",
     "genre": "Philosophical Fiction",
