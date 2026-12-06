@@ -127,15 +127,19 @@
 
   /* ---------- table ---------- */
   #table{flex:1;min-height:0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:4px 20px 11vh}
-  .zone{display:flex;flex-direction:column;align-items:center;gap:12px}
+  .zone{display:flex;flex-direction:column;align-items:center;gap:12px;align-self:stretch;min-width:0} /* full table width, so its cards can't grow past it */
   .label{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:rgba(255,255,255,.55);display:flex;align-items:center;gap:10px}
   .pill{background:rgba(0,0,0,.35);color:#fff;padding:3px 10px;border-radius:999px;font-size:14px;font-weight:600;letter-spacing:0;text-transform:none}
-  .cards{display:flex;justify-content:center;min-height:calc(var(--cw)*1.4)}
-  .cards .card + .card{margin-left:calc(var(--cw)*-0.42)}
+  .cards{display:flex;justify-content:center;min-height:calc(var(--cw)*1.4);max-width:100%}
+  /* every card sits in a slot; the card overhangs its slot and the next card covers the rest. A slot normally
+     shows 58% of its card, and shrinks when a hand runs out of room, down to the strip that still shows the
+     rank and suit, so a long hand fans tighter instead of running off the screen */
+  .cards .slot{flex:0 1 calc(var(--cw)*.58);min-width:calc(var(--cw)*var(--sq, .34))}
+  .cards .slot:last-child{flex:none;width:var(--cw)}
   #banner{min-height:40px;font-family:var(--pixel);font-size:16px;text-align:center;line-height:1.7;text-shadow:0 2px 0 rgba(0,0,0,.35)}
   #banner .win{color:var(--good)} #banner .lose{color:var(--bad)} #banner .push{color:var(--gold)}
   #banner small{display:block;font-size:10px;color:rgba(255,255,255,.75)}
-  .hands{display:flex;gap:calc(var(--cw)*.4);justify-content:center;flex-wrap:wrap}
+  .hands{display:flex;gap:calc(var(--cw)*.4);justify-content:center;flex-wrap:wrap;max-width:100%}
   .hand{display:flex;flex-direction:column;align-items:center;gap:10px;padding:10px;border-radius:12px}
   .hand.active{background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 2px rgba(255,255,255,.45)}
   .meta{display:flex;gap:8px;align-items:center}
@@ -225,6 +229,12 @@
   .card.flip{animation:flip .45s ease-in-out both}
   @keyframes dealIn{from{transform:translateY(-40px) scale(.95);opacity:0}to{transform:none;opacity:1}}
   @keyframes flip{0%{transform:scaleX(1)}50%{transform:scaleX(0)}100%{transform:scaleX(1)}}
+  /* card width registered as a length so a hand can animate between full and small size (phones) */
+  @property --cw{syntax:"<length>";inherits:true;initial-value:64px}
+  @keyframes handShrink{from{--cw:var(--cwH)}}
+  @keyframes handGrow{from{--cw:max(40px, calc(var(--cwH)*.74))}}
+  @media (prefers-reduced-motion:reduce){ .hand.shrink,.hand.grow{animation:none} }
+  .hands.measuring .hand{animation:none!important} /* fitHands() measures the hands at their final size */
 
   /* ---------- controls ---------- */
   #controls{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px;min-height:70px;justify-content:flex-end}
@@ -404,16 +414,27 @@
     .hudItem .k{font-size:9px}
     .btn{padding:14px 14px;font-size:11px;min-width:0}
     #table{padding-bottom:6vh}
-    /* bigger cards on phones; shrink a little when several hands share the row */
+    /* bigger cards on phones; shrink a little when several hands share the row (data-n stops at 4) */
     :root{--cw:clamp(78px, min(23vw, 15vh), 118px)}
-    .hands[data-n="2"]{--cw:clamp(60px, 19vw, 100px)}
-    .hands[data-n="3"]{--cw:clamp(52px, 15.5vw, 90px)}
-    .hands[data-n="4"],.hands[data-n="5"],.hands[data-n="6"]{--cw:clamp(46px, 12vw, 80px)}
+    .hands{--cwH:var(--cw)}
+    .hands[data-n="2"]{--cwH:clamp(60px, 19vw, 100px)}
+    .hands[data-n="3"]{--cwH:clamp(52px, 15.5vw, 90px)}
+    .hands[data-n="4"]{--cwH:clamp(46px, 12vw, 80px)}
     .hands{gap:6px}
-    .hand{padding:6px 4px;min-width:0}
-    /* up to 3 hands stay on one row: their bet / total / result pills wrap under the cards instead of
-       pushing a hand onto a second row, where it would run into the buttons */
-    .hands[data-n="2"],.hands[data-n="3"]{flex-wrap:nowrap}
+    .hand{padding:6px 4px;min-width:0;--cw:var(--cwH)}
+    /* while one of several hands is being played, the others are drawn smaller so it gets the room */
+    .hand.away{--cw:max(40px, calc(var(--cwH)*.74))}
+    .hand.shrink{animation:handShrink .3s ease-out}
+    .hand.grow{animation:handGrow .3s ease-out}
+    /* several hands share the row by width limits, not by their natural size. A hand is at least as wide as
+       its cards squeezed to the rank-and-suit strip (--n is its card count; --sq is lowered by fitHands() when
+       even that won't fit) or its widest pill, and at most as wide as its normal fan (86px floor: room for a
+       SURRENDER pill). Room left over goes mostly to the hand being played */
+    .hands:not([data-n="1"]) .hand{flex:1 1 0;min-width:auto;align-items:stretch;
+      max-width:max(86px, calc(var(--cw)*(1 + (var(--n) - 1)*.58) + 8px))}
+    .hands:not([data-n="1"]) .hand.active{flex-grow:6}
+    .hands:not([data-n="1"]) .cards{contain:inline-size;min-width:calc(var(--cw)*(1 + (var(--n) - 1)*var(--sq, .34)))}
+    .hands:not([data-n="1"]) .marks{flex-wrap:wrap}
     .hands:not([data-n="1"]) .meta{flex-wrap:wrap;justify-content:center;gap:4px 6px}
     .hands:not([data-n="1"]) .pill{font-size:12px;padding:2px 8px}
     .hands:not([data-n="1"]) .res{font-size:11px;padding:2px 7px}
@@ -775,16 +796,16 @@ function mkCard(v){ // v: 2..10, or 11 for an ace
 }
 
 function cardHTML(c, hidden){
-  if(hidden) return `<div class="card back ${c.fresh?"deal":""}"></div>`;
+  if(hidden) return `<div class="slot"><div class="card back ${c.fresh?"deal":""}"></div></div>`;
   const red = c.s==="H" || c.s==="D";
   const s = SUIT_CH[c.s];
   const center = ["J","Q","K"].includes(c.r)
     ? `<div class="pip face">${c.r}<span>${s}</span></div>`
     : `<div class="pip">${s}</div>`;
   const anim = c.fresh ? "deal" : (c.flip ? "flip" : "");
-  return `<div class="card ${red?"red":""} ${anim}">
+  return `<div class="slot"><div class="card ${red?"red":""} ${anim}">
     <div class="corner tl">${c.r}<span class="s">${s}</span></div>${center}
-    <div class="corner br">${c.r}<span class="s">${s}</span></div></div>`;
+    <div class="corner br">${c.r}<span class="s">${s}</span></div></div></div>`;
 }
 
 /* ---------------- basic strategy (6D, S17, DAS, LS; R cells become H when surrender is off) ---------------- */
@@ -1499,6 +1520,7 @@ function endRound(){
    RENDERING
    ========================================================= */
 let mode = "drill";
+let prevAway = []; // play mode: which hands were drawn small at the last render, so a change of size can animate
 function totalLabel(cards){
   const {total, soft} = handInfo(cards);
   if(total>21) return `${total}`;
@@ -1521,12 +1543,18 @@ function render(){
   } else {
     dealerEl.innerHTML = P.dealer.map((c,i)=>cardHTML(c, i===1 && P.hidden)).join("");
     $("#dTotal").textContent = !P.dealer.length ? "–" : P.hidden ? upName(upv()) : totalLabel(P.dealer);
-    handsEl.dataset.n = P.hands.length;
+    handsEl.dataset.n = Math.min(P.hands.length, 4); // 4 means "4 or more": they share one card size
+    // on phones the hands not being played are drawn smaller; a hand whose size changes animates (CSS)
+    const many = P.phase==="player" && P.hands.length>1;
+    const away = P.hands.map((h,i)=>many && i!==P.active);
+    const sizeAnim = away.map((a,i)=>a===!!prevAway[i] ? "" : a ? "shrink" : "grow");
+    prevAway = away;
     handsEl.innerHTML = P.hands.map((h,i)=>`
-      <div class="hand ${i===P.active && P.phase==="player" && P.hands.length>1 ? "active" : ""}">
+      <div class="hand ${many && i===P.active ? "active" : ""} ${away[i] ? "away" : ""} ${sizeAnim[i]}" style="--n:${Math.max(h.cards.length, 1)}">
         ${marksHTML(h)}<div class="cards">${h.cards.map(c=>cardHTML(c)).join("")}</div>
         <div class="meta"><span class="pill">${money(h.bet)}</span>${h.cards.length?`<span class="pill total">${totalLabel(h.cards)}</span>`:""}${h.res?`<span class="res ${h.res}">${h.res}</span>`:""}</div>
       </div>`).join("");
+    fitHands();
     $("#banner").innerHTML = P.banner;
     P.dealer.forEach(c=>{c.fresh=false; c.flip=false;});
     P.hands.forEach(h=>h.cards.forEach(c=>c.fresh=false));
@@ -1538,6 +1566,22 @@ function render(){
   $("#bankV").textContent = money(bankShown());
   renderControls();
 }
+// Phones: 2 or 3 hands should share one row, since a second row runs into the buttons. If they don't fit even
+// with each card squeezed to its rank-and-suit strip, squeeze further, while the rank still shows, until they
+// do; past that a hand wraps to a second row. Measured at the hands' final size, with the size animation paused.
+function fitHands(){
+  const el = $("#playerHands"), n = el.children.length;
+  el.style.removeProperty("--sq");
+  if(n<2 || n>3) return;
+  el.classList.add("measuring");
+  const oneRow = () => el.lastElementChild.offsetTop===el.firstElementChild.offsetTop;
+  for(const sq of [.28, .22]){
+    if(oneRow()) break;
+    el.style.setProperty("--sq", sq);
+  }
+  el.classList.remove("measuring");
+}
+window.addEventListener("resize", ()=>{ if(mode==="play") fitHands(); });
 // Play mode: optional ✓ / ✗ / ≈ for each decision on a hand, graded exactly as in Drill
 const MARK = {"1":["ok","✓","correct"], "0":["close","≈","close call"], "-1":["bad","✗","mistake"]};
 function marksHTML(h){
