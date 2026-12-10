@@ -23,7 +23,7 @@
     body { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; background: #165f37; }
     body::after { display: none; } /* no paper grain behind the game */
     .game { flex: 1; min-height: 0; position: relative; overflow: hidden; background: #165f37; }
-    /* Touch screens, Count mode's options pages only (body.scrollRoom, set by the script below): the game
+    /* Touch screens, home screen and Count mode's options pages only (body.scrollRoom, set by the script below): the game
        keeps the full screen, with extra felt below it, so you can scroll down past the end to lift the
        bottom buttons out from under Safari's bottom toolbar. Every other page stays fixed.
        Extra room: change 140px. */
@@ -53,12 +53,13 @@
     const frame = document.querySelector(".game iframe");
     frame.addEventListener("load", () => frame.contentWindow.focus());
 
-    // Scroll room only on Count mode's options pages (run setup and table setup); back to the top elsewhere.
+    // Scroll room only on the home screen and Count mode's options pages (run setup, table setup); back to the top elsewhere.
     frame.addEventListener("load", () => {
       const doc = frame.contentDocument, cs = doc.getElementById("countScreen");
       if (!cs) return;
       const update = () => {
-        const on = getComputedStyle(cs).display !== "none" && ["setup", "tsetup"].includes(cs.dataset.phase);
+        const home = doc.body.classList.contains("choosing");
+        const on = home || (getComputedStyle(cs).display !== "none" && ["setup", "tsetup"].includes(cs.dataset.phase));
         if (!on && document.body.classList.contains("scrollRoom")) window.scrollTo(0, 0);
         document.body.classList.toggle("scrollRoom", on);
       };

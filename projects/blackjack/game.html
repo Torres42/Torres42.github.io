@@ -331,7 +331,8 @@
   .sbDesc .deckDesc{white-space:nowrap} /* keep "a 6-deck shoe" together */
   @media (min-width:641px){ .startBtns{gap:32px} .startBtn{width:310px} } /* three modes fit on one row */
   @media (max-width:640px){
-    #startScreen{gap:30px}
+    body.choosing .topbar{display:none} /* everything in it is hidden on the chooser: don't keep its empty height */
+    #startScreen{gap:30px;justify-content:flex-start;padding-top:16px} /* start at the top, not centered */
     .brand{gap:16px}
     .brandCards{--cw:64px}
     .stTorres,.stSuite{font-size:12px}
