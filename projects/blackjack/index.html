@@ -23,6 +23,14 @@
     body { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; background: #165f37; }
     body::after { display: none; } /* no paper grain behind the game */
     .game { flex: 1; min-height: 0; position: relative; overflow: hidden; background: #165f37; }
+    /* Touch screens: the game keeps the full screen, with extra felt below it, so you can scroll down
+       past the end to lift the bottom buttons out from under Safari's bottom toolbar.
+       Extra room: change 140px. */
+    @media (hover: none) and (pointer: coarse) {
+      html, body { height: auto; }
+      body { overflow-y: auto; padding-bottom: 140px; }
+      .game { flex: none; height: 100dvh; }
+    }
     /* Render the game at a larger size, then scale it down, so it lays out as if the window were bigger. */
     .game iframe {
       position: absolute; top: 0; left: 0; border: 0;
