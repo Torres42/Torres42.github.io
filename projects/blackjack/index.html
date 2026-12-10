@@ -28,6 +28,9 @@
        bottom buttons out from under Safari's bottom toolbar. Every other page stays fixed.
        Extra room: change 140px. */
     @media (hover: none) and (pointer: coarse) {
+      /* fixed pages: a band of empty felt along the bottom edge, so Safari's bottom toolbar sits over
+         felt instead of the game's buttons. Band size: change 160px. */
+      body:not(.scrollRoom) .game { margin-bottom: 160px; }
       html:has(body.scrollRoom), body.scrollRoom { height: auto; }
       body.scrollRoom { overflow-y: auto; padding-bottom: 140px; }
       body.scrollRoom .game { flex: none; height: 100dvh; }
