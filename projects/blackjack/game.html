@@ -140,7 +140,6 @@
   #trendTip{position:absolute;pointer-events:none;background:#0b1f14;color:#fff;font-size:12px;padding:5px 8px;border-radius:6px;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.4);transform:translate(-50%,-130%);display:none}
   .miniLegend{display:grid;grid-template-columns:auto auto auto auto;justify-content:center;gap:5px 8px;align-items:center;margin:14px auto 0;font-size:11px;color:rgba(255,255,255,.7);width:max-content}
   .miniLegend span.c{display:inline-block;min-width:23px;text-align:center;padding:1px 3px;border-radius:3px;color:#122;font-weight:600;font-size:10px}
-  .logo{font-family:var(--pixel);font-size:14px;color:var(--gold);letter-spacing:1px;white-space:nowrap}
   .seg{display:flex;background:rgba(0,0,0,.25);border-radius:8px;padding:3px}
   .seg button{font-family:var(--pixel);font-size:10px;background:none;border:0;color:rgba(255,255,255,.6);padding:9px 14px;border-radius:6px;cursor:pointer}
   .seg button.on{background:rgba(255,255,255,.92);color:#123}
@@ -286,7 +285,7 @@
   .betTitle{display:none;font-family:var(--pixel);font-size:26px;color:var(--gold);text-align:center;margin-bottom:18px;text-shadow:0 3px 0 rgba(0,0,0,.35)}
   body.betIntro .betTitle{display:block}
   body:not(.betIntro) .handsPick{display:none} /* hand count is chosen once, on the opening bet screen */
-  /* first load: pick Drill or Play before anything else shows */
+  /* start screen (body.choosing): pick Drill, Play or Count. Shown on load and again from MAIN MENU */
   #startScreen{display:none;flex:1;flex-direction:column;align-items:center;justify-content:center;gap:44px;padding:0 20px 8vh}
   body.choosing #startScreen{display:flex}
   body.choosing .stage, body.choosing .hud, body.choosing .tbLeft, body.choosing .tbRight{display:none}
@@ -343,8 +342,10 @@
     .startBtn .sbName{font-size:24px}
     .startBtn .sbDesc{font-size:15px}
   }
-  /* ---------- Counting mode: a counting simulator on its own screen ----------
-     #countScreen[data-phase] is setup → deal → guess → result; each .cPhase shows only in its own phase */
+  /* ---------- Count mode: Hi-Lo practice on its own screen ----------
+     #countScreen[data-phase], set by setCountPhase(); each .cPhase shows only in its own phase:
+       card runs:   setup → deal → guess → result
+       at a table:  setup → tsetup → table (the Play table, body.watching) → guess → result */
   #countScreen{display:none;flex:1;min-height:0;overflow:auto;flex-direction:column;align-items:center;
     padding:10px 20px 4vh;--cw:clamp(88px, min(13vw, 21vh), 160px)}
   body.counting:not(.choosing) #countScreen{display:flex}
@@ -407,7 +408,7 @@
   .numIn::placeholder{color:rgba(255,255,255,.4);opacity:1} /* the guess box's faint "0" before you type */
   .stepBtn{font-family:var(--pixel);font-size:14px;width:34px;height:34px;border-radius:8px;border:2px solid rgba(255,255,255,.6);
     background:rgba(0,0,0,.25);color:#fff;cursor:pointer;padding:0}
-  /* home: the two ways to practice, side by side under the shared title and Hi-Lo key. Each column reads
+  /* Count mode's start page: the two ways to practice, side by side under the shared title and Hi-Lo key. Each column reads
      heading, one line of what it is, a picture of it, its options, then its button on a shared baseline. */
   .cPaths{width:100%;max-width:900px;display:grid;grid-template-columns:1fr 1fr}
   .cPath{display:flex;flex-direction:column;align-items:center;gap:16px;padding:6px 40px 4px;min-width:0}
@@ -1226,7 +1227,11 @@
 
 <script>
 /* =========================================================
-   Blackjack Suite — blackjack basic-strategy coach
+   Blackjack Suite: three modes on one page
+     Drill  basic-strategy coach: one hand at a time, every decision explained
+     Play   betting rounds from a shuffled shoe, with optional grading and card counting
+     Count  Hi-Lo practice: card runs, or watching hands played at a table
+   Plain JavaScript, no libraries. Settings and progress are saved in localStorage (see persistence).
    ========================================================= */
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -1258,13 +1263,14 @@ const SFX = {
 const DEFAULT = ()=>({stats:{hard:[0,0],soft:[0,0],pair:[0,0]}, streak:0, best:0, bank:1000, log:[], sound:true, filter:"all", numHands:1, showChart:true, showGraph:true, hintCell:true, playMarks:false, showTotals:true, surrender:false, dealerSpeed:"medium", decks:6, shoeArt:false, showCount:false, hideCount:false, cntN:null, cntCustom:100, cntShow:false, tRounds:10, tSeats:2, tSpeed:"medium", trend:[]});
 let S;
 try{ S = Object.assign(DEFAULT(), JSON.parse(localStorage.getItem("pixel21")||"{}")); }catch(e){ S = DEFAULT(); }
-if(![0,4,6].includes(S.decks)) S.decks = 6;
+// saved values are checked against the options that exist now, so an old or edited save can't break a screen
+if(![0,4,6].includes(S.decks)) S.decks = 6; // 0 = shoe off (endless deck)
 if(![30,52,"custom","endless",null].includes(S.cntN)) S.cntN = null;
 if(S.tRounds===20){ S.tRounds = "custom"; S.tRoundsCustom = 20; } // 20 used to be a preset; keep it as a custom count
 if(![1,5,10,"custom"].includes(S.tRounds)) S.tRounds = 10;
 S.tRoundsCustom = Math.max(1, Math.min(40, Math.round(+S.tRoundsCustom) || 20)); // custom hands to watch: 1-40
 if(![1,2,3].includes(S.tSeats)) S.tSeats = 2;
-if(!["slow","medium","fast"].includes(S.tSpeed)) S.tSpeed = "medium"; // 0 = shoe off (endless deck)
+if(!["slow","medium","fast"].includes(S.tSpeed)) S.tSpeed = "medium";
 delete S.showShoe; // old name for shoeArt: dropped so saves from when the graphic defaulted to on start hidden
 const save = ()=>{ try{ localStorage.setItem("pixel21", JSON.stringify(S)); }catch(e){} }; // storage key kept so saved progress survives the rename
 
@@ -1606,7 +1612,7 @@ function cellFor(c){
 /* ---------------- feedback overlay ---------------- */
 let fbTimer = null;
 function showFeedback(cls, title, sub, paras, mini){
-  if(mode==="play") return; // Play mode gives no right/wrong feedback; results are only in the menu
+  if(mode==="play") return; // no explanation box in Play: its grades are the optional ✓ / ✗ / ≈ marks on each hand
   clearTimeout(fbTimer);
   const fb = $("#fb");
   fb.className = `show ${cls} ${mini?"mini":""}`;
@@ -1817,7 +1823,7 @@ function drillAnswer(a){
    PLAY MODE
    ========================================================= */
 const P = {shoe:[], cut:0, bank:S.bank, pending:25, chipStack:[25], drop:null, hands:[], active:-1, dealer:[], hidden:true, phase:"bet", busy:false, start:0, banner:""};
-const PACE = 1.7; // dealing speed: higher = slower (1 = original speed)
+const PACE = 1.7; // multiplies every sleep(): higher = slower dealing everywhere
 const sleep = ms => new Promise(r=>setTimeout(r, ms*PACE));
 // Dealer speed setting: scales only the dealer's own turn (hole-card reveal and draws).
 const DEALER_PACE = {slow:4, medium:2.25, fast:0.5}; // medium sits halfway between slow and fast
@@ -2473,7 +2479,7 @@ function drawCountGraph(guess){
    face up, the hole card when the dealer flips it. After the last hand the usual guess and result screens
    take over, with every card seen in the order it appeared. */
 const W = {run:0, shoe:[], dealer:[], hidden:true, hands:[], active:-1, banner:"", round:0, rounds:10};
-const T_SPEED = {slow:2.6, medium:1.55, fast:1.04}; // the whole table, players and dealer; higher = slower. fast was 0.5, then 0.65 (+30%), now +60% more
+const T_SPEED = {slow:2.6, medium:1.55, fast:1.04}; // pace of the whole table, players and dealer, on top of PACE; higher = slower
 const CANCEL = {}; // thrown out of the deal when the player quits or leaves the table
 async function tStep(id, ms){ await sleep(ms*(T_SPEED[S.tSpeed]||1)); if(id!==W.run) throw CANCEL; }
 function tSeen(c){ C.cards.push(c); C.rc += hiLo(c); C.hist.push(C.rc); }
@@ -2622,7 +2628,7 @@ $$("#modeSeg button").forEach(t=>t.addEventListener("click", ()=>{
   if(t.dataset.mode!==mode) setMode(t.dataset.mode);
   closeMenu();
 }));
-// first-load chooser: picking a mode reveals the table
+// start screen: picking a mode leaves it for that mode's screen
 const choosing = () => document.body.classList.contains("choosing");
 function chooseMode(m){
   document.body.classList.remove("choosing");
@@ -2787,7 +2793,7 @@ renderTotalsToggle();
 renderSurrToggle();
 renderDecks();
 renderChart();
-document.body.classList.add("choosing"); // start on the Drill / Play chooser
+document.body.classList.add("choosing"); // open on the start screen: Drill, Play or Count
 
 </script>
 </body>

@@ -11,11 +11,12 @@
   <link rel="stylesheet" href="/style.css">
   <style>
     /* No site nav bar; the game fills the whole window.
-       The game itself lives in game.html (a copy of the standalone project) and is shown zoomed out.
+       The game itself is game.html, framed here and shown zoomed out. Zoom settings and the phone layout
+       fixes below live on this page only; game.html opened on its own is unaffected.
        Zoom: change --zoom (1 = full size, 0.9 = 90%). */
     :root { --zoom: 0.95; }
     /* Phones: zoom out further so more of the game fits. The game still sees a phone-sized window
-       (418px / 0.8 = 522px), so its phone layout stays in use. */
+       (a 418px phone lays it out at 418 / 0.8 = 522px), so its own phone layout (640px and under) stays in use. */
     @media (max-width: 640px) { :root { --zoom: 0.8; } }
     html, body { height: 100%; }
     /* 100dvh is the part of the screen actually visible, so on phones the game ends right above
@@ -23,14 +24,15 @@
     body { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; background: #165f37; }
     body::after { display: none; } /* no paper grain behind the game */
     .game { flex: 1; min-height: 0; position: relative; overflow: hidden; background: #165f37; }
-    /* Touch screens, Count mode's start page only (body.scrollRoom, set by the script below): the game
-       keeps the full screen, with extra felt below it, so you can scroll down past the end to lift the
-       bottom buttons out from under Safari's bottom toolbar. Every other page stays fixed.
-       Extra room: change 140px. */
+    /* Touch screens: keeping the game's buttons clear of Safari's bottom toolbar. The script below marks
+       which screen the game is on with a class on <body>:
+         body.home        start screen: fixed, full screen, no band
+         body.scrollRoom  Count mode's start page: full screen plus 140px of felt below, so you can
+                          scroll down past the end to lift its bottom buttons out from under the toolbar
+         neither          every other screen: fixed, with a 160px band of empty felt along the bottom
+                          for the toolbar to sit over
+       Desktop (mouse) is unaffected. */
     @media (hover: none) and (pointer: coarse) {
-      /* fixed pages: a band of empty felt along the bottom edge, so Safari's bottom toolbar sits over
-         felt instead of the game's buttons. The home screen (body.home) is fixed too but keeps the full
-         screen, with no band. Band size: change 160px. */
       body:not(.scrollRoom):not(.home) .game { margin-bottom: 160px; }
       html:has(body.scrollRoom), body.scrollRoom { height: auto; }
       body.scrollRoom { overflow-y: auto; padding-bottom: 140px; }
@@ -54,8 +56,9 @@
     const frame = document.querySelector(".game iframe");
     frame.addEventListener("load", () => frame.contentWindow.focus());
 
-    // Scroll room only on Count mode's start page; back to the top elsewhere.
-    // The home screen is marked too, so it can keep the full screen without the bottom band.
+    // Marks the game's current screen on <body> for the touch-screen rules above: .home on the start screen,
+    // .scrollRoom on Count mode's start page. Leaving a scrolling page jumps back to the top.
+    // Relies on game.html's body.choosing class and #countScreen's data-phase="setup"; update here if those change.
     frame.addEventListener("load", () => {
       const doc = frame.contentDocument, cs = doc.getElementById("countScreen");
       if (!cs) return;
