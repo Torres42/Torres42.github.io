@@ -3,13 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Blackjack Game</title>
+<title>Blackjack Suite</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400..500&family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
   :root{
     --pixel:'Press Start 2P','Courier New',monospace;
     --sans:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+    --serif:'Newsreader',Georgia,'Times New Roman',serif; /* editorial serif for the start screen's descriptions, kin to the card faces */
     --gold:#f2c14e;
     --good:#5ad17a;
     --bad:#ff6b6b;
@@ -286,10 +287,36 @@
   body.betIntro .betTitle{display:block}
   body:not(.betIntro) .handsPick{display:none} /* hand count is chosen once, on the opening bet screen */
   /* first load: pick Drill or Play before anything else shows */
-  #startScreen{display:none;flex:1;flex-direction:column;align-items:center;justify-content:center;gap:48px;padding:20px 20px 10vh}
+  #startScreen{display:none;flex:1;flex-direction:column;align-items:center;justify-content:center;gap:44px;padding:0 20px 8vh}
   body.choosing #startScreen{display:flex}
   body.choosing .stage, body.choosing .hud, body.choosing .tbLeft, body.choosing .tbRight{display:none}
-  .startTitle{font-family:var(--pixel);font-size:40px;color:var(--gold);text-align:center;text-shadow:0 4px 0 rgba(0,0,0,.35)}
+  /* the brand: an Ace and a Jack sit face up as a natural blackjack with a gold 21 on them. They stay still
+     on load and only fan out while the pointer is over the cards themselves. */
+  .brand{display:flex;flex-direction:column;align-items:center;gap:22px}
+  .brandCards{--cw:clamp(72px, min(7.5vw, 13vh), 118px);position:relative;width:calc(var(--cw)*1.95);height:calc(var(--cw)*1.4)}
+  .bc{position:absolute;top:0;transform-origin:50% 100%;transition:transform .35s cubic-bezier(.2,.8,.3,1)}
+  .bcA{left:0;transform:rotate(-9deg)}
+  .bcJ{right:0;transform:rotate(8deg) translateY(-4px)}
+  @media (hover:hover){
+    .brandCards:hover .bcA{transform:rotate(-15deg) translateX(-10px)}
+    .brandCards:hover .bcJ{transform:rotate(14deg) translate(10px, -10px)}
+  }
+  .bcDeal{perspective:900px}
+  .bcIn{position:relative;width:var(--cw);height:calc(var(--cw)*1.4);transform-style:preserve-3d}
+  .bcIn > .card{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 8px 18px rgba(0,0,0,.4)}
+  .bcIn > .card.back{transform:rotateY(180deg)}
+  .bcA .pip{font-size:calc(var(--cw)*.78)} /* the ace of spades gets its traditional big pip */
+  .bc21{position:absolute;right:calc(var(--cw)*-.32);bottom:calc(var(--cw)*-.12);z-index:3;
+    font-family:var(--pixel);font-size:calc(var(--cw)*.2);color:#1a1a1a;background:var(--gold);padding:.55em .6em .45em;border-radius:8px;
+    box-shadow:0 4px 0 rgba(0,0,0,.35);transform:rotate(-8deg)}
+  @media (prefers-reduced-motion:reduce){ .bc{transition:none} }
+  .startTitle{margin:0;font-family:var(--pixel);font-weight:400;text-align:center;line-height:1.25;display:flex;flex-direction:column;align-items:center;gap:12px}
+  .stTorres{font-size:16px;letter-spacing:.5em;margin-right:-.5em;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.35)}
+  .stMain{font-size:clamp(34px, 4.4vw, 58px);color:var(--gold);text-shadow:0 5px 0 rgba(0,0,0,.35)}
+  .stSuite{display:flex;align-items:center;gap:14px;font-size:16px;letter-spacing:.5em;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.35)}
+  .stSuite b{font-weight:400;margin-right:-.5em}
+  .stSuite i{font-style:normal;font-family:Georgia,'Times New Roman',serif;font-size:20px;letter-spacing:0;color:#fff}
+  .stSuite i.red{color:#ff6b6b}
   .startBtns{display:flex;gap:40px;flex-wrap:wrap;justify-content:center}
   .startBtn{
     width:340px;display:flex;flex-direction:column;align-items:center;gap:20px;padding:46px 28px;
@@ -299,15 +326,21 @@
   @media (hover:hover){ .startBtn:hover{background:rgba(255,255,255,.14);transform:translateY(-3px)} } /* mouse only: on touch screens a tapped button would stay lit */
   .startBtn:active{transform:translateY(1px)}
   .startBtn .sbName{font-family:var(--pixel);font-size:34px}
-  .startBtn .sbDesc{font-size:16px;line-height:1.45;opacity:.85;max-width:240px}
+  .startBtn .sbDesc{font-family:var(--serif);font-size:17px;font-weight:400;line-height:1.45;color:#f4ecdc;opacity:.9;max-width:250px;
+    font-optical-sizing:auto;text-wrap:pretty}
+  .sbDesc .deckDesc{white-space:nowrap} /* keep "a 6-deck shoe" together */
   @media (min-width:641px){ .startBtns{gap:32px} .startBtn{width:310px} } /* three modes fit on one row */
   @media (max-width:640px){
     #startScreen{gap:30px}
-    .startTitle{font-size:24px}
+    .brand{gap:16px}
+    .brandCards{--cw:64px}
+    .stTorres,.stSuite{font-size:12px}
+    .stSuite i{font-size:16px}
+    .stMain{font-size:28px}
     .startBtns{flex-direction:column;gap:18px;width:100%;align-items:center}
     .startBtn{width:min(320px,100%);padding:26px 20px;gap:12px}
     .startBtn .sbName{font-size:24px}
-    .startBtn .sbDesc{font-size:14px}
+    .startBtn .sbDesc{font-size:15px}
   }
   /* ---------- Counting mode: a counting simulator on its own screen ----------
      #countScreen[data-phase] is setup → deal → guess → result; each .cPhase shows only in its own phase */
@@ -315,6 +348,14 @@
     padding:10px 20px 4vh;--cw:clamp(88px, min(13vw, 21vh), 160px)}
   body.counting:not(.choosing) #countScreen{display:flex}
   body.counting .stage, body.counting .drillOnly, body.counting #topFilter{display:none}
+  /* watching a table: the Play table with no bets or buttons, dealt and played automatically */
+  body.counting.watching #countScreen{display:none}
+  body.counting.watching .stage{display:flex}
+  body.watching #betUI, body.watching #actUI, body.watching #nextUI, body.watching #fb{display:none!important}
+  #watchUI{display:none}
+  body.watching #watchUI{display:flex}
+  .watchInfo{font-family:var(--pixel);font-size:15px;color:rgba(255,255,255,.9)}
+  #watchUI{gap:28px}
   .cPhase{display:none;flex:1;width:100%;max-width:900px;flex-direction:column;align-items:center;justify-content:center;gap:28px}
   #countScreen[data-phase="setup"] .cSetup, #countScreen[data-phase="deal"] .cDeal,
   #countScreen[data-phase="guess"] .cGuess, #countScreen[data-phase="result"] .cResult{display:flex}
@@ -338,11 +379,10 @@
     box-shadow:0 3px 0 rgba(0,0,0,.3);min-width:46px;text-align:center}
   .hkGroup span{margin-top:8px;font-size:11px;letter-spacing:.15em;text-transform:uppercase;color:rgba(255,255,255,.7)}
   .hk-lo{--hk:var(--good)} .hk-mid{--hk:#d9d9d9} .hk-hi{--hk:var(--bad)}
-  /* setup: a fan of face-down cards that drifts gently, with the chosen amount on a gold tag */
+  /* setup: a still fan of face-down cards, with the chosen amount on a gold tag */
   .cFan{--cw:clamp(64px, min(9vw, 14vh), 120px);position:relative;width:calc(var(--cw)*2.6);height:calc(var(--cw)*1.6);margin:6px 0 calc(var(--cw)*.3)}
   .cFan .card{position:absolute;left:calc(50% - var(--cw)/2);bottom:0;transform-origin:50% 120%;
-    transform:rotate(calc((var(--i) - 3) * 9deg));animation:fanBreathe 3.2s ease-in-out infinite;animation-delay:calc(var(--i) * -.25s)}
-  @keyframes fanBreathe{50%{transform:rotate(calc((var(--i) - 3) * 10.5deg)) translateY(-4px)}}
+    transform:rotate(calc((var(--i) - 3) * 9deg));animation:none}
   .cFanTag{position:absolute;left:50%;bottom:-14px;transform:translateX(-50%) rotate(-3deg);z-index:2;
     font-family:var(--pixel);font-size:16px;color:#1a1a1a;background:var(--gold);padding:9px 14px;border-radius:8px;
     box-shadow:0 4px 0 rgba(0,0,0,.35);white-space:nowrap}
@@ -350,9 +390,11 @@
   .cChoice{width:170px;min-height:104px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
     border:3px solid rgba(255,255,255,.5);border-radius:14px;background:rgba(0,0,0,.22);color:#fff;cursor:pointer;
     font-family:var(--sans);transition:background .15s, border-color .15s, transform .15s;padding:14px}
-  @media (hover:hover){ .cChoice:hover{background:rgba(255,255,255,.12);transform:translateY(-2px)} }
-  .cChoice.on{border-color:var(--gold);background:rgba(242,193,78,.16);box-shadow:0 0 0 3px rgba(242,193,78,.25)}
+  @media (hover:hover){ .cChoice:hover{border-color:var(--gold);background:rgba(242,193,78,.1);transform:translateY(-2px)} }
+  .cChoice.on{border-color:var(--gold);background:rgba(242,193,78,.24);box-shadow:0 0 0 3px rgba(242,193,78,.3)}
+  .cChoice.on b{color:var(--gold)} /* picked: gold number, so it reads apart from a hover */
   .cChoice b{font-family:var(--pixel);font-size:24px}
+  .cChoice[data-n="endless"] b{font-size:20px} /* the longest label: keep it inside the box */
   .cChoice span{font-size:13px;letter-spacing:.15em;text-transform:uppercase;opacity:.7}
   .cCustomIn{display:none;align-items:center;gap:6px}
   .cChoice.on .cCustomIn{display:flex}
@@ -361,10 +403,67 @@
     border:2px solid rgba(255,255,255,.6);background:rgba(0,0,0,.35);color:#fff;-moz-appearance:textfield;appearance:textfield}
   .numIn::-webkit-inner-spin-button, .numIn::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
   .numIn:focus{outline:none;border-color:var(--gold)}
+  .numIn::placeholder{color:rgba(255,255,255,.4);opacity:1} /* the guess box's faint "0" before you type */
   .stepBtn{font-family:var(--pixel);font-size:14px;width:34px;height:34px;border-radius:8px;border:2px solid rgba(255,255,255,.6);
     background:rgba(0,0,0,.25);color:#fff;cursor:pointer;padding:0}
-  .cSetupOpts{display:flex;flex-direction:column;align-items:center;gap:8px}
-  .cSetupOpts .optNote{margin:0;font-size:13px;color:rgba(255,255,255,.6);text-align:center}
+  /* home: the two ways to practice, side by side under the shared title and Hi-Lo key. Each column reads
+     heading, one line of what it is, a picture of it, its options, then its button on a shared baseline. */
+  .cPaths{width:100%;max-width:900px;display:grid;grid-template-columns:1fr 1fr}
+  .cPath{display:flex;flex-direction:column;align-items:center;gap:16px;padding:6px 40px 4px;min-width:0}
+  .cPath + .cPath{border-left:2px solid rgba(255,255,255,.16)}
+  .cPathH{margin:0;font-family:var(--pixel);font-size:20px;font-weight:400;color:var(--gold);text-align:center;text-shadow:0 3px 0 rgba(0,0,0,.35)}
+  .cPathSub{margin:-6px 0 4px;font-size:15px;line-height:1.45;color:rgba(255,255,255,.75);text-align:center;max-width:34ch;text-wrap:balance}
+  .cPath .cGo{margin-top:auto;font-size:17px;padding:20px 40px}
+  .cRuns .cFan{--cw:clamp(44px, min(5vw, 7.5vh), 70px);margin:2px 0 calc(var(--cw)*.25)}
+  .cRuns .cFanTag{font-size:13px;padding:7px 11px;bottom:-12px}
+  .cRuns .cChoices{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;max-width:340px}
+  .cRuns .cChoice{width:auto;min-width:0;min-height:80px;padding:10px 8px;gap:8px}
+  .cRuns .cChoice b{font-size:20px}
+  .cRuns .cChoice[data-n="endless"] b{font-size:17px}
+  .cRuns .cChoice span{font-size:12px}
+  .cRuns .cChoice[data-n="custom"].on{flex-direction:column;gap:8px;min-height:80px}
+  .cRuns .stepBtn{width:28px;height:28px;font-size:12px}
+  .cRuns .numIn{font-size:14px;width:3.6em;padding:6px 2px}
+  /* a small table: the dealer's two cards (one face down) over three players' hands */
+  .cTableArt{display:flex;flex-direction:column;align-items:center;gap:22px;padding:18px 26px 20px;border-radius:999px 999px 18px 18px;
+    background:rgba(0,0,0,.16);box-shadow:inset 0 0 0 2px rgba(255,255,255,.12)}
+  .cTableArt .mc{--r:0deg;--y:0px;width:46px;height:65px;margin-left:-14px;font-size:19px}
+  .cTablePath .cTableArt{margin:auto 0} /* centered in the room the taller column leaves */
+  .cTableArt .mc:first-child{margin-left:0}
+  .cTableArt .mc.back{background:#b3202f repeating-linear-gradient(45deg, rgba(255,255,255,.14) 0 3px, transparent 3px 7px);border:3px solid #fff}
+  .taDealer,.taHand{display:flex;align-items:flex-end}
+  .taDealer .mc:first-child{--r:-4deg} .taDealer .mc:last-child{--r:5deg}
+  .taHands{display:flex;gap:22px}
+  .taHand .mc:last-child{--r:7deg;--y:-2px}
+  /* the table's own settings page */
+  #countScreen[data-phase="tsetup"] .cTSetup{display:flex}
+  .cTSetup .cSub{max-width:48ch;margin:-12px 0 0;text-wrap:balance}
+  .cTOpts{display:flex;flex-wrap:wrap;justify-content:center;gap:22px 36px}
+  .cTOpt{display:flex;flex-direction:column;align-items:center;gap:10px}
+  .cTOpt .seg{padding:5px;border-radius:12px}
+  .cTOpt .seg button{font-size:14px;padding:14px 20px;border-radius:9px}
+  /* "Hands to watch" custom stepper: shown under the buttons only while CUSTOM is picked */
+  .tRoundsCustom{display:flex;align-items:center;gap:8px}
+  .tRoundsCustom[hidden]{display:none}
+  .cTBtns{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:14px}
+  /* shorter windows (most laptops): tighten the rhythm and drop the decorative fan so both setup pages fit
+     without scrolling; the chosen amount still shows on its button. --tall is how far the window is past
+     700px tall, so spacing, the title and the option buttons are tight at 700px and open up as it grows. */
+  @media (min-width:641px) and (max-height:900px){
+    #countScreen{padding-top:4px;padding-bottom:2vh;--tall:max(0px, 100vh - 700px)}
+    .cPhase{gap:clamp(16px, calc(16px + var(--tall) * .09), 28px)}
+    .cTitle.cBig{font-size:clamp(28px, min(4.6vw, calc(37px + var(--tall) * .12)), 60px)}
+    .hiloKey{gap:10px 26px}
+    .cPath{gap:clamp(10px, calc(10px + var(--tall) * .05), 16px)}
+    .cPathSub{margin:-4px 0 2px;font-size:14px}
+    .cRuns .cFan{display:none}
+    .cRuns .cChoice{min-height:clamp(66px, calc(66px + var(--tall) * .15), 86px);padding:8px}
+    .cPath .cGo{padding:16px 36px;font-size:15px;margin-top:6px}
+    .cTableArt{padding:12px 20px 14px;gap:14px}
+    .cTableArt .mc{width:32px;height:46px;margin-left:-9px;font-size:14px}
+    .cTSetup .cSub{margin:-6px 0 0}
+  }
+  @media (min-width:641px) and (max-height:700px){ .cTSetup .cTableArt{display:none} }
   .btn.huge{font-size:20px;padding:24px 56px;border-radius:14px;box-shadow:0 5px 0 rgba(0,0,0,.3)}
   .btn.huge:active:not(:disabled){transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.3)}
   /* deal: card counter and progress at the top, the shoe on the left, the pile in the middle, the count on the right */
@@ -376,6 +475,13 @@
   .cBar{width:100%;height:8px;border-radius:4px;background:rgba(0,0,0,.3);overflow:hidden}
   .cBar i{display:block;height:100%;background:var(--gold);transform-origin:left;transform:scaleX(var(--p,0));transition:transform .2s ease-out}
   .cTop .btn{min-width:84px}
+  /* QUIT (and DONE in an endless run): easy to find and hit */
+  .btn.quitBtn{font-size:15px;padding:15px 24px;min-width:0;border-color:rgba(255,255,255,.6);background:rgba(0,0,0,.25);color:#fff}
+  .cTop .cDoneSlot{min-width:150px;display:flex;justify-content:flex-end}
+  .cTop #cQuit{min-width:150px}
+  #cDone{visibility:hidden}
+  #countScreen.cEndless #cDone{visibility:visible}
+  #countScreen.cEndless .cBar{visibility:hidden}
   .cTable{flex:1;width:100%;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:clamp(16px, 5vw, 64px);min-height:calc(var(--cw)*1.4 + 40px)}
   /* the shoe: face-down layers that thin out as the run goes on */
   .cDeck{justify-self:end;position:relative;width:var(--cw);height:calc(var(--cw)*1.4)}
@@ -412,11 +518,11 @@
   .cGuessRow{display:flex;align-items:center;gap:16px}
   .cGuessRow .numIn{font-size:40px;width:3.6em;padding:18px 6px;border-radius:14px;border-width:3px}
   .cGuessRow .stepBtn{width:68px;height:68px;font-size:26px;border-radius:14px;border-width:3px}
-  .cSub{font-size:15px;color:rgba(255,255,255,.7);text-align:center;line-height:1.5}
+  .cSub{font-family:var(--serif);font-optical-sizing:auto;font-size:17px;color:rgba(255,255,255,.75);text-align:center;line-height:1.45;text-wrap:pretty} /* same serif as the start-screen descriptions */
   /* result: your count beside the real one, which flips over */
   .cDuel{display:flex;gap:clamp(18px, 6vw, 60px);align-items:flex-end}
   .cDuelCol{display:flex;flex-direction:column;align-items:center;gap:12px}
-  .cDuelCol .k{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,.6)}
+  .cDuelCol .k{font-family:var(--pixel);font-size:20px;line-height:1.3;text-transform:uppercase;text-align:center;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.35)} /* big title above each card */
   .numCard{width:var(--cw);height:calc(var(--cw)*1.4);perspective:900px}
   .numCard .ccIn{transition:transform .6s cubic-bezier(.3,1.4,.5,1)}
   .numCard.hidden-face .ccIn{transform:rotateY(180deg)}
@@ -427,7 +533,10 @@
     border:calc(var(--cw)*.06) solid #fff;color:var(--gold);font-size:calc(var(--cw)*.3)}
   .numCard.ok .numFace.front{box-shadow:0 0 0 4px var(--good), 0 3px 8px rgba(0,0,0,.35)}
   .numCard.miss .numFace.front{box-shadow:0 0 0 4px var(--bad), 0 3px 8px rgba(0,0,0,.35)}
-  .cVerdict{font-family:var(--pixel);font-size:20px;text-align:center;line-height:1.5;min-height:1.5em;opacity:0;transform:translateY(8px);transition:opacity .3s, transform .3s}
+  /* the actual count is the objective answer: gold title and a gold outline around its number card */
+  .cDuelCol .k.kActual{color:var(--gold)}
+  #cActual .numFace.front{box-shadow:0 0 0 4px var(--gold), 0 3px 8px rgba(0,0,0,.35)}
+  .cVerdict{margin-block:14px;font-family:var(--pixel);font-size:20px;text-align:center;line-height:1.5;min-height:1.5em;opacity:0;transform:translateY(8px);transition:opacity .3s, transform .3s}
   .cVerdict.show{opacity:1;transform:none}
   .cVerdict.ok{color:var(--good)} .cVerdict.miss{color:var(--bad)}
   .cStats{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 28px}
@@ -457,7 +566,7 @@
     .cTitle{font-size:20px}
     .cTitle.cBig{font-size:clamp(20px, 6.6vw, 30px)} /* as wide as a phone allows */
     .cChoices{gap:10px}
-    .cChoice{width:calc(33.3% - 7px);min-width:96px;min-height:88px;padding:10px 6px}
+    .cChoice{width:calc(50% - 5px);min-width:96px;min-height:88px;padding:10px 6px}
     .cChoice b{font-size:18px}
     .cChoice span{font-size:11px;letter-spacing:.08em}
     .hiloKey{gap:12px 14px}
@@ -466,12 +575,22 @@
     .hkGroup b{font-size:11px;min-width:40px}
     .cFan{--cw:clamp(56px, 17vw, 80px)}
     .cChoice[data-n="custom"].on{width:100%;flex-direction:row;gap:16px;min-height:0} /* room for the stepper */
+    .cPaths{grid-template-columns:1fr;gap:26px}
+    .cPath{padding:0}
+    .cPath + .cPath{border-left:0;border-top:2px solid rgba(255,255,255,.16);padding-top:24px}
+    .cPath .cGo{font-size:15px;padding:18px 30px}
+    .cTableArt{padding:14px 18px 16px;gap:16px}
+    .cTableArt .mc{width:30px;height:43px;margin-left:-10px;font-size:13px}
+    .taHands{gap:14px}
+    .cTOpt .seg button{font-size:12px;padding:12px 16px}
+    .cTBtns{flex-direction:column-reverse;width:100%} /* the main button first, BACK under it */
     .cTable{grid-template-columns:auto auto auto;justify-content:center;gap:14px}
     .cLive .v{font-size:24px}
     .btn.huge{font-size:15px;padding:20px 30px;width:100%;max-width:340px}
     .cGuessRow .numIn{font-size:28px;padding:14px 4px}
     .cGuessRow .stepBtn{width:56px;height:56px;font-size:20px}
-    .cVerdict{font-size:15px}
+    .cDuelCol .k{font-size:13px} /* "ACTUAL COUNT" has to fit beside "YOUR COUNT" on a phone */
+    .cVerdict{font-size:15px;margin-block:8px}
   }
   @media (max-height:500px) and (orientation:landscape){
     #countScreen{--cw:clamp(50px, 18vh, 80px)}
@@ -555,7 +674,12 @@
   .modal{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:20;display:flex;justify-content:flex-end}
   .sheet{position:relative;width:min(760px,100vw);height:100%;overflow:auto;background:#10261a;padding:22px 28px 40px;box-shadow:-10px 0 30px rgba(0,0,0,.4)}
   .sheetHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
-  .sheetHead span{font-family:var(--pixel);font-size:12px;color:var(--gold)}
+  /* MAIN MENU: back to the start screen. Gold outline at rest, filled gold on hover */
+  .mainMenuBtn{font-family:var(--pixel);font-size:14px;color:var(--gold);background:none;border:3px solid var(--gold);border-radius:10px;
+    padding:13px 18px 12px;cursor:pointer;transition:background .15s, color .15s}
+  @media (hover:hover){ .mainMenuBtn:hover{background:var(--gold);color:#1a1a1a} }
+  .mainMenuBtn:active{transform:translateY(1px)}
+  #menuClose{font-size:30px;line-height:1;padding:10px 14px;min-width:56px;min-height:56px;color:rgba(255,255,255,.85)}
   .sheet section{padding:18px 0;border-bottom:1px solid rgba(255,255,255,.08)}
   .sheet h3{margin:0 0 12px;font-size:12px;letter-spacing:.15em;text-transform:uppercase;color:rgba(255,255,255,.55);font-weight:600}
   .sheet p{margin:0;font-size:14px;line-height:1.6;color:rgba(255,255,255,.8)}
@@ -700,49 +824,114 @@
   </header>
 
   <div id="startScreen">
-    <div class="startTitle">BLACKJACK</div>
+    <div class="brand">
+      <div class="brandCards" aria-hidden="true">
+        <div class="bc bcA"><div class="bcDeal"><div class="bcIn">
+          <div class="card"><div class="corner tl">A<span class="s">♠︎</span></div><div class="pip">♠︎</div><div class="corner br">A<span class="s">♠︎</span></div></div>
+          <div class="card back"></div>
+        </div></div></div>
+        <div class="bc bcJ"><div class="bcDeal"><div class="bcIn">
+          <div class="card red"><div class="corner tl">J<span class="s">♥︎</span></div><div class="pip face">J<span>♥︎</span></div><div class="corner br">J<span class="s">♥︎</span></div></div>
+          <div class="card back"></div>
+        </div></div></div>
+        <span class="bc21">21</span>
+      </div>
+      <h1 class="startTitle" aria-label="Torres Blackjack Suite">
+        <span class="stTorres">TORRES</span>
+        <span class="stMain">BLACKJACK</span>
+        <span class="stSuite" aria-hidden="true"><i>♠︎</i><i class="red">♥︎</i><b>SUITE</b><i class="red">♦︎</i><i>♣︎</i></span>
+      </h1>
+    </div>
     <div class="startBtns">
       <button class="startBtn" data-start="drill"><span class="sbName">DRILL</span><span class="sbDesc">Practice basic strategy one hand at a time, with an explanation after every decision.</span></button>
       <button class="startBtn" data-start="play"><span class="sbName">PLAY</span><span class="sbDesc">Bet on up to three hands against the dealer from <span class="deckDesc">a 6-deck shoe</span>, with optional grading and card counting.</span></button>
-      <button class="startBtn" data-start="counting"><span class="sbName">COUNT</span><span class="sbDesc">Practice the Hi-Lo count: flip through a run of cards, then say what the running count is.</span></button>
+      <button class="startBtn" data-start="counting"><span class="sbName">COUNT</span><span class="sbDesc">Practice the Hi-Lo count: flip through a run of cards or watch a table, then say what the running count is.</span></button>
     </div>  </div>
 
   <div id="countScreen" data-phase="setup">
     <div class="cPhase cSetup">
       <div class="cTitle cBig">CARD COUNTING</div>
       <div class="hiloKey" id="hiloKey" role="img" aria-label="Hi-Lo values: 2 to 6 count plus one, 7 to 9 count zero, 10s and Aces count minus one"></div>
-      <div class="cFan" aria-hidden="true">
-        <div class="card back" style="--i:0"></div><div class="card back" style="--i:1"></div><div class="card back" style="--i:2"></div>
-        <div class="card back" style="--i:3"></div><div class="card back" style="--i:4"></div><div class="card back" style="--i:5"></div>
-        <div class="card back" style="--i:6"></div>
-        <div class="cFanTag" id="cFanTag">30 CARDS</div>
-      </div>
-      <div class="cChoices" id="cChoices">
-        <button class="cChoice" data-n="30"><b>30</b><span>cards</span></button>
-        <button class="cChoice" data-n="60"><b>60</b><span>cards</span></button>
-        <div class="cChoice" data-n="custom" role="button" tabindex="0"><b>CUSTOM</b>
-          <span class="cCustomHint">you pick</span>
-          <span class="cCustomIn">
-            <button class="stepBtn" data-step="-10" aria-label="10 fewer cards">-</button>
-            <input class="numIn" id="cCustom" type="number" min="1" max="312" inputmode="numeric" aria-label="Number of cards">
-            <button class="stepBtn" data-step="10" aria-label="10 more cards">+</button>
-          </span>
+      <div class="cPaths">
+        <section class="cPath cRuns" aria-labelledby="cRunsH">
+          <h2 class="cPathH" id="cRunsH">CARD RUNS</h2>
+          <p class="cPathSub">Flip through cards one at a time, then say the running count.</p>
+          <div class="cFan" aria-hidden="true">
+            <div class="card back" style="--i:0"></div><div class="card back" style="--i:1"></div><div class="card back" style="--i:2"></div>
+            <div class="card back" style="--i:3"></div><div class="card back" style="--i:4"></div><div class="card back" style="--i:5"></div>
+            <div class="card back" style="--i:6"></div>
+            <div class="cFanTag" id="cFanTag">30 CARDS</div>
+          </div>
+          <div class="cChoices" id="cChoices">
+            <button class="cChoice" data-n="30"><b>30</b><span>cards</span></button>
+            <button class="cChoice" data-n="52"><b>52</b><span>cards</span></button>
+            <div class="cChoice" data-n="custom" role="button" tabindex="0"><b>CUSTOM</b>
+              <span class="cCustomHint">you pick</span>
+              <span class="cCustomIn">
+                <button class="stepBtn" data-step="-10" aria-label="10 fewer cards">-</button>
+                <input class="numIn" id="cCustom" type="number" min="1" max="312" inputmode="numeric" aria-label="Number of cards">
+                <button class="stepBtn" data-step="10" aria-label="10 more cards">+</button>
+              </span>
+            </div>
+            <button class="cChoice" data-n="endless"><b>ENDLESS</b><span>until you stop</span></button>
+          </div>
+          <button class="btn small" id="cShowToggle">SHOW RUNNING COUNT: OFF</button>
+          <button class="btn primary huge cGo" id="cStart">START</button>
+        </section>
+        <section class="cPath cTablePath" aria-labelledby="cTableH">
+          <h2 class="cPathH" id="cTableH">AT A TABLE</h2>
+          <p class="cPathSub">Watch hands played at a table, and keep the count in your head.</p>
+          <div class="cTableArt" aria-hidden="true">
+          <div class="taDealer"><i class="mc">K<small>♠︎</small></i><i class="mc back"></i></div>
+          <div class="taHands">
+            <span class="taHand"><i class="mc red">8<small>♥︎</small></i><i class="mc">5<small>♣︎</small></i></span>
+            <span class="taHand"><i class="mc">A<small>♠︎</small></i><i class="mc red">6<small>♦︎</small></i></span>
+            <span class="taHand"><i class="mc red">Q<small>♦︎</small></i><i class="mc">9<small>♣︎</small></i></span>
+          </div>
         </div>
+          <button class="btn huge cGo" id="tSetupBtn">SET UP TABLE</button>
+        </section>
       </div>
-      <div class="cSetupOpts">
-        <button class="btn small" id="cShowToggle">SHOW RUNNING COUNT: OFF</button>
+    </div>
+
+    <div class="cPhase cTSetup">
+      <div class="cTitle cBig">AT A TABLE</div>
+      <p class="cSub">A full game is dealt and played from a fresh 6&#8209;deck shoe. Keep the count in your head, and after the last hand, say the running count.</p>
+      <div class="cTableArt" aria-hidden="true">
+          <div class="taDealer"><i class="mc">K<small>♠︎</small></i><i class="mc back"></i></div>
+          <div class="taHands">
+            <span class="taHand"><i class="mc red">8<small>♥︎</small></i><i class="mc">5<small>♣︎</small></i></span>
+            <span class="taHand"><i class="mc">A<small>♠︎</small></i><i class="mc red">6<small>♦︎</small></i></span>
+            <span class="taHand"><i class="mc red">Q<small>♦︎</small></i><i class="mc">9<small>♣︎</small></i></span>
+          </div>
+        </div>
+      <div class="cTOpts">
+        <div class="cTOpt"><span class="optLabel">Hands to watch</span>
+          <div class="seg" id="tRoundsSeg"><button data-rounds="1">1</button><button data-rounds="5">5</button><button data-rounds="10">10</button><button data-rounds="custom">CUSTOM</button></div>
+          <div class="tRoundsCustom" id="tRoundsCustom" hidden>
+            <button class="stepBtn" data-tstep="-1" aria-label="1 fewer hand">-</button>
+            <input class="numIn" id="tRoundsIn" type="number" min="1" max="40" inputmode="numeric" aria-label="Number of hands to watch">
+            <button class="stepBtn" data-tstep="1" aria-label="1 more hand">+</button>
+          </div></div>
+        <div class="cTOpt"><span class="optLabel">Players</span>
+          <div class="seg" id="tSeatsSeg"><button data-seats="1">1</button><button data-seats="2">2</button><button data-seats="3">3</button></div></div>
+        <div class="cTOpt"><span class="optLabel">Speed</span>
+          <div class="seg" id="tSpeedSeg"><button data-tspeed="slow">SLOW</button><button data-tspeed="medium">MEDIUM</button><button data-tspeed="fast">FAST</button></div></div>
       </div>
-      <button class="btn primary huge" id="cStart">START</button>
+      <div class="cTBtns">
+        <button class="btn ghost" id="tBack">BACK</button>
+        <button class="btn primary huge" id="tStart">WATCH A TABLE</button>
+      </div>
     </div>
 
     <div class="cPhase cDeal">
       <div class="cTop">
-        <button class="btn ghost small" id="cQuit">✕ QUIT</button>
+        <button class="btn quitBtn" id="cQuit">QUIT</button>
         <div class="cProgress">
           <div class="cNum">CARD <b id="cAt">0</b> / <span id="cOf">30</span></div>
           <div class="cBar"><i id="cBar"></i></div>
         </div>
-        <span style="min-width:84px"></span>
+        <span class="cDoneSlot"><button class="btn quitBtn" id="cDone">DONE</button></span>
       </div>
       <div class="cTable">
         <div class="cDeck" id="cDeck"></div>
@@ -754,7 +943,7 @@
       </div>
       <div class="cBottom">
         <button class="btn primary huge" id="cNext">NEXT CARD</button>
-        <div class="cHint">or press <kbd>Space</kbd></div>
+        <div class="cHint" id="cHint">or press <kbd>Space</kbd></div>
       </div>
     </div>
 
@@ -763,7 +952,7 @@
       <div class="cSub" id="cGuessSub"></div>
       <div class="cGuessRow">
         <button class="stepBtn" id="cMinus" aria-label="Count minus one">-</button>
-        <input class="numIn" id="cGuess" type="number" inputmode="numeric" value="0" aria-label="Your running count">
+        <input class="numIn" id="cGuess" type="number" inputmode="numeric" placeholder="0" aria-label="Your running count">
         <button class="stepBtn" id="cPlus" aria-label="Count plus one">+</button>
       </div>
       <button class="btn primary huge" id="cReveal">REVEAL</button>
@@ -771,8 +960,8 @@
 
     <div class="cPhase cResult">
       <div class="cDuel">
-        <div class="cDuelCol"><div class="numCard" id="cYours"><div class="ccIn"><div class="numFace front" id="cYoursV">0</div><div class="numFace back"></div></div></div><span class="k">Your count</span></div>
-        <div class="cDuelCol"><div class="numCard hidden-face" id="cActual"><div class="ccIn"><div class="numFace front" id="cActualV">0</div><div class="numFace back">?</div></div></div><span class="k">Actual count</span></div>
+        <div class="cDuelCol"><span class="k">Your count</span><div class="numCard" id="cYours"><div class="ccIn"><div class="numFace front" id="cYoursV">0</div><div class="numFace back"></div></div></div></div>
+        <div class="cDuelCol"><span class="k kActual">Actual count</span><div class="numCard hidden-face" id="cActual"><div class="ccIn"><div class="numFace front" id="cActualV">0</div><div class="numFace back">?</div></div></div></div>
       </div>
       <div class="cVerdict" id="cVerdict"></div>
       <div class="cStats" id="cStats"></div>
@@ -873,6 +1062,11 @@
         <button class="btn sr" data-act="R">SURRENDER</button>
       </div>
 
+      <div id="watchUI" class="row">
+        <span class="watchInfo" id="tRound">HAND 1 / 10</span>
+        <button class="btn quitBtn" id="tQuit">QUIT</button>
+      </div>
+
       <div id="nextUI" class="row hidden">
         <button class="btn primary" id="nextBtn">NEXT HAND</button>
       </div>
@@ -895,7 +1089,7 @@
 
 <div class="modal hidden" id="menu">
   <div class="sheet">
-    <div class="sheetHead"><span>MENU</span><button class="btn ghost" id="menuClose">✕</button></div>
+    <div class="sheetHead"><button class="mainMenuBtn" id="mainMenuBtn" title="Back to the start screen">MAIN MENU</button><button class="btn ghost" id="menuClose" aria-label="Close the menu">✕</button></div>
 
     <section>
       <div class="topRow">
@@ -1031,7 +1225,7 @@
 
 <script>
 /* =========================================================
-   Blackjack Game — blackjack basic-strategy coach
+   Blackjack Suite — blackjack basic-strategy coach
    ========================================================= */
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -1060,11 +1254,16 @@ const SFX = {
 };
 
 /* ---------------- persistence ---------------- */
-const DEFAULT = ()=>({stats:{hard:[0,0],soft:[0,0],pair:[0,0]}, streak:0, best:0, bank:1000, log:[], sound:true, filter:"all", numHands:1, showChart:true, showGraph:true, hintCell:true, playMarks:false, showTotals:true, surrender:false, dealerSpeed:"medium", decks:6, shoeArt:false, showCount:false, hideCount:false, cntN:30, cntCustom:100, cntShow:false, trend:[]});
+const DEFAULT = ()=>({stats:{hard:[0,0],soft:[0,0],pair:[0,0]}, streak:0, best:0, bank:1000, log:[], sound:true, filter:"all", numHands:1, showChart:true, showGraph:true, hintCell:true, playMarks:false, showTotals:true, surrender:false, dealerSpeed:"medium", decks:6, shoeArt:false, showCount:false, hideCount:false, cntN:null, cntCustom:100, cntShow:false, tRounds:10, tSeats:2, tSpeed:"medium", trend:[]});
 let S;
 try{ S = Object.assign(DEFAULT(), JSON.parse(localStorage.getItem("pixel21")||"{}")); }catch(e){ S = DEFAULT(); }
 if(![0,4,6].includes(S.decks)) S.decks = 6;
-if(![30,60,"custom"].includes(S.cntN)) S.cntN = 30; // 0 = shoe off (endless deck)
+if(![30,52,"custom","endless",null].includes(S.cntN)) S.cntN = null;
+if(S.tRounds===20){ S.tRounds = "custom"; S.tRoundsCustom = 20; } // 20 used to be a preset; keep it as a custom count
+if(![1,5,10,"custom"].includes(S.tRounds)) S.tRounds = 10;
+S.tRoundsCustom = Math.max(1, Math.min(40, Math.round(+S.tRoundsCustom) || 20)); // custom hands to watch: 1-40
+if(![1,2,3].includes(S.tSeats)) S.tSeats = 2;
+if(!["slow","medium","fast"].includes(S.tSpeed)) S.tSpeed = "medium"; // 0 = shoe off (endless deck)
 delete S.showShoe; // old name for shoeArt: dropped so saves from when the graphic defaulted to on start hidden
 const save = ()=>{ try{ localStorage.setItem("pixel21", JSON.stringify(S)); }catch(e){} }; // storage key kept so saved progress survives the rename
 
@@ -1619,8 +1818,8 @@ function drillAnswer(a){
 const P = {shoe:[], cut:0, bank:S.bank, pending:25, chipStack:[25], drop:null, hands:[], active:-1, dealer:[], hidden:true, phase:"bet", busy:false, start:0, banner:""};
 const PACE = 1.7; // dealing speed: higher = slower (1 = original speed)
 const sleep = ms => new Promise(r=>setTimeout(r, ms*PACE));
-// Dealer speed setting: scales only the dealer's own turn (hole-card reveal and draws). Medium = original pace.
-const DEALER_PACE = {slow:2.5, medium:1.5, fast:0.5}; // medium sits halfway between slow and fast
+// Dealer speed setting: scales only the dealer's own turn (hole-card reveal and draws).
+const DEALER_PACE = {slow:4, medium:2.25, fast:0.5}; // medium sits halfway between slow and fast
 const dealerPace = () => DEALER_PACE[S.dealerSpeed] || 1;
 // The shoe: S.decks full decks (4 or 6), shuffled with Fisher-Yates so every order is equally likely.
 // Cards come off the end of the array. The cut card sits 25% from the back (75% penetration): once
@@ -1828,6 +2027,7 @@ function totalLabel(cards){
   return soft && total<21 ? `soft ${total}` : String(total);
 }
 function render(){
+  if(document.body.classList.contains("watching")) return renderTable(); // Count mode's table owns the cards
   const dealerEl = $("#dealerCards"), handsEl = $("#playerHands");
   renderShoe();
   renderCount();
@@ -1882,7 +2082,7 @@ function fitHands(){
   }
   el.classList.remove("measuring");
 }
-window.addEventListener("resize", ()=>{ if(mode==="play") fitHands(); });
+window.addEventListener("resize", ()=>{ if(mode==="play" || document.body.classList.contains("watching")) fitHands(); });
 // Play mode: optional ✓ / ✗ / ≈ for each decision on a hand, graded exactly as in Drill
 const MARK = {"1":["ok","✓","correct"], "0":["close","≈","close call"], "-1":["bad","✗","mistake"]};
 function marksHTML(h){
@@ -2084,12 +2284,18 @@ function openMenu(toChart){
 function closeMenu(){ $("#menu").classList.add("hidden"); $("#clearData").hidden = false; $("#clearConfirm").hidden = true; }
 
 /* ---------------- counting mode ----------------
-   A run of cards from a freshly shuffled 6-deck shoe, flipped one at a time; at the end the player enters
-   the Hi-Lo running count and sees the real one, a graph of the count card by card, and every card. */
-const C = {phase:"setup", cards:[], at:0, rc:0, hist:[0], t0:0, t1:0};
+   Cards flipped one at a time; at the end the player enters the Hi-Lo running count and sees the real one,
+   a graph of the count card by card, and every card. The run is one of:
+   30 or custom: the top of a freshly shuffled 6-deck shoe.
+   52: one whole shuffled deck, so the count always comes back to 0 (a new order every time).
+   endless: every card a fresh random draw, until the player presses DONE. */
+const C = {phase:"setup", cards:[], at:0, rc:0, hist:[0], t0:0, t1:0, endless:false, shoeN:312};
 const CNT_MAX = 312; // one 6-deck shoe
 const clampN = n => Math.max(1, Math.min(CNT_MAX, Math.round(+n) || 1));
-const cntTotal = () => S.cntN==="custom" ? clampN(S.cntCustom) : S.cntN;
+const cntTotal = () => S.cntN==="custom" ? clampN(S.cntCustom) : S.cntN==="endless" ? 0 : S.cntN;
+const T_HANDS_MAX = 40; // custom "hands to watch" ceiling; the shoe may run low before this with more players
+const clampHands = n => Math.max(1, Math.min(T_HANDS_MAX, Math.round(+n) || 1));
+const tRoundsTotal = () => S.tRounds==="custom" ? clampHands(S.tRoundsCustom) : S.tRounds;
 const signed = n => n>0 ? "+"+n : n<0 ? "-"+(-n) : "0"; // plain hyphen: the pixel font has no minus sign
 const hiLoCls = d => d>0 ? "lo" : d<0 ? "hi" : "mid";
 const fmtTime = ms => { const s = Math.round(ms/1000); return s<60 ? `${s}s` : `${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`; };
@@ -2098,10 +2304,17 @@ function renderCountSetup(){
   $$("#cChoices .cChoice").forEach(b=>b.classList.toggle("on", String(S.cntN)===b.dataset.n));
   if(document.activeElement!==$("#cCustom")) $("#cCustom").value = clampN(S.cntCustom);
   const n = cntTotal();
-  $("#cFanTag").textContent = `${n} CARD${n===1 ? "" : "S"}`;
+  $("#cFanTag").textContent = S.cntN==null ? "PICK A RUN" : S.cntN==="endless" ? "ENDLESS" : `${n} CARD${n===1 ? "" : "S"}`;
+  $("#cStart").disabled = S.cntN==null; // nothing is picked when Count mode opens
   $("#cShowToggle").textContent = "SHOW RUNNING COUNT: " + (S.cntShow ? "ON" : "OFF");
+  $$("#tRoundsSeg button").forEach(b=>b.classList.toggle("on", b.dataset.rounds===String(S.tRounds)));
+  $("#tRoundsCustom").hidden = S.tRounds!=="custom";
+  if(document.activeElement!==$("#tRoundsIn")) $("#tRoundsIn").value = clampHands(S.tRoundsCustom);
+  $$("#tSeatsSeg button").forEach(b=>b.classList.toggle("on", +b.dataset.seats===S.tSeats));
+  $$("#tSpeedSeg button").forEach(b=>b.classList.toggle("on", b.dataset.tspeed===S.tSpeed));
 }
-function enterCounting(){ setCountPhase("setup"); renderCountSetup(); }
+function enterCounting(){ stopTable(); setCountPhase("setup"); renderCountSetup(); }
+function openTableSetup(){ stopTable(); setCountPhase("tsetup"); renderCountSetup(); }
 // in-game switch: the same face-down cover and tap-to-peek as Play's HIDE switch, kept in step with the setup setting
 function renderCountCover(){
   $("#countScreen").classList.toggle("cCover", !S.cntShow);
@@ -2122,16 +2335,32 @@ function renderCountCover(){
   }).join("");
 })();
 function startCount(){
-  const s = [];
-  for(let d=0; d<6; d++) for(const su of SUITS) for(const r of RANKS) s.push({r, s:su});
-  for(let i=s.length-1; i>0; i--){ const j = rand(i+1); [s[i],s[j]] = [s[j],s[i]]; }
-  Object.assign(C, {cards:s.slice(0, cntTotal()), at:0, rc:0, hist:[0], t0:0, t1:0});
+  if(S.cntN==null) return;
+  const endless = S.cntN==="endless", decks = S.cntN===52 ? 1 : 6, s = [];
+  if(!endless){
+    for(let d=0; d<decks; d++) for(const su of SUITS) for(const r of RANKS) s.push({r, s:su});
+    for(let i=s.length-1; i>0; i--){ const j = rand(i+1); [s[i],s[j]] = [s[j],s[i]]; }
+  }
+  Object.assign(C, {cards:endless ? [] : s.slice(0, cntTotal()), at:0, rc:0, hist:[0], t0:0, t1:0, endless, shoeN:decks*52, table:false});
+  $("#countScreen").classList.toggle("cEndless", endless);
+  $("#cHint").innerHTML = endless ? "<kbd>Space</kbd> for the next card, <kbd>Enter</kbd> when you're done" : "or press <kbd>Space</kbd>";
   renderCountCover();
   $("#cPile").innerHTML = "";
   setCountPhase("deal");
   renderDeal();
 }
 function renderDeal(){
+  if(C.endless){ // a full shoe that never runs out
+    $("#cAt").textContent = C.at;
+    $("#cOf").textContent = "∞";
+    $("#cDeck").innerHTML = Array.from({length:6}, (_, i)=>`<div class="card back" style="--i:${i}"></div>`).join("")
+      + `<span class="cDeckLeft">ENDLESS</span>`;
+    $("#cDeck").classList.remove("empty");
+    $("#cRc").textContent = signed(C.rc);
+    $("#cNext").textContent = "NEXT CARD";
+    $("#cDone").disabled = !C.at;
+    return;
+  }
   const n = C.cards.length, left = n - C.at;
   $("#cAt").textContent = C.at;
   $("#cOf").textContent = n;
@@ -2145,6 +2374,7 @@ function renderDeal(){
 }
 function nextCard(){
   if(C.phase!=="deal") return;
+  if(C.endless) C.cards.push({r:pick(RANKS), s:pick(SUITS)}); // a fresh random card every time
   if(C.at>=C.cards.length){ finishDeal(); return; }
   if(!C.at) C.t0 = performance.now();
   const c = C.cards[C.at++], d = hiLo(c);
@@ -2174,12 +2404,15 @@ function nextCard(){
   renderDeal();
 }
 function finishDeal(){
+  if(!(C.phase==="deal" || C.phase==="table") || !C.at) return;
   C.t1 = performance.now();
   setCountPhase("guess");
   const n = C.cards.length;
-  $("#cGuessSub").textContent = `${n} card${n===1 ? "" : "s"} in ${fmtTime(C.t1 - C.t0)}. Count it up: what's your running count?`;
-  $("#cGuess").value = 0;
-  if(matchMedia("(hover:hover)").matches){ $("#cGuess").focus(); $("#cGuess").select(); } // no keyboard popping up on phones
+  $("#cGuessSub").textContent = C.table
+    ? `${W.round} hand${W.round===1 ? "" : "s"} at the table, ${n} cards seen. What's your running count?`
+    : `${n} card${n===1 ? "" : "s"} in ${fmtTime(C.t1 - C.t0)}. Count it up: what's your running count?`;
+  $("#cGuess").value = ""; // empty with a faint "0" placeholder: nothing is highlighted, and an empty answer counts as 0
+  if(matchMedia("(hover:hover)").matches) $("#cGuess").focus(); // ready to type; no keyboard popping up on phones
 }
 function stepGuess(by){ $("#cGuess").value = (parseInt($("#cGuess").value, 10) || 0) + by; }
 function revealCount(){
@@ -2195,7 +2428,7 @@ function revealCount(){
   // stats
   const n = C.cards.length, ms = C.t1 - C.t0;
   const groups = {lo:0, mid:0, hi:0}; C.cards.forEach(c=>groups[hiLoCls(hiLo(c))]++);
-  const decksLeft = (CNT_MAX - n)/52;
+  const decksLeft = C.endless ? 0 : (C.shoeN - n)/52; // endless: no shoe, so no true count
   const tc = decksLeft>0 ? real/decksLeft : null;
   const stat = (v, k) => `<div><b>${v}</b><span>${k}</span></div>`;
   $("#cStats").innerHTML = stat(fmtTime(ms), "Time")
@@ -2233,9 +2466,140 @@ function drawCountGraph(guess){
     + label(hi) + (lo!==hi ? label(lo) : "") + (0!==hi && 0!==lo ? label(0) : "");
 }
 
+/* ---------------- counting mode: practice at a table ----------------
+   The Play table with no bets or buttons: a fresh 6-deck shoe, 1 to 3 players who all play perfect basic
+   strategy, and a dealer who stands on all 17s and peeks for blackjack. A card is counted the moment it shows
+   face up, the hole card when the dealer flips it. After the last hand the usual guess and result screens
+   take over, with every card seen in the order it appeared. */
+const W = {run:0, shoe:[], dealer:[], hidden:true, hands:[], active:-1, banner:"", round:0, rounds:10};
+const T_SPEED = {slow:2.6, medium:1.55, fast:1.04}; // the whole table, players and dealer; higher = slower. fast was 0.5, then 0.65 (+30%), now +60% more
+const CANCEL = {}; // thrown out of the deal when the player quits or leaves the table
+async function tStep(id, ms){ await sleep(ms*(T_SPEED[S.tSpeed]||1)); if(id!==W.run) throw CANCEL; }
+function tSeen(c){ C.cards.push(c); C.rc += hiLo(c); C.hist.push(C.rc); }
+function tDraw(faceUp){
+  const c = W.shoe.pop(); c.fresh = true; SFX.deal();
+  if(faceUp) tSeen(c);
+  return c;
+}
+function tReveal(){ if(W.hidden){ W.hidden = false; W.dealer[1].flip = true; tSeen(W.dealer[1]); SFX.flip(); } }
+function stopTable(){ W.run++; document.body.classList.remove("watching"); }
+function renderTable(){
+  const handsEl = $("#playerHands");
+  $("#dealerCards").innerHTML = W.dealer.map((c,i)=>cardHTML(c, i===1 && W.hidden)).join("");
+  $("#dLabel").style.visibility = W.dealer.length ? "visible" : "hidden";
+  $("#dTotal").textContent = !W.dealer.length ? "–" : W.hidden ? upName(cardVal(W.dealer[0].r)) : totalLabel(W.dealer);
+  handsEl.dataset.n = Math.min(Math.max(W.hands.length, 1), 4);
+  const many = W.active>=0 && W.hands.length>1;
+  handsEl.innerHTML = W.hands.map((h,i)=>`
+    <div class="hand ${many && i===W.active ? "active" : ""}" style="--n:${Math.max(h.cards.length, 1)}">
+      <div class="cards">${h.cards.map(c=>cardHTML(c)).join("")}</div>
+      <div class="meta">${h.cards.length ? `<span class="pill total">${totalLabel(h.cards)}</span>` : ""}${h.doubled ? `<span class="pill">DOUBLED</span>` : ""}${h.res ? `<span class="res ${h.res}">${h.res}</span>` : ""}</div>
+    </div>`).join("");
+  fitHands();
+  $("#banner").innerHTML = W.banner;
+  $("#tRound").textContent = `HAND ${Math.max(W.round, 1)} / ${W.rounds}`;
+  W.dealer.forEach(c=>{ c.fresh = false; c.flip = false; });
+  W.hands.forEach(h=>h.cards.forEach(c=>c.fresh = false));
+}
+async function tableRound(id){
+  W.hands = Array.from({length:S.tSeats}, (_, i)=>({cards:[], seat:i, done:false, res:""}));
+  W.dealer = []; W.hidden = true; W.active = -1; W.banner = "";
+  renderTable();
+  for(let r=0; r<2; r++){ // two cards each, left to right; the dealer's second card goes face down
+    for(const h of W.hands){ h.cards.push(tDraw(true)); renderTable(); await tStep(id, 220); }
+    W.dealer.push(tDraw(r===0)); renderTable(); await tStep(id, 220);
+  }
+  const up = cardVal(W.dealer[0].r);
+  if(up>=10 && isBJ(W.dealer)){ // the dealer peeks: a blackjack ends the round at once
+    await tStep(id, 350);
+    tReveal();
+    W.hands.forEach(h=>h.res = isBJ(h.cards) ? "PUSH" : "LOSE");
+    W.banner = "<small>DEALER BLACKJACK</small>";
+    renderTable(); return;
+  }
+  W.hands.forEach(h=>{ if(isBJ(h.cards)){ h.res = "BLACKJACK"; h.bj = true; h.done = true; } });
+  for(let i=0; i<W.hands.length; i++){ // each player in turn, by basic strategy (splits add hands as we go)
+    const h = W.hands[i];
+    if(h.done) continue;
+    W.active = i; renderTable(); await tStep(id, 300);
+    while(!h.done){
+      await tStep(id, 380); // a moment to "think"
+      const o = {
+        canDouble: h.cards.length===2 && !h.splitAces,
+        canSplit: isPair(h.cards) && W.hands.filter(x=>x.seat===h.seat).length<4 && !h.splitAces,
+        canSurrender: S.surrender && h.cards.length===2 && !h.fromSplit,
+      };
+      const a = strategy(h.cards, up, o).action;
+      if(a==="S") h.done = true;
+      else if(a==="R"){ h.done = true; h.surrendered = true; h.res = "SURRENDER"; }
+      else if(a==="H" || a==="D"){
+        if(a==="D") h.doubled = true;
+        h.cards.push(tDraw(true)); renderTable(); await tStep(id, 260);
+        const t = handInfo(h.cards).total;
+        if(t>21){ h.done = true; h.res = "BUST"; }
+        else if(t===21 || a==="D") h.done = true;
+      } else if(a==="P"){
+        const c2 = h.cards.pop(); c2.fresh = false;
+        const nh = {cards:[c2], seat:h.seat, done:false, res:"", fromSplit:true};
+        h.fromSplit = true;
+        W.hands.splice(i+1, 0, nh);
+        renderTable(); await tStep(id, 200);
+        h.cards.push(tDraw(true)); renderTable(); await tStep(id, 260);
+        nh.cards.push(tDraw(true)); renderTable(); await tStep(id, 260);
+        if(c2.r==="A"){ h.splitAces = nh.splitAces = true; h.done = nh.done = true; }
+        else{
+          if(handInfo(h.cards).total===21) h.done = true;
+          if(handInfo(nh.cards).total===21) nh.done = true;
+        }
+      }
+      renderTable();
+    }
+  }
+  // the dealer: the hole card always turns over, then draws to 17 if anyone is still in
+  W.active = -1;
+  tReveal(); renderTable(); await tStep(id, 450);
+  const live = W.hands.some(h=>!h.surrendered && !h.bj && handInfo(h.cards).total<=21);
+  if(live) while(handInfo(W.dealer).total<17){ W.dealer.push(tDraw(true)); renderTable(); await tStep(id, 420); }
+  const dt = handInfo(W.dealer).total;
+  for(const h of W.hands){
+    if(h.surrendered || h.bj) continue;
+    const t = handInfo(h.cards).total;
+    h.res = t>21 ? "BUST" : (dt>21 || t>dt) ? "WIN" : t===dt ? "PUSH" : "LOSE";
+  }
+  W.banner = dt>21 && live ? "<small>DEALER BUSTS</small>" : "";
+  renderTable();
+}
+async function startTable(){
+  stopTable();
+  const id = W.run, s = [];
+  for(let d=0; d<6; d++) for(const su of SUITS) for(const r of RANKS) s.push({r, s:su});
+  for(let i=s.length-1; i>0; i--){ const j = rand(i+1); [s[i],s[j]] = [s[j],s[i]]; }
+  Object.assign(W, {shoe:s, dealer:[], hands:[], hidden:true, active:-1, banner:"", round:0, rounds:tRoundsTotal()});
+  Object.assign(C, {cards:[], at:0, rc:0, hist:[0], t0:performance.now(), t1:0, endless:false, shoeN:312, table:true});
+  hideFeedback();
+  document.body.classList.remove("betIntro"); // left over from Play's opening bet screen, it would hide the table
+  document.body.classList.add("watching");
+  setCountPhase("table");
+  renderTable();
+  try{
+    await tStep(id, 300);
+    while(W.round<W.rounds && W.shoe.length>=40){ // 40 cards is more than any one round can use
+      W.round++;
+      await tableRound(id);
+      await tStep(id, 1100); // a look at the results before the cards are cleared
+    }
+  }catch(e){ if(e===CANCEL) return; throw e; }
+  document.body.classList.remove("watching");
+  C.at = C.cards.length;
+  C.shoeN = C.cards.length + W.shoe.length; // the true count uses the cards still in the shoe
+  finishDeal();
+}
+function countAgain(){ C.table ? startTable() : startCount(); }
+
 /* ---------------- mode switching ---------------- */
 function setMode(m){
   mode = m;
+  stopTable();
   hideFeedback();
   document.body.classList.toggle("drill", m==="drill");
   document.body.classList.toggle("play", m==="play");
@@ -2246,6 +2610,7 @@ function setMode(m){
     S.filter = "all"; save();
     $$("#filterSeg button, #topFilter button").forEach(b=>b.classList.toggle("on", b.dataset.filter==="all"));
   }
+  if(m==="counting") S.cntN = null; // Card runs open with nothing picked
   if(m==="drill") newDrill(); else if(m==="counting") enterCounting(); else render();
   renderScore();
   if(m==="drill") requestAnimationFrame(()=>renderTrend());
@@ -2268,7 +2633,7 @@ $$("[data-start]").forEach(b=>b.addEventListener("click", ()=>chooseMode(b.datas
 $$("#cChoices .cChoice").forEach(b=>{
   const pickIt = ()=>{
     const n = b.dataset.n, was = S.cntN;
-    S.cntN = n==="custom" ? "custom" : +n; save(); renderCountSetup();
+    S.cntN = n==="custom" || n==="endless" ? n : +n; save(); renderCountSetup();
     if(n==="custom" && was!=="custom") $("#cCustom").focus();
   };
   b.addEventListener("click", pickIt);
@@ -2287,12 +2652,30 @@ $("#cCoverToggle").addEventListener("click", e=>{ S.cntShow = !S.cntShow; save()
 $("#cStart").addEventListener("click", e=>{ e.currentTarget.blur(); startCount(); });
 $("#cNext").addEventListener("click", e=>{ e.currentTarget.blur(); nextCard(); }); // blur: Space is bound too, and a focused button would fire twice
 $("#cQuit").addEventListener("click", enterCounting);
+$("#cDone").addEventListener("click", e=>{ e.currentTarget.blur(); finishDeal(); });
 $("#cMinus").addEventListener("click", ()=>stepGuess(-1));
 $("#cPlus").addEventListener("click", ()=>stepGuess(1));
 $("#cGuess").addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); revealCount(); } });
 $("#cReveal").addEventListener("click", revealCount);
-$("#cAgain").addEventListener("click", e=>{ e.currentTarget.blur(); startCount(); });
-$("#cSetupBtn").addEventListener("click", enterCounting);
+$("#cAgain").addEventListener("click", e=>{ e.currentTarget.blur(); countAgain(); });
+$("#tStart").addEventListener("click", e=>{ e.currentTarget.blur(); startTable(); });
+$("#tQuit").addEventListener("click", e=>{ e.currentTarget.blur(); openTableSetup(); });
+$("#tSetupBtn").addEventListener("click", e=>{ e.currentTarget.blur(); openTableSetup(); });
+$("#tBack").addEventListener("click", e=>{ e.currentTarget.blur(); enterCounting(); });
+$$("#tRoundsSeg button").forEach(b=>b.addEventListener("click", ()=>{
+  const v = b.dataset.rounds, was = S.tRounds;
+  S.tRounds = v==="custom" ? "custom" : +v; save(); renderCountSetup();
+  if(v==="custom" && was!=="custom") $("#tRoundsIn").focus();
+}));
+$("#tRoundsIn").addEventListener("input", ()=>{ const v = parseInt($("#tRoundsIn").value, 10); if(v>0){ S.tRoundsCustom = clampHands(v); save(); renderCountSetup(); } });
+$("#tRoundsIn").addEventListener("change", ()=>{ $("#tRoundsIn").value = clampHands(S.tRoundsCustom); });
+$("#tRoundsIn").addEventListener("keydown", e=>{ if(e.key==="Enter"){ $("#tRoundsIn").blur(); startTable(); } });
+$$("#tRoundsCustom [data-tstep]").forEach(b=>b.addEventListener("click", ()=>{
+  S.tRoundsCustom = clampHands(clampHands(S.tRoundsCustom) + +b.dataset.tstep); save(); renderCountSetup();
+}));
+$$("#tSeatsSeg button").forEach(b=>b.addEventListener("click", ()=>{ S.tSeats = +b.dataset.seats; save(); renderCountSetup(); }));
+$$("#tSpeedSeg button").forEach(b=>b.addEventListener("click", ()=>{ S.tSpeed = b.dataset.tspeed; save(); renderCountSetup(); }));
+$("#cSetupBtn").addEventListener("click", ()=>C.table ? openTableSetup() : enterCounting());
 $("#chartToggle").addEventListener("click", toggleChart);
 $("#chartToggle2").addEventListener("click", toggleChart);
 $("#hintToggle").addEventListener("click", toggleHint);
@@ -2322,6 +2705,8 @@ $("#fbClose").addEventListener("click", hideFeedback);
 $("#fbChart").addEventListener("click", ()=>openMenu(true));
 $("#menuBtn").addEventListener("click", ()=>openMenu(false));
 $("#menuClose").addEventListener("click", closeMenu);
+// MAIN MENU: leave whatever is on screen (a watched table stops) and show the start screen again
+$("#mainMenuBtn").addEventListener("click", ()=>{ closeMenu(); stopTable(); hideFeedback(); document.body.classList.add("choosing"); });
 $("#menu").addEventListener("click", e=>{ if(e.target.id==="menu") closeMenu(); });
 $("#sndBtn").addEventListener("click", ()=>{ S.sound = !S.sound; save(); renderMenu(); });
 $("#marksToggle").addEventListener("click", ()=>{ S.playMarks = !S.playMarks; save(); renderMarksToggle(); render(); });
@@ -2372,10 +2757,11 @@ document.addEventListener("keydown", e=>{
   if(mode==="counting"){ // Space / Enter: next card while dealing, otherwise the screen's main button
     if(menuOpen() || e.repeat || !(k===" " || k==="enter") || e.target.closest("button, [role=button], summary")) return;
     e.preventDefault();
-    if(C.phase==="deal") nextCard();
+    if(C.phase==="deal") (C.endless && k==="enter") ? finishDeal() : nextCard();
     else if(C.phase==="setup") startCount();
+    else if(C.phase==="tsetup") startTable();
     else if(C.phase==="guess") revealCount();
-    else if(C.phase==="result") startCount();
+    else if(C.phase==="result") countAgain();
     return;
   }
   if(k==="t" && mode==="drill"){ toggleChart(); return; }

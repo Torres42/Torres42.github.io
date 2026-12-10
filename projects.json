@@ -1,13 +1,14 @@
 [
   {
     "slug": "blackjack",
-    "title": "Blackjack Game",
-    "summary": "A playable blackjack trainer. Drill mode deals random hands and explains every decision with basic strategy and the math behind it. Play mode deals full betting rounds from a real shoe, with optional grading of your plays and card-counting practice.",
+    "title": "Blackjack Suite",
+    "summary": "A full blackjack suite with three modes and a wide variety of settings and trainers. Drill mode deals random hands and explains every decision with basic strategy and the math behind it. Play mode deals full betting rounds from a realistic shoe. Count mode trains the Hi-Lo card counting system.",
     "details": [
-      "My friends wanted to go to a casino over winter break, and I didn't want to show up guessing at the correct probabilities every hand, so I built a tool to practice with first.",
-      "The whole game is one HTML file written in plain JavaScript and CSS, with no libraries. I coded the basic strategy chart for a common table setup (dealer stands on all 17s, double after split, surrender optional) and used it to check every move. Drill mode deals random hands, which you can narrow to splits, soft totals or hard totals to practice one type of hand at a time. After each decision it explains the right play and roughly how much a mistake costs, using the odds for the shoe you picked.",
-      "Play mode deals full rounds from a shuffled 4- or 6-deck shoe with a cut card (or an endless deck), and lets you bet on up to three hands at once, with doubling, splitting and surrender. Optional settings grade each of your plays, hide the hand totals so you add them up yourself, and show a Hi-Lo running count and true count to check your own card counting against.",
-      "Accuracy, streaks, a running-score graph, and your bankroll are saved in the browser, so progress carries over between visits. The mobile browser version has a restricted UI but is still playable. This was a ton of fun to make, and I think it turned out great!"
+      "My friends wanted to go to a casino over winter break. I didn't want to show up guessing at how to play, so I built a tool to practice with first. I'm not a big gambler, but as I built the game, I became fascinated by the math and strategy behind blackjack. That led to more and more modes and settings, until it grew into a full suite of trainers and simulations of the real game. There are plenty of great resources online for learning blackjack, and I tried to make this suite the best combination of all of them!",
+      "The entire suite is one HTML file written in plain JavaScript and CSS, with no libraries. I started from a published basic strategy chart for a common table setup (dealer stands on all 17s, double after split, surrender optional). I coded it into the game so it could check every move. Drill mode deals random hands, which you can narrow to splits, soft totals, or hard totals. After each decision, it explains the right play and roughly how much a mistake costs.",
+      "Play mode deals full rounds from a shuffled 4- or 6-deck shoe with a cut card, or from an endless deck. You can bet on up to three hands at once, with doubling, splitting, and surrender. A wide range of settings lets you change the table and the training to fit what you want to practice.",
+      "Count mode flips through a run of cards at your own pace. Then it asks for your Hi-Lo running count and reveals the real one. It shows your time, a card-by-card graph of the count, and a review of every card, so you can see exactly where you slipped.",
+      "Accuracy, streaks, a score graph, and your bankroll are saved in the browser, so progress carries over between visits. The mobile version has a restricted UI but is still playable. This was a ton of fun to make, and I think it turned out great!"
     ],
     "tags": ["JavaScript", "HTML", "CSS", "Game"],
     "date": "2026-12-02",
@@ -18,7 +19,7 @@
   {
     "slug": "compare",
     "title": "Company Compare",
-    "summary": "Two tickers side by side, by year or by quarter. Company financials formatted for easy comparison. Rebuilt from a page I made for an investment research portal, running here on fictional sample data.",
+    "summary": "A financial research application that compares two tickers side by side, by year or by quarter, with company financials formatted for easy comparison. (Rebuilt from a page I made for an investment research portal, running here on fictional sample data.)",
     "details": [
       "My KMF internship started with learning about value investing through business fundamentals. When we first started analyzing 10-Ks and other financial documents, I was lost because I had no context for the values I was analyzing. My analysis became more useful once I had something to compare it to, whether it be earlier periods, competitors, or the value of the business.",
       "This is what inspired me to build a web application tab for the Watching section of their investment research portal. It allows the user to select any two tickers (or the same one), choose a yearly or quarterly report for each, and read their synthesis summary and key ratios next to each other.",
