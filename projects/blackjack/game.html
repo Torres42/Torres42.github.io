@@ -52,6 +52,28 @@
   .hudItem .k{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,.55)}
   body:not(.play) .playOnly{display:none}
   body:not(.showCount) .countOnly, body.noDeck .countOnly{display:none} /* card count: off by default, and needs a shoe */
+  /* count cover: with the switch on, each count hides under a face-down card; tap one to flip it up for a few
+     seconds. The value box keeps one width so a covered count's length can't give it away */
+  .peekable .v{position:relative;min-width:4.4em;text-align:center;transition:color 0s .11s}
+  .peekable .v::before{content:"?";position:absolute;inset:-.32em .1em;display:flex;align-items:center;justify-content:center;
+    font-size:.6em;color:var(--gold);text-shadow:0 2px 0 rgba(0,0,0,.45);border-radius:.5em;
+    background:#b3202f repeating-linear-gradient(45deg, rgba(255,255,255,.14) 0 3px, transparent 3px 7px);
+    border:.3em solid #fff;box-shadow:0 3px 0 rgba(0,0,0,.3);
+    transform:perspective(220px) rotateY(90deg);opacity:0;pointer-events:none;
+    transition:transform .22s ease-in-out, opacity 0s .22s}
+  :is(body.hideCount .hud, #countScreen.cCover) .peekable{cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
+  :is(body.hideCount .hud, #countScreen.cCover) .peekable:not(.peek) .v{color:transparent;text-shadow:none}
+  :is(body.hideCount .hud, #countScreen.cCover) .peekable:not(.peek) .v::before{transform:perspective(220px) rotateY(0);opacity:1;transition:transform .22s ease-in-out, opacity 0s}
+  @media (hover:hover){ :is(body.hideCount .hud, #countScreen.cCover) .peekable:not(.peek):hover .v::before{transform:perspective(220px) rotate(-5deg) translateY(-3px)} }
+  /* the switch: a little card slides across and turns face-down when the counts are covered */
+  .coverSw{position:relative;width:52px;height:28px;padding:0;border-radius:6px;cursor:pointer;
+    background:rgba(0,0,0,.28);border:2px solid rgba(255,255,255,.45);transition:background .2s, border-color .2s}
+  .coverSw .knob{position:absolute;top:3px;left:3px;width:16px;height:18px;border-radius:3px;background:#fff;
+    box-shadow:0 2px 0 rgba(0,0,0,.3);transition:transform .2s ease-in-out, background .2s}
+  .coverSw[aria-checked="true"]{background:rgba(242,193,78,.25);border-color:var(--gold)}
+  .coverSw[aria-checked="true"] .knob{transform:translateX(24px);outline:2px solid #fff;outline-offset:-2px;
+    background:#b3202f repeating-linear-gradient(45deg, rgba(255,255,255,.2) 0 2px, transparent 2px 4px)}
+  @media (prefers-reduced-motion:reduce){ .peekable .v::before,.coverSw,.coverSw .knob{transition:none} }
   body.play .drillOnly{display:none}
   .btn.small{font-size:10px;padding:10px 12px;min-width:0}
   .btn.danger{background:#c0392b;border-color:#c0392b;color:#fff}
@@ -278,6 +300,7 @@
   .startBtn:active{transform:translateY(1px)}
   .startBtn .sbName{font-family:var(--pixel);font-size:34px}
   .startBtn .sbDesc{font-size:16px;line-height:1.45;opacity:.85;max-width:240px}
+  @media (min-width:641px){ .startBtns{gap:32px} .startBtn{width:310px} } /* three modes fit on one row */
   @media (max-width:640px){
     #startScreen{gap:30px}
     .startTitle{font-size:24px}
@@ -285,6 +308,182 @@
     .startBtn{width:min(320px,100%);padding:26px 20px;gap:12px}
     .startBtn .sbName{font-size:24px}
     .startBtn .sbDesc{font-size:14px}
+  }
+  /* ---------- Counting mode: a counting simulator on its own screen ----------
+     #countScreen[data-phase] is setup → deal → guess → result; each .cPhase shows only in its own phase */
+  #countScreen{display:none;flex:1;min-height:0;overflow:auto;flex-direction:column;align-items:center;
+    padding:10px 20px 4vh;--cw:clamp(88px, min(13vw, 21vh), 160px)}
+  body.counting:not(.choosing) #countScreen{display:flex}
+  body.counting .stage, body.counting .drillOnly, body.counting #topFilter{display:none}
+  .cPhase{display:none;flex:1;width:100%;max-width:900px;flex-direction:column;align-items:center;justify-content:center;gap:28px}
+  #countScreen[data-phase="setup"] .cSetup, #countScreen[data-phase="deal"] .cDeal,
+  #countScreen[data-phase="guess"] .cGuess, #countScreen[data-phase="result"] .cResult{display:flex}
+  .cTitle{font-family:var(--pixel);font-size:30px;color:var(--gold);text-align:center;line-height:1.4;text-shadow:0 4px 0 rgba(0,0,0,.35)}
+  .cTitle.cBig{font-size:clamp(30px, 4.6vw, 60px);text-shadow:0 6px 0 rgba(0,0,0,.35)} /* setup screen's headline */
+  #countScreen .btn.small{font-size:11px}
+  /* Hi-Lo key: each group's ranks as a little fan of mini cards on a colored rail, with its value in a badge
+     (built by buildHiloKey()) */
+  .hiloKey{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;gap:14px 30px}
+  .hkGroup{display:flex;flex-direction:column;align-items:center;gap:0}
+  .hkCards{display:flex;align-items:flex-end;padding:0 4px 10px;border-bottom:3px solid var(--hk)}
+  .mc{width:30px;height:42px;margin-left:-9px;background:#fff;color:#1a1a1a;border-radius:4px;border:1px solid #cfcfcf;
+    box-shadow:0 2px 4px rgba(0,0,0,.35);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+    font-family:Georgia,'Times New Roman',serif;font-weight:700;font-size:14px;line-height:1;
+    transform:translateY(var(--y)) rotate(var(--r));transition:transform .2s ease-out}
+  .mc:first-child{margin-left:0}
+  .mc.red{color:#c8102e}
+  .mc small{font-size:11px;font-weight:400}
+  @media (hover:hover){ .hkGroup:hover .mc{transform:translateY(calc(var(--y) - 4px)) rotate(calc(var(--r) * 1.6))} }
+  .hkGroup b{font-family:var(--pixel);font-size:13px;color:#10261a;background:var(--hk);padding:7px 11px 6px;border-radius:0 0 8px 8px;
+    box-shadow:0 3px 0 rgba(0,0,0,.3);min-width:46px;text-align:center}
+  .hkGroup span{margin-top:8px;font-size:11px;letter-spacing:.15em;text-transform:uppercase;color:rgba(255,255,255,.7)}
+  .hk-lo{--hk:var(--good)} .hk-mid{--hk:#d9d9d9} .hk-hi{--hk:var(--bad)}
+  /* setup: a fan of face-down cards that drifts gently, with the chosen amount on a gold tag */
+  .cFan{--cw:clamp(64px, min(9vw, 14vh), 120px);position:relative;width:calc(var(--cw)*2.6);height:calc(var(--cw)*1.6);margin:6px 0 calc(var(--cw)*.3)}
+  .cFan .card{position:absolute;left:calc(50% - var(--cw)/2);bottom:0;transform-origin:50% 120%;
+    transform:rotate(calc((var(--i) - 3) * 9deg));animation:fanBreathe 3.2s ease-in-out infinite;animation-delay:calc(var(--i) * -.25s)}
+  @keyframes fanBreathe{50%{transform:rotate(calc((var(--i) - 3) * 10.5deg)) translateY(-4px)}}
+  .cFanTag{position:absolute;left:50%;bottom:-14px;transform:translateX(-50%) rotate(-3deg);z-index:2;
+    font-family:var(--pixel);font-size:16px;color:#1a1a1a;background:var(--gold);padding:9px 14px;border-radius:8px;
+    box-shadow:0 4px 0 rgba(0,0,0,.35);white-space:nowrap}
+  .cChoices{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}
+  .cChoice{width:170px;min-height:104px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+    border:3px solid rgba(255,255,255,.5);border-radius:14px;background:rgba(0,0,0,.22);color:#fff;cursor:pointer;
+    font-family:var(--sans);transition:background .15s, border-color .15s, transform .15s;padding:14px}
+  @media (hover:hover){ .cChoice:hover{background:rgba(255,255,255,.12);transform:translateY(-2px)} }
+  .cChoice.on{border-color:var(--gold);background:rgba(242,193,78,.16);box-shadow:0 0 0 3px rgba(242,193,78,.25)}
+  .cChoice b{font-family:var(--pixel);font-size:24px}
+  .cChoice span{font-size:13px;letter-spacing:.15em;text-transform:uppercase;opacity:.7}
+  .cCustomIn{display:none;align-items:center;gap:6px}
+  .cChoice.on .cCustomIn{display:flex}
+  .cChoice.on .cCustomHint{display:none}
+  .numIn{font-family:var(--pixel);font-size:16px;width:4.2em;text-align:center;padding:8px 4px;border-radius:8px;
+    border:2px solid rgba(255,255,255,.6);background:rgba(0,0,0,.35);color:#fff;-moz-appearance:textfield;appearance:textfield}
+  .numIn::-webkit-inner-spin-button, .numIn::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+  .numIn:focus{outline:none;border-color:var(--gold)}
+  .stepBtn{font-family:var(--pixel);font-size:14px;width:34px;height:34px;border-radius:8px;border:2px solid rgba(255,255,255,.6);
+    background:rgba(0,0,0,.25);color:#fff;cursor:pointer;padding:0}
+  .cSetupOpts{display:flex;flex-direction:column;align-items:center;gap:8px}
+  .cSetupOpts .optNote{margin:0;font-size:13px;color:rgba(255,255,255,.6);text-align:center}
+  .btn.huge{font-size:20px;padding:24px 56px;border-radius:14px;box-shadow:0 5px 0 rgba(0,0,0,.3)}
+  .btn.huge:active:not(:disabled){transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.3)}
+  /* deal: card counter and progress at the top, the shoe on the left, the pile in the middle, the count on the right */
+  .cDeal{justify-content:space-between;gap:18px}
+  .cTop{width:100%;display:flex;align-items:center;justify-content:space-between;gap:16px}
+  .cProgress{flex:1;max-width:420px;display:flex;flex-direction:column;align-items:center;gap:8px}
+  .cProgress .cNum{font-family:var(--pixel);font-size:13px;color:rgba(255,255,255,.85)}
+  .cProgress .cNum b{color:#fff}
+  .cBar{width:100%;height:8px;border-radius:4px;background:rgba(0,0,0,.3);overflow:hidden}
+  .cBar i{display:block;height:100%;background:var(--gold);transform-origin:left;transform:scaleX(var(--p,0));transition:transform .2s ease-out}
+  .cTop .btn{min-width:84px}
+  .cTable{flex:1;width:100%;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:clamp(16px, 5vw, 64px);min-height:calc(var(--cw)*1.4 + 40px)}
+  /* the shoe: face-down layers that thin out as the run goes on */
+  .cDeck{justify-self:end;position:relative;width:var(--cw);height:calc(var(--cw)*1.4)}
+  .cDeck .card{position:absolute;left:0;top:0;transform:translate(calc(var(--i) * -3px), calc(var(--i) * -3px))}
+  .cDeckLeft{position:absolute;left:50%;top:calc(100% + 14px);transform:translateX(-50%);font-family:var(--pixel);font-size:11px;color:rgba(255,255,255,.6);white-space:nowrap}
+  .cDeck.empty .card{opacity:.18}
+  /* the pile: each new card flies over from the shoe and turns face-up in 3D; older ones settle at random angles */
+  .cPile{position:relative;width:calc(var(--cw)*1.25);height:calc(var(--cw)*1.6);display:flex;align-items:center;justify-content:center}
+  .cPile:empty::before{content:"";width:var(--cw);height:calc(var(--cw)*1.4);border:3px dashed rgba(255,255,255,.3);border-radius:calc(var(--cw)*.08)}
+  .cc{position:absolute;left:50%;top:50%;width:var(--cw);height:calc(var(--cw)*1.4);margin:calc(var(--cw)*-.7) 0 0 calc(var(--cw)*-.5);
+    transform:translate(var(--ox,0), var(--oy,0)) rotate(var(--rot,0deg));perspective:900px}
+  .ccIn{position:relative;width:100%;height:100%;transform-style:preserve-3d}
+  .cc.new .ccIn{animation:ccFly .38s cubic-bezier(.2,.8,.3,1) both}
+  @keyframes ccFly{from{transform:translateX(var(--dx,-200px)) rotateY(180deg) rotate(-8deg)}}
+  .ccFace{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+  .ccFace.ccBack{transform:rotateY(180deg)}
+  .ccFace .card{animation:none}
+  .cc:not(.top) .card{filter:brightness(.82)}
+  /* the +1 / 0 / −1 tag that pops off the newest card */
+  .cDelta{position:absolute;left:50%;top:-6px;z-index:5;font-family:var(--pixel);font-size:18px;pointer-events:none;
+    text-shadow:0 3px 0 rgba(0,0,0,.4);animation:deltaPop .9s ease-out forwards}
+  .cDelta.lo{color:var(--good)} .cDelta.mid{color:rgba(255,255,255,.75)} .cDelta.hi{color:var(--bad)}
+  @keyframes deltaPop{0%{transform:translate(-50%,10px) scale(.6);opacity:0}25%{transform:translate(-50%,-12px) scale(1.15);opacity:1}100%{transform:translate(-50%,-34px) scale(1);opacity:0}}
+  .cLive{justify-self:start;display:flex;flex-direction:column;align-items:center;gap:10px;min-width:5em}
+  .cLive .v{font-family:var(--pixel);font-size:40px;text-shadow:0 4px 0 rgba(0,0,0,.35)}
+  .cLive .k{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,.55)}
+  .cLive.bump .v{animation:liveBump .25s ease-out}
+  @keyframes liveBump{40%{transform:scale(1.18)}}
+  .cLive .peekable{display:flex;flex-direction:column;align-items:center;gap:10px}
+  .cLiveSw{display:flex;align-items:center;gap:8px;margin-top:8px}
+  .cBottom{display:flex;flex-direction:column;align-items:center;gap:12px}
+  .cHint{font-size:13px;color:rgba(255,255,255,.55)}
+  /* guess: big stepper for the count */
+  .cGuessRow{display:flex;align-items:center;gap:16px}
+  .cGuessRow .numIn{font-size:40px;width:3.6em;padding:18px 6px;border-radius:14px;border-width:3px}
+  .cGuessRow .stepBtn{width:68px;height:68px;font-size:26px;border-radius:14px;border-width:3px}
+  .cSub{font-size:15px;color:rgba(255,255,255,.7);text-align:center;line-height:1.5}
+  /* result: your count beside the real one, which flips over */
+  .cDuel{display:flex;gap:clamp(18px, 6vw, 60px);align-items:flex-end}
+  .cDuelCol{display:flex;flex-direction:column;align-items:center;gap:12px}
+  .cDuelCol .k{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,.6)}
+  .numCard{width:var(--cw);height:calc(var(--cw)*1.4);perspective:900px}
+  .numCard .ccIn{transition:transform .6s cubic-bezier(.3,1.4,.5,1)}
+  .numCard.hidden-face .ccIn{transform:rotateY(180deg)}
+  .numFace{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:calc(var(--cw)*.08);
+    display:flex;align-items:center;justify-content:center;font-family:var(--pixel);font-size:calc(var(--cw)*.26);
+    background:#fff;color:#1a1a1a;box-shadow:0 3px 8px rgba(0,0,0,.35)}
+  .numFace.back{transform:rotateY(180deg);background:#b3202f repeating-linear-gradient(45deg, rgba(255,255,255,.14) 0 3px, transparent 3px 7px);
+    border:calc(var(--cw)*.06) solid #fff;color:var(--gold);font-size:calc(var(--cw)*.3)}
+  .numCard.ok .numFace.front{box-shadow:0 0 0 4px var(--good), 0 3px 8px rgba(0,0,0,.35)}
+  .numCard.miss .numFace.front{box-shadow:0 0 0 4px var(--bad), 0 3px 8px rgba(0,0,0,.35)}
+  .cVerdict{font-family:var(--pixel);font-size:20px;text-align:center;line-height:1.5;min-height:1.5em;opacity:0;transform:translateY(8px);transition:opacity .3s, transform .3s}
+  .cVerdict.show{opacity:1;transform:none}
+  .cVerdict.ok{color:var(--good)} .cVerdict.miss{color:var(--bad)}
+  .cStats{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 28px}
+  .cStats div{display:flex;flex-direction:column;align-items:center;gap:6px}
+  .cStats b{font-family:var(--pixel);font-size:16px}
+  .cStats span{font-size:11px;letter-spacing:.15em;text-transform:uppercase;color:rgba(255,255,255,.55)}
+  /* the run's count over time, with your answer as a dashed line */
+  .cGraph{width:min(640px,100%);background:rgba(0,0,0,.2);border-radius:12px;padding:12px 14px 8px}
+  .cGraph svg{display:block;width:100%;height:120px;overflow:visible}
+  .cGraphHead{display:flex;justify-content:space-between;font-size:12px;color:rgba(255,255,255,.6);margin-bottom:6px}
+  .cGraphHead i{font-style:normal;color:var(--gold)}
+  /* every card of the run as a mini chip, with the count after it */
+  details.cReview{width:min(640px,100%)}
+  details.cReview summary{cursor:pointer;font-family:var(--pixel);font-size:11px;color:rgba(255,255,255,.75);text-align:center;padding:8px;list-style:none}
+  details.cReview summary::-webkit-details-marker{display:none}
+  details.cReview summary::before{content:"▸ "} details.cReview[open] summary::before{content:"▾ "}
+  .cChips{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding-top:8px}
+  .cChip{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:38px}
+  .cChip .cf{font-family:Georgia,'Times New Roman',serif;font-weight:700;font-size:14px;background:#fff;color:#1a1a1a;border-radius:5px;padding:4px 5px;
+    width:100%;text-align:center;border-bottom:4px solid}
+  .cChip .cf.red{color:#c8102e}
+  .cChip.lo .cf{border-color:var(--good)} .cChip.mid .cf{border-color:#bbb} .cChip.hi .cf{border-color:var(--bad)}
+  .cChip small{font-family:var(--pixel);font-size:11px;color:rgba(255,255,255,.8)}
+  @media (max-width:640px){
+    #countScreen{--cw:clamp(70px, 22vw, 110px);padding:8px 12px 3vh}
+    .cPhase{gap:20px}
+    .cTitle{font-size:20px}
+    .cTitle.cBig{font-size:clamp(20px, 6.6vw, 30px)} /* as wide as a phone allows */
+    .cChoices{gap:10px}
+    .cChoice{width:calc(33.3% - 7px);min-width:96px;min-height:88px;padding:10px 6px}
+    .cChoice b{font-size:18px}
+    .cChoice span{font-size:11px;letter-spacing:.08em}
+    .hiloKey{gap:12px 14px}
+    .mc{width:24px;height:34px;margin-left:-6px;font-size:12px}
+    .mc small{font-size:10px}
+    .hkGroup b{font-size:11px;min-width:40px}
+    .cFan{--cw:clamp(56px, 17vw, 80px)}
+    .cChoice[data-n="custom"].on{width:100%;flex-direction:row;gap:16px;min-height:0} /* room for the stepper */
+    .cTable{grid-template-columns:auto auto auto;justify-content:center;gap:14px}
+    .cLive .v{font-size:24px}
+    .btn.huge{font-size:15px;padding:20px 30px;width:100%;max-width:340px}
+    .cGuessRow .numIn{font-size:28px;padding:14px 4px}
+    .cGuessRow .stepBtn{width:56px;height:56px;font-size:20px}
+    .cVerdict{font-size:15px}
+  }
+  @media (max-height:500px) and (orientation:landscape){
+    #countScreen{--cw:clamp(50px, 18vh, 80px)}
+    .cPhase{gap:12px}
+    .cTitle{font-size:18px}
+    .cTitle.cBig{font-size:26px}
+    .cFan{display:none}
+    .btn.huge{font-size:13px;padding:14px 30px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .cFan .card, .cc.new .ccIn, .cDelta, .cLive.bump .v{animation:none}
+    .numCard .ccIn{transition:none}
   }
   /* chip pile: one stack per chip value, shown above the Hands / Bet line on the first bet screen */
   #chipPile{display:none;align-items:flex-end;justify-content:center;gap:28px;height:170px;margin-bottom:22px}
@@ -412,6 +611,9 @@
     .hudItem{gap:4px}
     .hudItem .v{font-size:14px}
     .hudItem .k{font-size:9px}
+    .coverSw{width:34px;height:18px;border-radius:4px}
+    .coverSw .knob{top:2px;left:2px;width:10px;height:10px;border-radius:2px}
+    .coverSw[aria-checked="true"] .knob{transform:translateX(16px)}
     .btn{padding:14px 14px;font-size:11px;min-width:0}
     #table{padding-bottom:6vh}
     /* bigger cards on phones; shrink a little when several hands share the row (data-n stops at 4) */
@@ -446,6 +648,9 @@
     .hudItem{gap:2px}
     .hudItem .v{font-size:15px}
     .hudItem .k{font-size:9px}
+    .coverSw{width:36px;height:19px;border-radius:4px}
+    .coverSw .knob{top:2px;left:2px;width:11px;height:11px;border-radius:2px}
+    .coverSw[aria-checked="true"] .knob{transform:translateX(17px)}
     :root{--cw:clamp(40px, 15vh, 64px)}
     #table{padding-top:2px;padding-bottom:10px}
     .zone{gap:6px}
@@ -477,8 +682,9 @@
       <div class="hudItem drillOnly"><span class="v" id="accV">–</span><span class="k">Accuracy</span></div>
       <div class="hudItem drillOnly"><span class="v" id="streakV">0</span><span class="k">Streak</span></div>
       <div class="hudItem playOnly"><span class="v" id="bankV">$0</span><span class="k">Bank</span></div>
-      <div class="hudItem playOnly countOnly" title="Hi-Lo running count: +1 for 2–6, 0 for 7–9, −1 for 10s and Aces"><span class="v" id="rcV">0</span><span class="k">Running</span></div>
-      <div class="hudItem playOnly countOnly" title="True count: running count ÷ decks left in the shoe"><span class="v" id="tcV">0</span><span class="k">True</span></div>
+      <div class="hudItem playOnly countOnly peekable" title="Hi-Lo running count: +1 for 2–6, 0 for 7–9, −1 for 10s and Aces"><span class="v" id="rcV">0</span><span class="k">Running</span></div>
+      <div class="hudItem playOnly countOnly peekable" title="True count: running count ÷ decks left in the shoe"><span class="v" id="tcV">0</span><span class="k">True</span></div>
+      <div class="hudItem playOnly countOnly" title="Cover the counts so you keep them in your head; tap a covered count to peek"><button class="coverSw" id="coverToggle" role="switch" aria-checked="false" aria-label="Hide the counts"><span class="knob"></span></button><span class="k">Hide</span></div>
     </div>
     <div class="tbRight">
       <div id="topFilter">
@@ -498,7 +704,92 @@
     <div class="startBtns">
       <button class="startBtn" data-start="drill"><span class="sbName">DRILL</span><span class="sbDesc">Practice basic strategy one hand at a time, with an explanation after every decision.</span></button>
       <button class="startBtn" data-start="play"><span class="sbName">PLAY</span><span class="sbDesc">Bet on up to three hands against the dealer from <span class="deckDesc">a 6-deck shoe</span>, with optional grading and card counting.</span></button>
+      <button class="startBtn" data-start="counting"><span class="sbName">COUNT</span><span class="sbDesc">Practice the Hi-Lo count: flip through a run of cards, then say what the running count is.</span></button>
     </div>  </div>
+
+  <div id="countScreen" data-phase="setup">
+    <div class="cPhase cSetup">
+      <div class="cTitle cBig">CARD COUNTING</div>
+      <div class="hiloKey" id="hiloKey" role="img" aria-label="Hi-Lo values: 2 to 6 count plus one, 7 to 9 count zero, 10s and Aces count minus one"></div>
+      <div class="cFan" aria-hidden="true">
+        <div class="card back" style="--i:0"></div><div class="card back" style="--i:1"></div><div class="card back" style="--i:2"></div>
+        <div class="card back" style="--i:3"></div><div class="card back" style="--i:4"></div><div class="card back" style="--i:5"></div>
+        <div class="card back" style="--i:6"></div>
+        <div class="cFanTag" id="cFanTag">30 CARDS</div>
+      </div>
+      <div class="cChoices" id="cChoices">
+        <button class="cChoice" data-n="30"><b>30</b><span>cards</span></button>
+        <button class="cChoice" data-n="60"><b>60</b><span>cards</span></button>
+        <div class="cChoice" data-n="custom" role="button" tabindex="0"><b>CUSTOM</b>
+          <span class="cCustomHint">you pick</span>
+          <span class="cCustomIn">
+            <button class="stepBtn" data-step="-10" aria-label="10 fewer cards">-</button>
+            <input class="numIn" id="cCustom" type="number" min="1" max="312" inputmode="numeric" aria-label="Number of cards">
+            <button class="stepBtn" data-step="10" aria-label="10 more cards">+</button>
+          </span>
+        </div>
+      </div>
+      <div class="cSetupOpts">
+        <button class="btn small" id="cShowToggle">SHOW RUNNING COUNT: OFF</button>
+      </div>
+      <button class="btn primary huge" id="cStart">START</button>
+    </div>
+
+    <div class="cPhase cDeal">
+      <div class="cTop">
+        <button class="btn ghost small" id="cQuit">✕ QUIT</button>
+        <div class="cProgress">
+          <div class="cNum">CARD <b id="cAt">0</b> / <span id="cOf">30</span></div>
+          <div class="cBar"><i id="cBar"></i></div>
+        </div>
+        <span style="min-width:84px"></span>
+      </div>
+      <div class="cTable">
+        <div class="cDeck" id="cDeck"></div>
+        <div class="cPile" id="cPile"></div>
+        <div class="cLive" id="cLive">
+          <div class="peekable" title="Tap to peek while it's hidden"><span class="v" id="cRc">0</span><span class="k">Running count</span></div>
+          <div class="cLiveSw"><button class="coverSw" id="cCoverToggle" role="switch" aria-checked="false" aria-label="Hide the running count"><span class="knob"></span></button><span class="k">Hide</span></div>
+        </div>
+      </div>
+      <div class="cBottom">
+        <button class="btn primary huge" id="cNext">NEXT CARD</button>
+        <div class="cHint">or press <kbd>Space</kbd></div>
+      </div>
+    </div>
+
+    <div class="cPhase cGuess">
+      <div class="cTitle">WHAT'S THE<br>RUNNING COUNT?</div>
+      <div class="cSub" id="cGuessSub"></div>
+      <div class="cGuessRow">
+        <button class="stepBtn" id="cMinus" aria-label="Count minus one">-</button>
+        <input class="numIn" id="cGuess" type="number" inputmode="numeric" value="0" aria-label="Your running count">
+        <button class="stepBtn" id="cPlus" aria-label="Count plus one">+</button>
+      </div>
+      <button class="btn primary huge" id="cReveal">REVEAL</button>
+    </div>
+
+    <div class="cPhase cResult">
+      <div class="cDuel">
+        <div class="cDuelCol"><div class="numCard" id="cYours"><div class="ccIn"><div class="numFace front" id="cYoursV">0</div><div class="numFace back"></div></div></div><span class="k">Your count</span></div>
+        <div class="cDuelCol"><div class="numCard hidden-face" id="cActual"><div class="ccIn"><div class="numFace front" id="cActualV">0</div><div class="numFace back">?</div></div></div><span class="k">Actual count</span></div>
+      </div>
+      <div class="cVerdict" id="cVerdict"></div>
+      <div class="cStats" id="cStats"></div>
+      <div class="cGraph">
+        <div class="cGraphHead"><span>Running count, card by card</span><i id="cGraphKey">- - your answer</i></div>
+        <svg id="cGraphSvg" aria-label="Running count after each card of the run"></svg>
+      </div>
+      <details class="cReview">
+        <summary>SEE EVERY CARD</summary>
+        <div class="cChips" id="cChips"></div>
+      </details>
+      <div class="row">
+        <button class="btn primary" id="cAgain">AGAIN</button>
+        <button class="btn" id="cSetupBtn">CHANGE SETUP</button>
+      </div>
+    </div>
+  </div>
 
   <div class="stage">
   <aside id="chartPane"><div class="chartWrap">
@@ -613,6 +904,7 @@
           <div class="seg" id="modeSeg">
             <button data-mode="drill">DRILL</button>
             <button data-mode="play">PLAY</button>
+            <button data-mode="counting">COUNT</button>
           </div>
         </div>
         <div>
@@ -768,10 +1060,11 @@ const SFX = {
 };
 
 /* ---------------- persistence ---------------- */
-const DEFAULT = ()=>({stats:{hard:[0,0],soft:[0,0],pair:[0,0]}, streak:0, best:0, bank:1000, log:[], sound:true, filter:"all", numHands:1, showChart:true, showGraph:true, hintCell:true, playMarks:false, showTotals:true, surrender:false, dealerSpeed:"medium", decks:6, shoeArt:false, showCount:false, trend:[]});
+const DEFAULT = ()=>({stats:{hard:[0,0],soft:[0,0],pair:[0,0]}, streak:0, best:0, bank:1000, log:[], sound:true, filter:"all", numHands:1, showChart:true, showGraph:true, hintCell:true, playMarks:false, showTotals:true, surrender:false, dealerSpeed:"medium", decks:6, shoeArt:false, showCount:false, hideCount:false, cntN:30, cntCustom:100, cntShow:false, trend:[]});
 let S;
 try{ S = Object.assign(DEFAULT(), JSON.parse(localStorage.getItem("pixel21")||"{}")); }catch(e){ S = DEFAULT(); }
-if(![0,4,6].includes(S.decks)) S.decks = 6; // 0 = shoe off (endless deck)
+if(![0,4,6].includes(S.decks)) S.decks = 6;
+if(![30,60,"custom"].includes(S.cntN)) S.cntN = 30; // 0 = shoe off (endless deck)
 delete S.showShoe; // old name for shoeArt: dropped so saves from when the graphic defaulted to on start hidden
 const save = ()=>{ try{ localStorage.setItem("pixel21", JSON.stringify(S)); }catch(e){} }; // storage key kept so saved progress survives the rename
 
@@ -1327,7 +1620,7 @@ const P = {shoe:[], cut:0, bank:S.bank, pending:25, chipStack:[25], drop:null, h
 const PACE = 1.7; // dealing speed: higher = slower (1 = original speed)
 const sleep = ms => new Promise(r=>setTimeout(r, ms*PACE));
 // Dealer speed setting: scales only the dealer's own turn (hole-card reveal and draws). Medium = original pace.
-const DEALER_PACE = {slow:1.7, medium:1, fast:0.5};
+const DEALER_PACE = {slow:2.5, medium:1.5, fast:0.5}; // medium sits halfway between slow and fast
 const dealerPace = () => DEALER_PACE[S.dealerSpeed] || 1;
 // The shoe: S.decks full decks (4 or 6), shuffled with Fisher-Yates so every order is equally likely.
 // Cards come off the end of the array. The cut card sits 25% from the back (75% penetration): once
@@ -1385,6 +1678,14 @@ function renderCountToggle(){
   $("#countToggle").textContent = "CARD COUNT: " + (S.showCount ? "ON" : "OFF");
   $("#countToggle").disabled = !S.decks; // counting needs a real shoe
   document.body.classList.toggle("showCount", !!S.showCount);
+  renderCoverToggle();
+}
+// Count cover: hides both counts; tapping one reveals just that one for PEEK_MS, then it flips face-down again
+const PEEK_MS = 1500;
+function renderCoverToggle(){
+  $("#coverToggle").setAttribute("aria-checked", S.hideCount ? "true" : "false");
+  document.body.classList.toggle("hideCount", !!S.hideCount);
+  if(!S.hideCount) $$(".hud .peekable").forEach(el=>{ clearTimeout(el._peekT); el.classList.remove("peek"); });
 }
 function shuffleAnim(){
   const el = $("#shoe");
@@ -1782,19 +2083,170 @@ function openMenu(toChart){
 }
 function closeMenu(){ $("#menu").classList.add("hidden"); $("#clearData").hidden = false; $("#clearConfirm").hidden = true; }
 
+/* ---------------- counting mode ----------------
+   A run of cards from a freshly shuffled 6-deck shoe, flipped one at a time; at the end the player enters
+   the Hi-Lo running count and sees the real one, a graph of the count card by card, and every card. */
+const C = {phase:"setup", cards:[], at:0, rc:0, hist:[0], t0:0, t1:0};
+const CNT_MAX = 312; // one 6-deck shoe
+const clampN = n => Math.max(1, Math.min(CNT_MAX, Math.round(+n) || 1));
+const cntTotal = () => S.cntN==="custom" ? clampN(S.cntCustom) : S.cntN;
+const signed = n => n>0 ? "+"+n : n<0 ? "-"+(-n) : "0"; // plain hyphen: the pixel font has no minus sign
+const hiLoCls = d => d>0 ? "lo" : d<0 ? "hi" : "mid";
+const fmtTime = ms => { const s = Math.round(ms/1000); return s<60 ? `${s}s` : `${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`; };
+function setCountPhase(p){ C.phase = p; $("#countScreen").dataset.phase = p; $("#countScreen").scrollTop = 0; }
+function renderCountSetup(){
+  $$("#cChoices .cChoice").forEach(b=>b.classList.toggle("on", String(S.cntN)===b.dataset.n));
+  if(document.activeElement!==$("#cCustom")) $("#cCustom").value = clampN(S.cntCustom);
+  const n = cntTotal();
+  $("#cFanTag").textContent = `${n} CARD${n===1 ? "" : "S"}`;
+  $("#cShowToggle").textContent = "SHOW RUNNING COUNT: " + (S.cntShow ? "ON" : "OFF");
+}
+function enterCounting(){ setCountPhase("setup"); renderCountSetup(); }
+// in-game switch: the same face-down cover and tap-to-peek as Play's HIDE switch, kept in step with the setup setting
+function renderCountCover(){
+  $("#countScreen").classList.toggle("cCover", !S.cntShow);
+  $("#cCoverToggle").setAttribute("aria-checked", S.cntShow ? "false" : "true");
+  if(S.cntShow) $$("#countScreen .peekable").forEach(el=>{ clearTimeout(el._peekT); el.classList.remove("peek"); });
+}
+// setup's Hi-Lo key: each group's ranks fanned as mini cards above a badge with its value
+(function buildHiloKey(){
+  const groups = [["lo","+1",["2","3","4","5","6"],"2 – 6"], ["mid","0",["7","8","9"],"7 – 9"], ["hi","-1",["10","J","Q","K","A"],"10 – A"]];
+  const suits = ["S","H","C","D"];
+  $("#hiloKey").innerHTML = groups.map(([cls, val, ranks, range])=>{
+    const mid = (ranks.length-1)/2;
+    const cards = ranks.map((r, i)=>{
+      const su = suits[i % 4], off = i - mid;
+      return `<i class="mc ${su==="H"||su==="D" ? "red" : ""}" style="--r:${off*6}deg;--y:${Math.abs(off)*2}px">${r}<small>${SUIT_CH[su]}</small></i>`;
+    }).join("");
+    return `<div class="hkGroup hk-${cls}" aria-hidden="true"><div class="hkCards">${cards}</div><b>${val}</b><span>${range}</span></div>`;
+  }).join("");
+})();
+function startCount(){
+  const s = [];
+  for(let d=0; d<6; d++) for(const su of SUITS) for(const r of RANKS) s.push({r, s:su});
+  for(let i=s.length-1; i>0; i--){ const j = rand(i+1); [s[i],s[j]] = [s[j],s[i]]; }
+  Object.assign(C, {cards:s.slice(0, cntTotal()), at:0, rc:0, hist:[0], t0:0, t1:0});
+  renderCountCover();
+  $("#cPile").innerHTML = "";
+  setCountPhase("deal");
+  renderDeal();
+}
+function renderDeal(){
+  const n = C.cards.length, left = n - C.at;
+  $("#cAt").textContent = C.at;
+  $("#cOf").textContent = n;
+  $("#cBar").style.setProperty("--p", C.at/n);
+  const layers = Math.max(1, Math.ceil(6*left/n)); // the shoe thins out as the run goes on
+  $("#cDeck").innerHTML = Array.from({length:layers}, (_, i)=>`<div class="card back" style="--i:${i}"></div>`).join("")
+    + `<span class="cDeckLeft">${left} LEFT</span>`;
+  $("#cDeck").classList.toggle("empty", !left);
+  $("#cRc").textContent = signed(C.rc);
+  $("#cNext").textContent = left ? "NEXT CARD" : "ENTER COUNT";
+}
+function nextCard(){
+  if(C.phase!=="deal") return;
+  if(C.at>=C.cards.length){ finishDeal(); return; }
+  if(!C.at) C.t0 = performance.now();
+  const c = C.cards[C.at++], d = hiLo(c);
+  C.rc += d; C.hist.push(C.rc);
+  const pile = $("#cPile");
+  $$("#cPile .cc").forEach(el=>el.classList.remove("top","new"));
+  const old = $$("#cPile .cc"); if(old.length>4) old.slice(0, old.length-4).forEach(el=>el.remove()); // keep a few under the top card
+  const el = document.createElement("div");
+  el.className = "cc new top";
+  el.style.setProperty("--rot", (Math.random()*14-7).toFixed(1)+"deg");
+  el.style.setProperty("--ox", (Math.random()*12-6).toFixed(0)+"px");
+  el.style.setProperty("--oy", (Math.random()*10-5).toFixed(0)+"px");
+  const dr = $("#cDeck").getBoundingClientRect(), pr = pile.getBoundingClientRect();
+  el.style.setProperty("--dx", Math.round((dr.left+dr.width/2) - (pr.left+pr.width/2))+"px"); // fly in from the shoe
+  el.innerHTML = `<div class="ccIn"><div class="ccFace">${cardHTML({...c, fresh:false})}</div><div class="ccFace ccBack"><div class="card back"></div></div></div>`;
+  pile.appendChild(el);
+  if(S.cntShow){ // the +1/-1 tag would give a hidden count away
+    $$("#cPile .cDelta").forEach(t=>t.remove()); // fast flips: only the newest tag shows
+    const tag = document.createElement("div");
+    tag.className = "cDelta " + hiLoCls(d);
+    tag.textContent = signed(d);
+    tag.addEventListener("animationend", ()=>tag.remove());
+    pile.appendChild(tag);
+    const live = $("#cLive"); live.classList.remove("bump"); void live.offsetWidth; live.classList.add("bump");
+  }
+  SFX.flip();
+  renderDeal();
+}
+function finishDeal(){
+  C.t1 = performance.now();
+  setCountPhase("guess");
+  const n = C.cards.length;
+  $("#cGuessSub").textContent = `${n} card${n===1 ? "" : "s"} in ${fmtTime(C.t1 - C.t0)}. Count it up: what's your running count?`;
+  $("#cGuess").value = 0;
+  if(matchMedia("(hover:hover)").matches){ $("#cGuess").focus(); $("#cGuess").select(); } // no keyboard popping up on phones
+}
+function stepGuess(by){ $("#cGuess").value = (parseInt($("#cGuess").value, 10) || 0) + by; }
+function revealCount(){
+  if(C.phase!=="guess") return;
+  const guess = parseInt($("#cGuess").value, 10) || 0, real = C.rc, right = guess===real;
+  $("#cGuess").blur();
+  setCountPhase("result");
+  $("#cYoursV").textContent = signed(guess);
+  $("#cActualV").textContent = signed(real);
+  const yours = $("#cYours"), actual = $("#cActual"), verdict = $("#cVerdict");
+  yours.classList.remove("ok","miss"); actual.classList.add("hidden-face");
+  verdict.className = "cVerdict"; verdict.textContent = "";
+  // stats
+  const n = C.cards.length, ms = C.t1 - C.t0;
+  const groups = {lo:0, mid:0, hi:0}; C.cards.forEach(c=>groups[hiLoCls(hiLo(c))]++);
+  const decksLeft = (CNT_MAX - n)/52;
+  const tc = decksLeft>0 ? real/decksLeft : null;
+  const stat = (v, k) => `<div><b>${v}</b><span>${k}</span></div>`;
+  $("#cStats").innerHTML = stat(fmtTime(ms), "Time")
+    + stat(ms>0 ? Math.round(n/(ms/60000)) : "–", "Cards / min")
+    + stat(groups.lo, "2 – 6") + stat(groups.mid, "7 – 9") + stat(groups.hi, "10 – A")
+    + stat(tc===null ? "–" : Math.abs(tc)<0.05 ? "0" : signed(+tc.toFixed(1)), "True count");
+  drawCountGraph(guess);
+  $("#cChips").innerHTML = C.cards.map((c, i)=>{
+    const red = c.s==="H" || c.s==="D";
+    return `<div class="cChip ${hiLoCls(hiLo(c))}"><span class="cf ${red?"red":""}">${c.r}${SUIT_CH[c.s]}</span><small>${signed(C.hist[i+1])}</small></div>`;
+  }).join("");
+  $(".cReview").open = false;
+  // the real count's card turns over, then the verdict lands
+  setTimeout(()=>actual.classList.remove("hidden-face"), 350);
+  setTimeout(()=>{
+    yours.classList.add(right ? "ok" : "miss");
+    verdict.classList.add("show", right ? "ok" : "miss");
+    verdict.textContent = right ? "SPOT ON!" : `OFF BY ${Math.abs(guess-real)}`;
+    right ? SFX.ok() : SFX.bad();
+  }, 900);
+}
+function drawCountGraph(guess){
+  const svg = $("#cGraphSvg"), W = Math.max(200, svg.clientWidth || 600), H = 120, padL = 30, padR = 8, padT = 8, padB = 8;
+  const h = C.hist, lo = Math.min(0, guess, ...h), hi = Math.max(0, guess, ...h), span = Math.max(1, hi - lo);
+  const x = i => padL + (W - padL - padR) * (h.length>1 ? i/(h.length-1) : 0);
+  const y = v => padT + (H - padT - padB) * (hi - v)/span;
+  const pts = h.map((v, i)=>`${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+  const label = v => `<text x="${padL-6}" y="${y(v)+4}" text-anchor="end" font-size="10" fill="rgba(255,255,255,.55)" font-family="sans-serif">${signed(v)}</text>`;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.innerHTML =
+    `<line x1="${padL}" x2="${W-padR}" y1="${y(0)}" y2="${y(0)}" stroke="rgba(255,255,255,.25)" stroke-width="1"/>`
+    + `<line x1="${padL}" x2="${W-padR}" y1="${y(guess)}" y2="${y(guess)}" stroke="var(--gold)" stroke-width="2" stroke-dasharray="6 5"/>`
+    + `<polyline points="${pts}" fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`
+    + `<circle cx="${x(h.length-1)}" cy="${y(h[h.length-1])}" r="4.5" fill="#fff"/>`
+    + label(hi) + (lo!==hi ? label(lo) : "") + (0!==hi && 0!==lo ? label(0) : "");
+}
+
 /* ---------------- mode switching ---------------- */
 function setMode(m){
   mode = m;
   hideFeedback();
   document.body.classList.toggle("drill", m==="drill");
   document.body.classList.toggle("play", m==="play");
+  document.body.classList.toggle("counting", m==="counting");
   $$("#modeSeg button").forEach(t=>t.classList.toggle("on", t.dataset.mode===m));
   placeFeedback();
   if(m==="drill"){ // every switch into Drill starts on ALL hands
     S.filter = "all"; save();
     $$("#filterSeg button, #topFilter button").forEach(b=>b.classList.toggle("on", b.dataset.filter==="all"));
   }
-  if(m==="drill") newDrill(); else render();
+  if(m==="drill") newDrill(); else if(m==="counting") enterCounting(); else render();
   renderScore();
   if(m==="drill") requestAnimationFrame(()=>renderTrend());
 }
@@ -1812,6 +2264,35 @@ function chooseMode(m){
   alignChartToggle(); // the top bar was hidden while choosing, so re-measure it
 }
 $$("[data-start]").forEach(b=>b.addEventListener("click", ()=>chooseMode(b.dataset.start)));
+// counting mode
+$$("#cChoices .cChoice").forEach(b=>{
+  const pickIt = ()=>{
+    const n = b.dataset.n, was = S.cntN;
+    S.cntN = n==="custom" ? "custom" : +n; save(); renderCountSetup();
+    if(n==="custom" && was!=="custom") $("#cCustom").focus();
+  };
+  b.addEventListener("click", pickIt);
+  if(b.tagName!=="BUTTON") b.addEventListener("keydown", e=>{ if(e.target===b && (e.key==="Enter" || e.key===" ")){ e.preventDefault(); pickIt(); } });
+});
+$("#cCustom").addEventListener("input", ()=>{ const v = parseInt($("#cCustom").value, 10); if(v>0){ S.cntCustom = clampN(v); save(); renderCountSetup(); } });
+$("#cCustom").addEventListener("change", ()=>{ $("#cCustom").value = clampN(S.cntCustom); });
+$("#cCustom").addEventListener("keydown", e=>{ if(e.key==="Enter"){ $("#cCustom").blur(); startCount(); } });
+$$("#cChoices [data-step]").forEach(b=>b.addEventListener("click", e=>{
+  e.stopPropagation();
+  S.cntN = "custom";
+  S.cntCustom = clampN(clampN(S.cntCustom) + +b.dataset.step); save(); renderCountSetup();
+}));
+$("#cShowToggle").addEventListener("click", ()=>{ S.cntShow = !S.cntShow; save(); renderCountSetup(); });
+$("#cCoverToggle").addEventListener("click", e=>{ S.cntShow = !S.cntShow; save(); renderCountCover(); e.currentTarget.blur(); }); // blur: Space deals
+$("#cStart").addEventListener("click", e=>{ e.currentTarget.blur(); startCount(); });
+$("#cNext").addEventListener("click", e=>{ e.currentTarget.blur(); nextCard(); }); // blur: Space is bound too, and a focused button would fire twice
+$("#cQuit").addEventListener("click", enterCounting);
+$("#cMinus").addEventListener("click", ()=>stepGuess(-1));
+$("#cPlus").addEventListener("click", ()=>stepGuess(1));
+$("#cGuess").addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); revealCount(); } });
+$("#cReveal").addEventListener("click", revealCount);
+$("#cAgain").addEventListener("click", e=>{ e.currentTarget.blur(); startCount(); });
+$("#cSetupBtn").addEventListener("click", enterCounting);
 $("#chartToggle").addEventListener("click", toggleChart);
 $("#chartToggle2").addEventListener("click", toggleChart);
 $("#hintToggle").addEventListener("click", toggleHint);
@@ -1848,6 +2329,13 @@ $("#surrToggle").addEventListener("click", toggleSurr);
 $$("#decksSeg button").forEach(b=>b.addEventListener("click", ()=>setDecks(+b.dataset.decks)));
 $("#shoeToggle").addEventListener("click", ()=>{ S.shoeArt = !S.shoeArt; save(); renderDecks(); });
 $("#countToggle").addEventListener("click", ()=>{ S.showCount = !S.showCount; save(); renderCountToggle(); });
+$("#coverToggle").addEventListener("click", e=>{ S.hideCount = !S.hideCount; save(); renderCoverToggle(); e.currentTarget.blur(); }); // blur: Space/Enter deal, they shouldn't flip it again
+$$(".peekable").forEach(el=>el.addEventListener("click", ()=>{
+  if(el.closest("#countScreen") ? S.cntShow : !S.hideCount) return; // only a covered count peeks
+  clearTimeout(el._peekT);
+  el.classList.add("peek"); // a second tap while peeking restarts the timer
+  el._peekT = setTimeout(()=>el.classList.remove("peek"), PEEK_MS);
+}));
 $$("#speedSeg button").forEach(b=>b.addEventListener("click", ()=>{ S.dealerSpeed = b.dataset.speed; save(); renderMenu(); }));
 $("#totalsToggle").addEventListener("click",()=>{ S.showTotals = !S.showTotals; save(); renderTotalsToggle(); });
 $$("#filterSeg button, #topFilter button").forEach(b=>b.addEventListener("click", ()=>{ S.filter = b.dataset.filter; save(); renderMenu(); if(mode==="drill") newDrill(); }));
@@ -1870,15 +2358,26 @@ $("#clearYes").addEventListener("click", ()=>{
 });
 document.addEventListener("keydown", e=>{
   if(e.ctrlKey || e.metaKey || e.altKey) return;
+  if(e.target.tagName==="INPUT") return; // typing a number: the inputs handle their own Enter
   const k = e.key.toLowerCase();
   if(choosing()){
     if(k==="d") chooseMode("drill");
     else if(k==="p") chooseMode("play");
+    else if(k==="c") chooseMode("counting");
     return;
   }
   if(k==="escape"){ menuOpen() ? closeMenu() : hideFeedback(); return; }
   if(k==="c"){ menuOpen() ? closeMenu() : openMenu(true); return; }
   if(k==="m"){ menuOpen() ? closeMenu() : openMenu(false); return; }
+  if(mode==="counting"){ // Space / Enter: next card while dealing, otherwise the screen's main button
+    if(menuOpen() || e.repeat || !(k===" " || k==="enter") || e.target.closest("button, [role=button], summary")) return;
+    e.preventDefault();
+    if(C.phase==="deal") nextCard();
+    else if(C.phase==="setup") startCount();
+    else if(C.phase==="guess") revealCount();
+    else if(C.phase==="result") startCount();
+    return;
+  }
   if(k==="t" && mode==="drill"){ toggleChart(); return; }
   if(k==="g"){ toggleHint(); return; }
   if(k==="a" && mode==="drill"){ toggleGraph(); return; }
