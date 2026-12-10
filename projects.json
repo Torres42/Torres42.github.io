@@ -7,7 +7,7 @@
       "My friends wanted to go to a casino over winter break. I didn't want to show up guessing at how to play, so I built a tool to practice with first. I'm not a big gambler, but as I built the game, I became fascinated by the math and strategy behind blackjack. That led to more and more modes and settings, until it grew into a full suite of trainers and simulations of the real game. There are plenty of great resources online for learning blackjack, and I tried to make this suite the best combination of all of them!",
       "The entire suite is one HTML file written in plain JavaScript and CSS, with no libraries. I started from a published basic strategy chart for a common table setup (dealer stands on all 17s, double after split, surrender optional). I coded it into the game so it could check every move. Drill mode deals random hands, which you can narrow to splits, soft totals, or hard totals. After each decision, it explains the right play and roughly how much a mistake costs.",
       "Play mode deals full rounds from a shuffled 4- or 6-deck shoe with a cut card, or from an endless deck. You can bet on up to three hands at once, with doubling, splitting, and surrender. A wide range of settings lets you change the table and the training to fit what you want to practice.",
-      "Count mode flips through a run of cards at your own pace. Then it asks for your Hi-Lo running count and reveals the real one. It shows your time, a card-by-card graph of the count, and a review of every card, so you can see exactly where you slipped.",
+      "Count mode trains the Hi-Lo count two ways. Card runs flip through 30 cards, a full deck, a custom amount, or an endless stream at your own pace, with an optional running count you can hide and peek at. At a table deals real hands from a fresh 6-deck shoe, with your choice of hands, players, and dealer speed, while you keep the count in your head. Either way, it then asks for your running count and reveals the real one, with your time, a card-by-card graph of the count, and a review of every card, so you can see exactly where you slipped.",
       "Accuracy, streaks, a score graph, and your bankroll are saved in the browser, so progress carries over between visits. The mobile version has a restricted UI but is still playable. This was a ton of fun to make, and I think it turned out great!"
     ],
     "tags": ["JavaScript", "HTML", "CSS", "Game"],
@@ -36,8 +36,12 @@
   {
     "slug": "personal-website",
     "title": "Personal Website",
-    "summary": "About this site",
-    "links": { "About this site": "about.html" },
+    "summary": "I built this site by hand in VS Code with plain HTML, CSS, and a little JavaScript, drawing on the web development skills I picked up as an intern at KMF Investments in Summer 2026, with plenty of help from GitHub Copilot and Claude. There's no framework and no build step; the only outside library is GSAP, which runs the fade-in animations.",
+    "details": [
+      "My résumé gave the site its structure. Copilot and Claude handled the big-picture layout, and I fine-tuned the design details. The first draft was the trademark black-background, robotic-looking Claude HTML file, so I switched to the Impeccable extension's \"Night Lane\" template for a more human starting point, then stripped that down and built it back up too. It ended up plain black and white, with a little warmth in the background and maroon accents for Texas A&M, of course.",
+      "The logos come from each organization's website, and most book covers load from Open Library, except where I swapped in the edition I actually read. The book log comes from my reading app's CSV export, trimmed to title, author, genre, and date finished. It started out written straight into the HTML, but now each book is one short entry in a JSON file and the page builds the rest.",
+      "Everything here was free (except the domain name, thanks Dad!), and AI is making projects like this more accessible than ever, so I'd recommend giving one a try. Just prompt more efficiently than I did: I hit about 75% of my Copilot limit on day one. Thanks and Gig 'em!"
+    ],
     "tags": ["HTML", "CSS", "JavaScript", "JSON"],
     "date": "2026-11-30",
     "url": "about.html",

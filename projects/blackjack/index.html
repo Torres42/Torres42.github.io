@@ -23,14 +23,15 @@
     body { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; background: #165f37; }
     body::after { display: none; } /* no paper grain behind the game */
     .game { flex: 1; min-height: 0; position: relative; overflow: hidden; background: #165f37; }
-    /* Touch screens, home screen and Count mode's options pages only (body.scrollRoom, set by the script below): the game
+    /* Touch screens, Count mode's start page only (body.scrollRoom, set by the script below): the game
        keeps the full screen, with extra felt below it, so you can scroll down past the end to lift the
        bottom buttons out from under Safari's bottom toolbar. Every other page stays fixed.
        Extra room: change 140px. */
     @media (hover: none) and (pointer: coarse) {
       /* fixed pages: a band of empty felt along the bottom edge, so Safari's bottom toolbar sits over
-         felt instead of the game's buttons. Band size: change 160px. */
-      body:not(.scrollRoom) .game { margin-bottom: 160px; }
+         felt instead of the game's buttons. The home screen (body.home) is fixed too but keeps the full
+         screen, with no band. Band size: change 160px. */
+      body:not(.scrollRoom):not(.home) .game { margin-bottom: 160px; }
       html:has(body.scrollRoom), body.scrollRoom { height: auto; }
       body.scrollRoom { overflow-y: auto; padding-bottom: 140px; }
       body.scrollRoom .game { flex: none; height: 100dvh; }
@@ -53,15 +54,17 @@
     const frame = document.querySelector(".game iframe");
     frame.addEventListener("load", () => frame.contentWindow.focus());
 
-    // Scroll room only on the home screen and Count mode's options pages (run setup, table setup); back to the top elsewhere.
+    // Scroll room only on Count mode's start page; back to the top elsewhere.
+    // The home screen is marked too, so it can keep the full screen without the bottom band.
     frame.addEventListener("load", () => {
       const doc = frame.contentDocument, cs = doc.getElementById("countScreen");
       if (!cs) return;
       const update = () => {
         const home = doc.body.classList.contains("choosing");
-        const on = home || (getComputedStyle(cs).display !== "none" && ["setup", "tsetup"].includes(cs.dataset.phase));
+        const on = !home && getComputedStyle(cs).display !== "none" && cs.dataset.phase === "setup";
         if (!on && document.body.classList.contains("scrollRoom")) window.scrollTo(0, 0);
         document.body.classList.toggle("scrollRoom", on);
+        document.body.classList.toggle("home", home);
       };
       const watch = new MutationObserver(update);
       watch.observe(doc.body, { attributes: true, attributeFilter: ["class"] });
