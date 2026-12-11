@@ -10,6 +10,7 @@
       "Count mode trains the Hi-Lo count two ways. Card runs flip through 30 cards, a full deck, a custom amount, or an endless stream at your own pace, with an optional running count you can hide and peek at. At a table deals real hands from a fresh 6-deck shoe, with your choice of hands, players, and dealer speed, while you keep the count in your head. Either way, it then asks for your running count and reveals the real one, with your time, a card-by-card graph of the count, and a review of every card, so you can see exactly where you slipped.",
       "Accuracy, streaks, a score graph, and your bankroll are saved in the browser, so progress carries over between visits. The mobile version has a restricted UI but is still playable. This was a ton of fun to make, and I think it turned out great!"
     ],
+    "links": { "Hi-Lo": "https://en.wikipedia.org/wiki/Card_counting#Systems" },
     "tags": ["JavaScript", "HTML", "CSS", "Game"],
     "date": "2026-12-02",
     "url": "",
