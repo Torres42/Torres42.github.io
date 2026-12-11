@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <title>Constellation Software Research | Alexander Torres</title>
+  <meta name="theme-color" content="#ffffff">
+  <link rel="preload" href="/assets/fonts/big-shoulders-display-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/atkinson-hyperlegible-next-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/style.css">
+  <!-- Same intro pattern as the home page: hide the animated parts before first paint so they don't flash
+       fully drawn while GSAP downloads. The fade-in script removes this class once GSAP has set each
+       element's starting state. Safety net: if GSAP never arrives, show everything after 4s. -->
+  <style>
+    html.intro-pending .cs-head > *,
+    html.intro-pending .steps > li,
+    html.intro-pending .stats > .stat,
+    html.intro-pending .chart,
+    html.intro-pending .model,
+    html.intro-pending .risks .entry,
+    html.intro-pending .verdict,
+    html.intro-pending .org { visibility: hidden; }
+  </style>
+  <script>
+    document.documentElement.classList.add("intro-pending");
+    window.setTimeout(() => document.documentElement.classList.remove("intro-pending"), 4000);
+  </script>
+  <style>
+    /* This page swaps the site's maroon for a quiet navy. Only the colour roles from tokens.css are
+       overridden, so every component (nav, rules, charts, buttons) follows. Contrast: accent 9.0–10.5:1,
+       muted text 7.6–8.9:1, on white, the page ground and the shaded sections. */
+    :root {
+      --ink-200: #a3b5cc;   /* chart bars for the muted series, strong rules */
+      --color-depth-1: #e8eef6;
+      --color-text: #0e1a2b;
+      --color-text-muted: #3b4b61;
+      --color-rule: #d9e2ee;
+      --color-rule-strong: var(--ink-200);
+      --color-control-border: #637791;
+      --color-lane-line: var(--color-text);
+      --color-accent: #1d3f72;
+      --color-accent-hover: #2b5694;
+      --color-cue: var(--color-accent);
+      --color-cue-text: var(--color-accent);
+      --color-focus: var(--color-accent);
+      --color-selection: var(--color-accent);
+      --color-accent-pulse: rgba(29, 63, 114, 0.45);
+      --color-hover-tint: rgba(29, 63, 114, 0.04);
+    }
+    /* Zoom the whole page out a step: every size in tokens.css is in rem, so 90% here scales text, spacing
+       and widths together (like 90% browser zoom) and still respects a visitor's own font-size setting. */
+    html { font-size: 90%; }
+    /* Same film grain as the rest of the site (style.css), tinted slate blue instead of warm brown. */
+    body::after {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0.16 0 0 0 0 0.24 0 0 0 0 0.38 1.5 0 0 0 -0.35'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    /* Page-only layout for this case study. Apart from the colours above, every value comes from tokens.css. */
+    .cs-head { padding-block: var(--space-8) var(--space-6); }
+    .cs-head .lead { margin-top: var(--space-5); }
+    .cs-facts { margin-top: var(--space-6); max-width: calc(var(--measure) + 4rem); }
+    .cs-section { padding-block: var(--space-8); }
+    .cs-section .section-title { margin-bottom: var(--space-5); position: relative; width: fit-content; } /* glimmer box hugs the words */
+    .cs-section .prose + .prose { margin-top: var(--space-4); }    .cs-kicker { color: var(--color-text-muted); font-size: var(--type-label); font-weight: var(--weight-bold); letter-spacing: var(--tracking-label); text-transform: uppercase; margin-bottom: var(--space-2); }
+
+    /* Headline numbers */
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: var(--space-5); margin-top: var(--space-6); }
+    .stat { border-top: var(--rule-signal) solid var(--color-accent); padding-top: var(--space-3); }
+    .stat__value { font-family: var(--font-display); font-weight: var(--weight-display); font-size: var(--type-section); line-height: var(--leading-heading); font-variant-numeric: tabular-nums; }
+    .stat__label { margin-top: var(--space-1); color: var(--color-text-muted); font-size: var(--type-small); line-height: var(--leading-tight); }
+
+    /* Flywheel steps */
+    .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--space-5); margin-top: var(--space-6); list-style: none; counter-reset: step; }
+    .steps li { counter-increment: step; border-top: var(--border-hair) solid var(--color-rule-strong); padding-top: var(--space-3); }
+    .steps li::before { content: "0" counter(step); display: block; font-family: var(--font-display); font-weight: var(--weight-display); font-size: var(--type-marker); line-height: 1; color: var(--color-accent); margin-bottom: var(--space-2); }
+    .steps strong { display: block; margin-bottom: var(--space-1); }
+    .steps p { font-size: var(--type-small); color: var(--color-text-muted); }
+
+    /* Charts */
+    .chart { margin-top: var(--space-6); max-width: 52rem; }
+    .chart__title { font-weight: var(--weight-bold); }
+    .chart__note { color: var(--color-text-muted); font-size: var(--type-small); }
+    .legend { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); margin-top: var(--space-3); font-size: var(--type-small); list-style: none; }
+    .legend li { display: inline-flex; align-items: center; gap: var(--space-2); }
+    .legend i { width: 0.8rem; height: 0.8rem; border-radius: var(--radius-control); background: var(--swatch); }
+    .chart__plot { position: relative; margin-top: var(--space-3); }
+    .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+    .chart svg text { font-family: var(--font-body); fill: var(--color-text-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+    .chart svg text.val { fill: var(--color-text); font-weight: var(--weight-bold); }
+    .chart .grid { stroke: var(--color-rule); stroke-width: 1; }
+    .chart .base { stroke: var(--color-text-muted); stroke-width: 1; }
+    .chart .bar { transition: opacity var(--dur-fast) var(--ease-out); }
+    .chart .hit { fill: transparent; cursor: default; }
+    .chart .col.is-dim .bar { opacity: 0.45; }
+    .tip { position: absolute; z-index: 2; pointer-events: none; padding: var(--space-2) var(--space-3); background: var(--color-surface); border: var(--border-hair) solid var(--color-rule-strong); border-radius: var(--radius-control); font-size: var(--type-small); line-height: var(--leading-tight); white-space: nowrap; transform: translate(-50%, calc(-100% - var(--space-2))); }
+    .tip[hidden] { display: none; }
+    .tip b { display: block; margin-bottom: var(--space-1); }
+    .tip span { display: flex; align-items: center; gap: var(--space-2); font-variant-numeric: tabular-nums; }
+    .tip i { width: 0.6rem; height: 0.6rem; border-radius: var(--radius-control); background: var(--swatch); }
+    .data-table { margin-top: var(--space-3); font-size: var(--type-small); }
+    .data-table summary { cursor: pointer; color: var(--color-accent); width: fit-content; }
+    table { border-collapse: collapse; margin-top: var(--space-3); font-variant-numeric: tabular-nums; }
+    th, td { padding: var(--space-1) var(--space-4) var(--space-1) 0; border-bottom: var(--border-hair) solid var(--color-rule); text-align: right; }
+    th:first-child, td:first-child { text-align: left; }
+    th { color: var(--color-text-muted); font-weight: var(--weight-regular); }
+
+    /* Growth section: text and chart on the left, the org chart in the space to their right. */
+    .growth-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(18rem, 23rem); gap: var(--space-7); align-items: stretch; }
+    .growth-layout .chart { max-width: none; }
+    /* The org panel is as tall as the column beside it; the group list takes the spare height. */
+    .org { display: flex; flex-direction: column; padding: var(--space-5); background: var(--color-surface); border: var(--border-hair) solid var(--color-rule-strong); }
+    .org__root { display: grid; gap: var(--space-1); padding: var(--space-3) var(--space-4); background: var(--color-accent); color: var(--color-on-accent); }
+    .org__root strong { font-family: var(--font-display); font-weight: var(--weight-display); font-size: var(--type-title); line-height: 1; text-transform: uppercase; letter-spacing: var(--tracking-display); }
+    .org__root span { font-size: var(--type-label); line-height: var(--leading-tight); }
+    /* The tree: a spine down from the head office and a short branch to each group. Each row draws its own
+       piece of the spine (the last row's stops at its branch), so the rows can grow to share the height. */
+    .org__groups { --branch: calc(var(--space-3) + var(--type-title) * 0.6); flex: 1; display: flex; flex-direction: column; list-style: none; margin-left: var(--space-4); padding: var(--space-2) 0 0 var(--space-5); position: relative; }
+    .org__groups::before { content: ""; position: absolute; left: 0; top: 0; height: var(--space-2); border-left: 2px solid var(--color-accent); }
+    .org__groups li { flex: 1 1 auto; position: relative; padding: var(--space-3); transition: background-color var(--dur-fast) var(--ease-out); }
+    .org__groups li:hover { background: color-mix(in srgb, var(--color-accent) 7%, transparent); }
+    .org__groups li + li { border-top: var(--border-hair) solid var(--color-rule); }
+    .org__groups li::before { content: ""; position: absolute; left: calc(-1 * var(--space-5)); top: var(--branch); width: var(--space-5); border-top: 2px solid var(--color-accent); }
+    .org__groups li::after { content: ""; position: absolute; left: calc(-1 * var(--space-5)); top: 0; bottom: 0; border-left: 2px solid var(--color-accent); }
+    .org__groups li:last-child::after { bottom: auto; height: var(--branch); }
+    .org__groups strong { display: block; font-family: var(--font-display); font-weight: var(--weight-display); font-size: var(--type-title); line-height: 1.2; text-transform: uppercase; letter-spacing: var(--tracking-display); }
+    .org__groups span { display: block; margin-top: var(--space-1); color: var(--color-text-muted); font-size: var(--type-label); line-height: var(--leading-body); }
+    .org__foot { margin-top: var(--space-4); color: var(--color-text-muted); font-size: var(--type-label); line-height: var(--leading-tight); }
+    @media (max-width: 64rem) { .growth-layout { grid-template-columns: minmax(0, 1fr); gap: var(--space-6); } .org { max-width: 32rem; } }
+    @media (prefers-reduced-motion: reduce) { .org__groups li { transition: none; } }
+
+    .adjust { margin-top: var(--space-5); padding-left: var(--space-5); max-width: var(--measure); }
+    .adjust li { margin-top: var(--space-2); }
+    .adjust li::marker { color: var(--color-accent); font-weight: var(--weight-bold); }
+
+    /* Valuation model */
+    .model { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-7); align-items: stretch; } /* result box runs the full height of the text and sliders */
+    .scenarios { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-block: var(--space-5); }
+    .scenarios .btn { min-height: 2.5rem; padding-inline: var(--space-4); font-size: var(--type-small); }
+    .scenarios .btn[aria-pressed="true"] { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-on-accent); }
+    .sliders { display: grid; gap: var(--space-5); }
+    .slider__row { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); }
+    .slider__row output { font-weight: var(--weight-bold); font-variant-numeric: tabular-nums; }
+    .slider input { width: 100%; accent-color: var(--color-accent); margin-top: var(--space-2); }
+    .slider input:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
+    .slider__help { margin-top: var(--space-1); color: var(--color-text-muted); font-size: var(--type-label); }
+    .result { padding: var(--space-6); background: var(--color-surface); border: var(--border-hair) solid var(--color-rule-strong); }
+    .result__big { font-family: var(--font-display); font-weight: var(--weight-display); font-size: var(--type-page); line-height: var(--leading-display); font-variant-numeric: tabular-nums; }
+    .result__gap { margin-top: var(--space-2); font-size: var(--type-lead); font-weight: var(--weight-bold); }
+    .result__gap.is-down { color: var(--color-text); }
+    .result__gap.is-up { color: var(--color-accent); }
+    .result .facts { margin-top: var(--space-5); }
+    .result table { width: 100%; }
+    .table-scroll { overflow-x: auto; }
+    .result__warn { margin-top: var(--space-3); color: var(--color-accent); font-size: var(--type-small); font-weight: var(--weight-bold); }
+
+    /* Risks */
+    .risks { margin-top: var(--space-5); }
+    .risks .entry { padding-block: var(--space-5); }
+    .risks .entry__marker { color: var(--color-accent); }
+
+    .verdict { margin-top: var(--space-6); padding: var(--space-6); background: var(--color-surface); border-left: var(--rule-signal) solid var(--color-accent); max-width: calc(var(--measure) + 4rem); }
+    .verdict__rating { font-family: var(--font-display); font-weight: var(--weight-display); font-size: var(--type-callout); line-height: var(--leading-heading); text-transform: uppercase; margin-bottom: var(--space-3); }
+    .disclaimer { margin-top: var(--space-7); color: var(--color-text-muted); font-size: var(--type-small); max-width: var(--measure); }
+
+    @media (max-width: 56rem) { .model { grid-template-columns: minmax(0, 1fr); gap: var(--space-6); } }
+    @media (max-width: 40rem) { .result { padding: var(--space-5) var(--space-4); } .result table { font-size: var(--type-label); } .result th, .result td { padding-right: var(--space-2); } }
+    @media (prefers-reduced-motion: reduce) { .chart .bar { transition: none; } }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#content">Skip to content</a>
+  <!-- Absolute paths (leading /) so these links work from inside /projects/<slug>/ -->
+  <header class="site-nav">
+    <div class="lane-wrap site-nav__inner">
+      <a href="/index.html#top" class="wordmark" aria-label="Alexander Torres, home">AT</a>
+      <nav class="site-nav__links" aria-label="Main navigation">
+        <a href="/index.html#experience">Experience</a>
+        <a href="/index.html#involvement">Involvement</a>
+        <a href="/index.html#skills">Skills</a>
+        <a href="/index.html#contact">Contact</a>
+        <a href="/projects.html" aria-current="page">Projects</a>
+        <a href="/reading.html">Reading</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="content">
+    <!-- ============ Intro ============ -->
+    <section class="lane-wrap cs-head">
+      <p class="cs-kicker">Equity research · Summer 2026</p>
+      <h1 class="page-title">Constellation Software</h1>
+      <p class="lead">During my <a href="/index.html#experience">KMF Investments</a> internship, my co-intern <a href="https://www.linkedin.com/in/jake-osborn-77b849379/" target="_blank" rel="noopener noreferrer">Jake Osborn<span class="sr-only"> (opens in a new tab)</span></a> and I spent the summer researching Constellation Software (TSX: CSU) and pitched it to the team. This page condenses our deck and models: how the business works, why its reported profit understates the cash it makes, what we think it's worth, and what could go wrong.</p>
+      <dl class="facts cs-facts">
+        <div><dt>Company</dt><dd>Constellation Software Inc. (TSX: CSU, OTC: CNSWF)</dd></div>
+        <div><dt>Team</dt><dd>Alexander Torres &amp; Jake Osborn</dd></div>
+        <div><dt>Work</dt><dd>20-slide pitch deck, 10-year financial model, two-stage owner's earnings valuation</dd></div>
+        <div><dt>Sources</dt><dd>Annual and quarterly filings, Mark Leonard's shareholder letters (2006–2021), the 2026 annual meeting, Morningstar data</dd></div>
+      </dl>
+    </section>
+
+    <div class="lane-wrap"><div class="lane-line"></div></div>
+
+    <!-- ============ Business ============ -->
+    <section class="lane-wrap cs-section" aria-labelledby="biz-heading">
+      <h2 class="section-title" id="biz-heading">The business</h2>
+      <p class="prose">Constellation buys small software companies that each serve one narrow industry, such as transit agencies, marinas, dental offices or local governments, and keeps them forever. The software is essential to each customer's daily work but a tiny share of its budget, so customers rarely leave. Constellation uses the cash those businesses make to buy the next one.</p>
+      <ol class="steps" role="list">
+        <li><strong>Acquire niche software</strong><p>Small vertical-market businesses with high switching costs, too small to interest other acquirers.</p></li>
+        <li><strong>Customers stay</strong><p>Mission-critical systems sit deep in daily workflows; about 75% of revenue recurs. Many regulatory motes.</p></li>
+        <li><strong>Generate cash</strong><p>Recurring, high-margin revenue turns into free cash flow with little reinvestment needed.</p></li>
+        <li><strong>Reinvest and repeat</strong><p>Cash goes into the next acquisition, run by six decentralized operating groups and a 14-person head office.</p></li>
+      </ol>
+      <div class="stats">
+        <div class="stat"><div class="stat__value">1,200+</div><div class="stat__label">businesses acquired, almost none ever sold</div></div>
+        <div class="stat"><div class="stat__value">~100</div><div class="stat__label">acquisitions a year, across 100+ countries</div></div>
+        <div class="stat"><div class="stat__value">4–5%</div><div class="stat__label">yearly customer attrition, implying 20+ year customer lifetimes</div></div>
+        <div class="stat"><div class="stat__value">20%+</div><div class="stat__label">yearly compounding since the 2006 IPO, with no new shares issued</div></div>
+      </div>
+    </section>
+
+    <!-- ============ Earnings ============ -->
+    <section class="depth-1">
+      <div class="lane-wrap cs-section" aria-labelledby="earn-heading">
+        <h2 class="section-title" id="earn-heading">Profit on paper vs. real cash</h2>
+        <p class="prose">Accounting rules make Constellation amortize every customer base it buys, as if those customers were steadily disappearing. With only 4–5% of customers leaving each year, that charge is mostly a "pretend" expense. To estimate real earning power, we made four adjustments:</p>
+        <ol class="adjust">
+          <li>Add back amortization of acquired intangibles.</li>
+          <li>Remove accounting noise from the Topicus spin-out.</li>
+          <li>Count only the taxes actually paid in cash.</li>
+          <li>Subtract the share of Topicus and Lumine owned by outside shareholders.</li>
+        </ol>
+        <p class="prose" style="margin-top: var(--space-4)">That lands close to the company's own measure, free cash flow available to shareholders (FCFA2S). In 2025 it was <strong>$1,683M against $512M of net income: 3.3× larger.</strong></p>
+
+        <figure class="chart" id="chart-earnings">
+          <figcaption>
+            <div class="chart__title">Net income vs. free cash flow to shareholders, 2019–2025</div>
+            <div class="chart__note">US$ millions</div>
+          </figcaption>
+          <ul class="legend" aria-hidden="true">
+            <li><i style="--swatch: var(--ink-200)"></i>Net income (GAAP)</li>
+            <li><i style="--swatch: var(--color-accent)"></i>FCFA2S</li>
+          </ul>
+          <div class="chart__plot"></div>
+          <details class="data-table"><summary>Show the numbers</summary></details>
+        </figure>
+      </div>
+    </section>
+
+    <!-- ============ Growth ============ -->
+    <section class="lane-wrap cs-section" aria-labelledby="growth-heading">
+      <h2 class="section-title" id="growth-heading">How much growth is bought?</h2>
+      <div class="growth-layout">
+      <div class="growth-main">
+      <p class="prose">This became the key question of our research. Reported revenue grew 14–30% a year from 2020 to 2025, but Constellation's own FX-adjusted organic growth was only about 3%. Roughly 80–90% of each year's growth came from acquisitions. If the deals stop, so does most of the growth, so any valuation that assumes more than ~3% growth is really a bet on continued acquisitions at good prices.</p>
+
+      <figure class="chart" id="chart-growth">
+        <figcaption>
+          <div class="chart__title">Reported revenue growth vs. organic growth, 2020–2025</div>
+          <div class="chart__note">Year-over-year, %; organic growth is the company's FX-adjusted figure</div>
+        </figcaption>
+        <ul class="legend" aria-hidden="true">
+          <li><i style="--swatch: var(--ink-200)"></i>Organic growth</li>
+          <li><i style="--swatch: var(--color-accent)"></i>Reported revenue growth</li>
+        </ul>
+        <div class="chart__plot"></div>
+        <details class="data-table"><summary>Show the numbers</summary></details>
+      </figure>
+
+      <p class="prose" style="margin-top: var(--space-6)">The worry with buying growth is that you eventually overpay for weaker businesses. We checked for that in the margins. Revenue grew from $2.1B in 2016 to $11.6B in 2025, and gross margin stayed between 35% and 38% every year. Hundreds of acquisitions haven't diluted the quality of the portfolio, at least not yet.</p>
+      </div>
+
+      <!-- Stylized org chart: head office on top, the six operating groups below it, each with all its markets.
+           It stretches to the height of the text and chart beside it, and the groups share that height. -->
+      <aside class="org" aria-labelledby="org-title">
+        <p class="cs-kicker" id="org-title">Sub-Groups</p>
+        <div class="org__root">
+          <strong>Constellation Software</strong>
+          <span>14-person head office that allocates the capital</span>
+        </div>
+        <ul class="org__groups" role="list">
+          <li><strong>Volaris</strong><span>Agri-food · Bio sciences · Cultural collections management · Education · Justice · Marine · People transportation · Retail · Asset management &amp; logistics · Communication &amp; media · Drinks · Financial services · Library management · Non-profit · Rental management</span></li>
+          <li><strong>Harris</strong><span>Utilities · Public safety &amp; justice · Education · Healthcare · Local &amp; county government · Property management</span></li>
+          <li><strong>Jonas</strong><span>Hospitality · Clubs &amp; resorts · Spa &amp; fitness · Construction · Payments · Moving &amp; storage</span></li>
+          <li><strong>Vela</strong><span>Mining, oil &amp; gas, aerospace · Manufacturing &amp; supply chain · Public housing · Financial services · Travel · Retail &amp; dealerships</span></li>
+          <li><strong>Perseus</strong><span>Homebuilders · Dealerships · Real estate brokers &amp; agents · Pulp &amp; paper · Leasing &amp; financing · Pharmaceutical manufacturing</span></li>
+          <li><strong>Topicus</strong><span>Government · Real estate · Healthcare · Automotive · Finance · Retail · Legal</span></li>
+        </ul>
+        <p class="org__foot">Each group buys and runs its own businesses, so hundreds of small companies sit under these six.</p>
+      </aside>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><div class="stat__value">$2.1B → $11.6B</div><div class="stat__label">revenue, 2016 to 2025</div></div>
+        <div class="stat"><div class="stat__value">35–38%</div><div class="stat__label">gross margin range over the same ten years</div></div>
+        <div class="stat"><div class="stat__value">~3%</div><div class="stat__label">typical FX-adjusted organic growth</div></div>
+      </div>
+    </section>
+
+    <!-- ============ Valuation ============ -->
+    <section class="depth-1">
+      <div class="lane-wrap cs-section" aria-labelledby="val-heading">
+        <h2 class="section-title" id="val-heading">Valuation Model</h2>
+        <!-- The intro text sits in the left column with the controls, so the result panel starts level with it. -->
+        <div class="model">
+          <div>
+        <p class="prose">We valued Constellation on <strong>owner's earnings</strong>: net income plus depreciation and amortization, minus maintenance capex. That came to <strong>$1,901M</strong> for 2025. We grew that for five years, then applied a long-term growth rate, and discounted everything at a flat <strong>10% hurdle rate</strong>, the minimum return we'd want as owners, rather than a beta-based WACC. Cash is added at the end; debt isn't subtracted because the cash flows are already after interest.</p>
+        <p class="prose">Our three cases differ only in growth. Pick one, or move the sliders to test your own view.</p>
+            <div class="scenarios" role="group" aria-label="Scenario presets">
+              <button type="button" class="btn" data-preset="bear" aria-pressed="false">Bear</button>
+              <button type="button" class="btn" data-preset="base" aria-pressed="true">Base</button>
+              <button type="button" class="btn" data-preset="bull" aria-pressed="false">Bull</button>
+            </div>
+            <p class="chart__note" id="preset-note"></p>
+            <div class="sliders" style="margin-top: var(--space-5)">
+              <div class="slider">
+                <div class="slider__row"><label for="g1">Growth in year 1</label><output for="g1" id="g1-out"></output></div>
+                <input type="range" id="g1" min="0" max="25" step="0.5">
+                <p class="slider__help">Owner's earnings growth next year</p>
+              </div>
+              <div class="slider">
+                <div class="slider__row"><label for="fade">Yearly slowdown</label><output for="fade" id="fade-out"></output></div>
+                <input type="range" id="fade" min="0" max="5" step="0.5">
+                <p class="slider__help">Percentage points growth falls each year (never below long-term growth)</p>
+              </div>
+              <div class="slider">
+                <div class="slider__row"><label for="gt">Long-term growth</label><output for="gt" id="gt-out"></output></div>
+                <input type="range" id="gt" min="0" max="6" step="0.5">
+                <p class="slider__help">Growth forever after year 5</p>
+              </div>
+              <div class="slider">
+                <div class="slider__row"><label for="r">Hurdle rate</label><output for="r" id="r-out"></output></div>
+                <input type="range" id="r" min="7" max="15" step="0.5">
+                <p class="slider__help">The return we require to own the stock</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="result" aria-live="polite">
+            <p class="cs-kicker">Intrinsic value per share</p>
+            <div class="result__big" id="iv">—</div>
+            <p class="result__gap" id="gap"></p>
+            <p class="result__warn" id="warn" hidden>Long-term growth must be below the hurdle rate.</p>
+            <dl class="facts">
+              <div><dt>Market price</dt><dd>$1,960 (CNSWF, Jul 26, 2026)</dd></div>
+              <div><dt>Equity value</dt><dd id="ev">—</dd></div>
+              <div><dt>Implied multiple</dt><dd id="mult">—</dd></div>
+            </dl>
+            <div class="table-scroll"><table aria-label="Projected owner's earnings">
+              <thead><tr><th>Year</th><th>Growth</th><th>Owner's earnings</th><th>Present value</th></tr></thead>
+              <tbody id="proj"></tbody>
+            </table></div>
+            <p class="chart__note" style="margin-top: var(--space-2)">US$ millions. Terminal value follows our spreadsheet's convention.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ Risks ============ -->
+    <section class="lane-wrap cs-section" aria-labelledby="risk-heading">
+      <h2 class="section-title" id="risk-heading">What could go wrong</h2>
+      <div class="entries risks">
+        <article class="entry">
+          <div class="entry__marker">01</div>
+          <div>
+            <h3 class="entry__title">Mark Leonard's departure</h3>
+            <p class="entry__body">The founder stepped down as President in October 2025 for health reasons, and Mark Miller took over. The stock fell sharply alongside fears about AI. That reaction is revealing: the operating businesses are decentralized, but capital allocation arguably ran through one person.</p>
+          </div>
+        </article>
+        <article class="entry">
+          <div class="entry__marker">02</div>
+          <div>
+            <h3 class="entry__title">AI and switching costs</h3>
+            <p class="entry__body">The moat is switching costs. If AI makes rebuilding and migrating software cheap, that wall gets lower for every business Constellation owns. The same tools could let it modernize a thousand products at once. The question is who uses AI faster, and whether a decentralized company with no central AI plan can keep up.</p>
+          </div>
+        </article>
+        <article class="entry">
+          <div class="entry__marker">03</div>
+          <div>
+            <h3 class="entry__title">Rising acquisition prices</h3>
+            <p class="entry__body">Small deals used to cost 5–7× EBITDA; competition from private equity and copycat roll-ups pushes larger deals toward 15–20×. Constellation can either hold its price discipline and deploy less cash, or pay up and accept lower returns. Since 2022 it has also leaned on debt to fund deals, not only operating cash.</p>
+          </div>
+        </article>
+        <article class="entry">
+          <div class="entry__marker">04</div>
+          <div>
+            <h3 class="entry__title">Currency</h3>
+            <p class="entry__body">Reported growth rose from 0% in Q1 2025 to 6% in Q1 2026, which looks like a reacceleration. FX-adjusted growth stayed at 2–4%; a weaker U.S. dollar did much of the work.</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ============ Verdict ============ -->
+    <section class="depth-1">
+      <div class="lane-wrap cs-section" aria-labelledby="verdict-heading">
+        <h2 class="section-title" id="verdict-heading">Our conclusion</h2>
+        <div class="verdict">
+          <p class="verdict__rating">Optimistic wait and watch</p>
+          <p>Constellation is an exceptional business with durable moats and a long record of disciplined capital allocation. But at $1,960 our base case shows about 6% downside to intrinsic value (bear −35%, bull +8%), and the upside depends on acquisitions staying both plentiful and cheap through a leadership change and the arrival of AI. We'd want more conviction on those questions before buying.</p>
+        </div>
+
+        <h3 class="entry__title" style="margin-top: var(--space-8)">How we got here</h3>
+        <p class="prose" style="margin-top: var(--space-3)">Our first draft looked polished but leaned on claims. A review in July pushed us to back every big statement with data, to adjust earnings instead of taking GAAP at face value, to replace WACC with a hurdle rate, and above all to ask whether the strategy still works at today's size. The organic-growth breakdown and the owner's earnings model above came out of that second pass.</p>
+        <p class="prose" style="margin-top: var(--space-3)">Primary sources are on Constellation's <a href="https://www.csisoftware.com/investor-relations/" target="_blank" rel="noopener noreferrer">investor relations site<span class="sr-only"> (opens in a new tab)</span></a>, including Mark Leonard's shareholder letters.</p>
+
+        <p class="disclaimer">Built from public information for educational purposes during an internship. Not investment advice. Figures in U.S. dollars; prices and models as of July 2026.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="lane-wrap">© <span id="year"></span> · Alexander Torres</div>
+  </footer>
+
+  <a href="/about.html" class="site-tool" aria-label="About the site">
+    <img src="/assets/logos/wrench.png" alt="" width="38" height="38">
+    <span class="site-tool__label" aria-hidden="true">About the site</span>
+  </a>
+
+  <script>
+    document.getElementById("year").textContent = new Date().getFullYear();
+
+    /* ---------------- Grouped bar chart (plain SVG, no libraries) ---------------- */
+    const NS = "http://www.w3.org/2000/svg";
+    const el = (name, attrs = {}, text) => {
+      const node = document.createElementNS(NS, name);
+      for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+      if (text !== undefined) node.textContent = text;
+      return node;
+    };
+
+    function barChart(figure, { labels, series, format, ticks, label }) {
+      const plot = figure.querySelector(".chart__plot");
+      // Draw at the plot's real width (capped) so axis text stays 12px on phones.
+      const W = Math.min(720, Math.max(300, plot.clientWidth || 720)), H = W < 500 ? 240 : 300, m = { t: 24, r: 8, b: 32, l: 48 };
+      const iw = W - m.l - m.r, ih = H - m.t - m.b;
+      const lo = Math.min(0, ticks[0]), hi = ticks[ticks.length - 1];
+      const y = (v) => m.t + ih - ((v - lo) / (hi - lo)) * ih;
+      const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": label });
+
+      ticks.forEach((t) => {
+        svg.append(el("line", { x1: m.l, x2: W - m.r, y1: y(t), y2: y(t), class: t === 0 ? "base" : "grid" }));
+        svg.append(el("text", { x: m.l - 8, y: y(t) + 4, "text-anchor": "end" }, format(t)));
+      });
+
+      const band = iw / labels.length, gap = 2;
+      const barW = Math.min(28, (band * 0.6 - gap) / series.length);
+      const groupW = barW * series.length + gap * (series.length - 1);
+      const tip = document.createElement("div");
+      tip.className = "tip"; tip.hidden = true;
+
+      labels.forEach((lab, i) => {
+        const g = el("g", { class: "col" });
+        const valueLabels = [];
+        const x0 = m.l + band * i + (band - groupW) / 2;
+        series.forEach((s, j) => {
+          const v = s.values[i];
+          const x = x0 + j * (barW + gap);
+          const top = Math.min(y(v), y(0)), h = Math.max(1, Math.abs(y(v) - y(0)));
+          // Rounded only at the data end, square at the baseline.
+          const r = Math.min(4, h, barW / 2);
+          const up = v >= 0;
+          const d = up
+            ? `M${x},${y(0)} V${top + r} Q${x},${top} ${x + r},${top} H${x + barW - r} Q${x + barW},${top} ${x + barW},${top + r} V${y(0)} Z`
+            : `M${x},${y(0)} V${top + h - r} Q${x},${top + h} ${x + r},${top + h} H${x + barW - r} Q${x + barW},${top + h} ${x + barW},${top + h - r} V${y(0)} Z`;
+          g.append(el("path", { d, class: "bar", fill: s.color }));
+          if (s.labelLast && i === labels.length - 1) {
+            // The left bar's label hangs to the left so a taller neighbour never covers it.
+            const left = j === 0 && series.length > 1;
+            valueLabels.push(el("text", { x: left ? x + barW : x + barW / 2, y: up ? top - 6 : top + h + 14, "text-anchor": left ? "end" : "middle", class: "val" }, format(v)));
+          }
+        });
+        g.append(...valueLabels);
+        g.append(el("text", { x: m.l + band * i + band / 2, y: H - 10, "text-anchor": "middle" }, lab));
+        const hit = el("rect", { x: m.l + band * i, y: m.t, width: band, height: ih, class: "hit" });
+        g.append(hit);
+        hit.addEventListener("pointerenter", () => {
+          svg.querySelectorAll(".col").forEach((c) => c.classList.toggle("is-dim", c !== g));
+          tip.innerHTML = `<b>${lab}</b>` + series.map((s) =>
+            `<span><i style="--swatch:${s.color}"></i>${s.name}: ${format(s.values[i])}</span>`).join("");
+          const box = svg.getBoundingClientRect(), scale = box.width / W;
+          const peak = Math.min(...series.map((s) => y(Math.max(0, s.values[i]))));
+          tip.hidden = false;
+          // Keep the tooltip inside the chart at the left and right edges.
+          const half = tip.offsetWidth / 2;
+          const cx = (m.l + band * i + band / 2) * scale;
+          tip.style.left = `${Math.min(Math.max(cx, half), box.width - half)}px`;
+          tip.style.top = `${peak * scale}px`;
+        });
+        svg.append(g);
+      });
+      svg.addEventListener("pointerleave", () => {
+        tip.hidden = true;
+        svg.querySelectorAll(".col").forEach((c) => c.classList.remove("is-dim"));
+      });
+      plot.append(svg, tip);
+
+      // Table view of the same numbers.
+      const rows = labels.map((lab, i) => `<tr><td>${lab}</td>${series.map((s) => `<td>${format(s.values[i])}</td>`).join("")}</tr>`).join("");
+      figure.querySelector(".data-table").insertAdjacentHTML("beforeend",
+        `<table><thead><tr><th>Year</th>${series.map((s) => `<th>${s.name}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table>`);
+    }
+
+    const css = getComputedStyle(document.documentElement);
+    const MUTED = css.getPropertyValue("--ink-200").trim();
+    const ACCENT = css.getPropertyValue("--color-accent").trim();
+    const money = (v) => `$${v.toLocaleString("en-US")}`;
+
+    barChart(document.getElementById("chart-earnings"), {
+      label: "Bar chart: net income vs. free cash flow to shareholders, 2019 to 2025. In 2025, net income was $512 million and FCFA2S was $1,683 million.",
+      labels: ["2019", "2020", "2021", "2022", "2023", "2024", "2025"],
+      series: [
+        { name: "Net income", color: MUTED, values: [333, 436, 310, 512, 565, 731, 512], labelLast: true },
+        { name: "FCFA2S", color: ACCENT, values: [590, 989, 883, 853, 1160, 1472, 1683], labelLast: true }
+      ],
+      ticks: [0, 500, 1000, 1500, 2000],
+      format: money
+    });
+
+    barChart(document.getElementById("chart-growth"), {
+      label: "Bar chart: reported revenue growth vs. FX-adjusted organic growth, 2020 to 2025. Reported growth ranged from 14 to 30 percent; organic growth from minus 3 to 5 percent.",
+      labels: ["2020", "2021", "2022", "2023", "2024", "2025"],
+      series: [
+        { name: "Organic", color: MUTED, values: [-3, 5, 3, 5, 2, 3], labelLast: true },
+        { name: "Reported", color: ACCENT, values: [13.7, 28.6, 29.7, 27.0, 19.7, 15.5], labelLast: true }
+      ],
+      ticks: [-5, 0, 10, 20, 30],
+      format: (v) => `${Number.isInteger(v) ? v : v.toFixed(1)}%`
+    });
+
+    /* ---------------- Owner's earnings model ----------------
+       Mirrors our spreadsheet (CNSWF Valuation, Jul 26, 2026):
+       years 1-5 grow owner's earnings and discount them; the terminal value is
+       year-5 earnings / (hurdle - long-term growth), discounted six periods; cash is added. */
+    const BASE_OE = 1901, CASH = 3089, SHARES = 21.19153, PRICE = 1960;
+    const PRESETS = {
+      bear: { g1: 2.5, fade: 0, gt: 2.5, r: 10, note: "No more acquisitions: earnings grow 2.5% a year, about the organic rate." },
+      base: { g1: 15, fade: 2, gt: 3, r: 10, note: "Today's ~15% growth slows by 2 points a year, then settles at 3%." },
+      bull: { g1: 15, fade: 0, gt: 3, r: 10, note: "15% growth holds for five years, then settles at 3%." }
+    };
+    const ids = ["g1", "fade", "gt", "r"];
+    const inputs = Object.fromEntries(ids.map((id) => [id, document.getElementById(id)]));
+    const fmtPct = (v) => `${v.toFixed(1)}%`;
+    const fmtM = (v) => `$${Math.round(v).toLocaleString("en-US")}M`;
+
+    function compute() {
+      const g1 = +inputs.g1.value / 100, fade = +inputs.fade.value / 100, gt = +inputs.gt.value / 100, r = +inputs.r.value / 100;
+      document.getElementById("g1-out").textContent = fmtPct(g1 * 100);
+      document.getElementById("fade-out").textContent = `${(fade * 100).toFixed(1)} pts`;
+      document.getElementById("gt-out").textContent = fmtPct(gt * 100);
+      document.getElementById("r-out").textContent = fmtPct(r * 100);
+
+      const warn = document.getElementById("warn");
+      if (gt >= r) {
+        warn.hidden = false;
+        ["iv", "ev", "mult"].forEach((id) => (document.getElementById(id).textContent = "—"));
+        document.getElementById("gap").textContent = "";
+        document.getElementById("proj").innerHTML = "";
+        return;
+      }
+      warn.hidden = true;
+
+      let oe = BASE_OE, total = 0, rows = "";
+      for (let t = 1; t <= 5; t++) {
+        const g = Math.max(g1 - fade * (t - 1), gt);
+        oe *= 1 + g;
+        const pv = oe / Math.pow(1 + r, t);
+        total += pv;
+        rows += `<tr><td>${t}</td><td>${fmtPct(g * 100)}</td><td>${fmtM(oe)}</td><td>${fmtM(pv)}</td></tr>`;
+      }
+      const tv = oe / (r - gt), tvPv = tv / Math.pow(1 + r, 6);
+      total += tvPv;
+      rows += `<tr><td>Terminal</td><td>${fmtPct(gt * 100)}</td><td>${fmtM(tv)}</td><td>${fmtM(tvPv)}</td></tr>`;
+
+      const equity = total + CASH, perShare = equity / SHARES, diff = perShare / PRICE - 1;
+      document.getElementById("iv").textContent = `$${Math.round(perShare).toLocaleString("en-US")}`;
+      document.getElementById("ev").textContent = fmtM(equity);
+      document.getElementById("mult").textContent = `${(total / BASE_OE).toFixed(1)}× owner's earnings`;
+      const gap = document.getElementById("gap");
+      // Same measure as the deck: upside (or downside) from today's price to intrinsic value.
+      gap.textContent = `${diff >= 0 ? "Upside" : "Downside"} to intrinsic value: ${diff >= 0 ? "+" : "−"}${Math.abs(diff * 100).toFixed(1)}%`;
+      gap.className = `result__gap ${diff >= 0 ? "is-up" : "is-down"}`;
+      document.getElementById("proj").innerHTML = rows;
+    }
+
+    function setPreset(name) {
+      const p = PRESETS[name];
+      ids.forEach((id) => (inputs[id].value = p[id]));
+      document.querySelectorAll("[data-preset]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.preset === name)));
+      document.getElementById("preset-note").textContent = p.note;
+      compute();
+    }
+
+    document.querySelectorAll("[data-preset]").forEach((b) => b.addEventListener("click", () => setPreset(b.dataset.preset)));
+    ids.forEach((id) => inputs[id].addEventListener("input", () => {
+      document.querySelectorAll("[data-preset]").forEach((b) => b.setAttribute("aria-pressed", "false"));
+      document.getElementById("preset-note").textContent = "Custom scenario.";
+      compute();
+    }));
+    setPreset("base");
+  </script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/ScrollTrigger.min.js"></script>
+  <script>
+    // Fade-ins, matching the home page: the intro fades in on load (title letter by letter, then a glimmer),
+    // each block fades up as it scrolls into view, and each section title glimmers at mid-screen.
+    (() => {
+      const releaseIntro = () => document.documentElement.classList.remove("intro-pending");
+      if (!window.gsap || !window.ScrollTrigger) { releaseIntro(); return; }
+
+      const { gsap } = window;
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const duration = reducedMotion ? 0.36 : 0.792;
+      const rise = reducedMotion ? 0 : 10;
+      gsap.registerPlugin(window.ScrollTrigger);
+
+      // Split the title into letters so they can fade in left to right. Each word stays in a no-wrap
+      // span so the title still breaks between words; the heading keeps its text as an aria-label.
+      const title = document.querySelector(".cs-head .page-title");
+      const letters = [];
+      if (title) {
+        const text = title.textContent.trim();
+        title.setAttribute("aria-label", text);
+        title.textContent = "";
+        text.split(/\s+/).forEach((word, i) => {
+          if (i > 0) title.append(" ");
+          const wordEl = document.createElement("span");
+          wordEl.setAttribute("aria-hidden", "true");
+          wordEl.style.whiteSpace = "nowrap";
+          for (const ch of word) {
+            const letter = document.createElement("span");
+            letter.textContent = ch;
+            wordEl.append(letter);
+            letters.push(letter);
+          }
+          title.append(wordEl);
+        });
+      }
+
+      // One white glimmer band sweeping left to right across an element (styled by .glimmer in style.css).
+      const glimmerSweep = (host) => {
+        const glimmer = document.createElement("span");
+        glimmer.className = "glimmer";
+        glimmer.setAttribute("aria-hidden", "true");
+        host.append(glimmer);
+        return gsap.fromTo(glimmer, { "--glimmer-x": "-22%" }, {
+          "--glimmer-x": "100%",
+          duration: 0.792,
+          ease: "power2.inOut",
+          onComplete: () => glimmer.remove()
+        });
+      };
+
+      // Intro: the title's letters, then the kicker, lead and facts table, then a glimmer across the title.
+      const letterFade = reducedMotion ? 0.36 : 0.78;
+      const letterStagger = reducedMotion ? 0 : 0.045;
+      const intro = gsap.timeline();
+      intro.fromTo(letters, { autoAlpha: 0 }, {
+        autoAlpha: 1,
+        duration: letterFade,
+        stagger: letterStagger,
+        ease: "power1.out",
+        clearProps: "opacity,visibility"
+      }, 0);
+      intro.fromTo(gsap.utils.toArray(".cs-head > :not(.page-title)"), { autoAlpha: 0, y: rise }, {
+        autoAlpha: 1,
+        y: 0,
+        duration,
+        stagger: reducedMotion ? 0.0576 : 0.1152,
+        ease: "power2.out",
+        clearProps: "opacity,visibility,transform"
+      }, reducedMotion ? 0 : 0.45);
+      if (title && !reducedMotion) intro.add(glimmerSweep(title), letterFade + letterStagger * letters.length);
+
+      // Each section title glimmers once when it reaches the middle of the screen.
+      if (!reducedMotion) {
+        document.querySelectorAll(".cs-section .section-title").forEach((heading) => {
+          window.ScrollTrigger.create({ trigger: heading, start: "center center", once: true, onEnter: () => glimmerSweep(heading) });
+        });
+      }
+
+      // Blocks fade up as they scroll into view, like the home page's entries.
+      gsap.utils.toArray(".steps > li, .stats > .stat, .chart, .org, .model, .risks .entry, .verdict").forEach((item) => {
+        gsap.fromTo(item, { autoAlpha: 0, y: rise }, {
+          autoAlpha: 1,
+          y: 0,
+          duration: duration * 1.3,
+          ease: "power2.out",
+          clearProps: "opacity,visibility,transform",
+          scrollTrigger: { trigger: item, start: "top 88%", once: true }
+        });
+      });
+
+      // Every animated element now carries GSAP's inline starting state, so the CSS pre-hide can go.
+      releaseIntro();
+    })();
+  </script>
+</body>
+</html>

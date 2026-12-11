@@ -1,5 +1,23 @@
 [
   {
+    "slug": "constellation-software",
+    "title": "Constellation Software Research",
+    "summary": "A summary of our company research case study on Constellation Software (TSX: CSU), built in partnership with Jake Osborn during my KMF internship. It covers the fundamentals of the business, how much of its growth is bought, and an interactive owner's earnings valuation with bull, base, and bear cases.",
+    "details": [
+      "Constellation's philosophy, defined by its legendary capital allocator Mark Leonard, is to acquire small software companies that each serve one narrow industry and hold them forever. By owning hundreds of vertically integrated companies, Constellation can create a network of resources its companies can draw from. Over the summer of 2026, Jake and I read through its filings, Mark Leonard's shareholder letters, and annual meetings, then built a 20-slide pitch deck from our deep dive into the company.",
+      "Our first draft looked polished but leaned on claims. Feedback pushed us to back everything with data, so we adjusted for revenue growth split into organic and acquired, and replaced a WACC-based DCF with a two-stage owner's earnings model at a 10% hurdle rate.",
+      "The key finding was that roughly 80 to 90% of Constellation's growth comes from acquisitions, while its businesses grow only about 3% a year on their own. Our base case showed about 6% downside at $1,960, so we rated it an optimistic Wait and Watch. The page lets you change the growth and hurdle-rate assumptions and see the value update. At the bottom are links to a lot of our sources.",
+      "Overall, this was an amazing opportunity, and I learned a lot about value investing principles and company research."
+    ],
+    "links": { "Jake Osborn": "https://www.linkedin.com/in/jake-osborn-77b849379/", "KMF internship": "index.html#experience" },
+    "tags": ["Equity Research", "Valuation", "Excel", "JavaScript"],
+    "date": "2026-07-26",
+    "url": "",
+    "repo": "",
+    "thumb": "",
+    "logo": "assets/project-logos/constellation logo (2).png"
+  },
+  {
     "slug": "blackjack",
     "title": "Blackjack Suite",
     "summary": "A full blackjack suite with three modes and a wide variety of settings and trainers. Drill mode deals random hands and explains every decision with basic strategy and the math behind it. Play mode deals full betting rounds from a realistic shoe. Count mode trains the Hi-Lo card counting system.",
@@ -15,11 +33,12 @@
     "date": "2026-12-02",
     "url": "",
     "repo": "",
-    "thumb": ""
+    "thumb": "",
+    "logo": "assets/project-logos/blackjack logo (2).png"
   },
   {
     "slug": "compare",
-    "title": "Company Compare",
+    "title": "Company Compare Application",
     "summary": "A financial research application that compares two tickers side by side, by year or by quarter, with company financials formatted for easy comparison. (Rebuilt from a page I made for an investment research portal, running here on fictional sample data.)",
     "details": [
       "My KMF internship started with learning about value investing through business fundamentals. When we first started analyzing 10-Ks and other financial documents, I was lost because I had no context for the values I was analyzing. My analysis became more useful once I had something to compare it to, whether it be earlier periods, competitors, or the value of the business.",
@@ -32,7 +51,8 @@
     "date": "2026-06-01",
     "url": "",
     "repo": "",
-    "thumb": ""
+    "thumb": "",
+    "logo": "assets/project-logos/compare.png"
   },
   {
     "slug": "personal-website",
@@ -47,6 +67,7 @@
     "date": "2026-11-30",
     "url": "about.html",
     "repo": "",
-    "thumb": ""
+    "thumb": "",
+    "logo": "assets/project-logos/website logo.png"
   }
 ]
