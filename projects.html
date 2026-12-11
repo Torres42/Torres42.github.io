@@ -88,8 +88,13 @@
       const thumb = p.thumb
         ? `<img class="project__thumb" src="${escapeHtml(p.thumb)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`
         : "";
+      // Optional logo in the card's top-right corner ("logo" in projects.json, files in assets/project-logos/).
+      // A missing file removes itself, and the card drops the room it kept for it.
+      const logo = p.logo
+        ? `<img class="project__logo" src="${escapeHtml(p.logo)}" alt="" loading="lazy" decoding="async" onerror="this.closest('.project').classList.remove('has-logo'); this.remove()">`
+        : "";
       const tags = (p.tags || []).map((t) => `<li>${escapeHtml(t)}</li>`).join("");
-      // Optional longer write-up, shown in place by the "Read more" button.
+      // Optional longer write-up, hidden on the card and shown when "Read more" opens it in the center.
       // "links": { "word": "https://..." } turns the first time each word appears (summary first, then
       // the write-up) into a link.
       const detailsId = `more-${p.slug}`;
@@ -112,10 +117,11 @@
       const repo = p.repo
         ? `<a class="project__repo" href="${escapeHtml(p.repo)}" target="_blank" rel="noopener noreferrer" aria-label="${title} source code on GitHub">Source</a>`
         : "";
-      return `<article class="project">
+      return `<article class="project${logo ? " has-logo" : ""}">
+          ${logo}
           ${thumb}
           <p class="project__date"><time datetime="${escapeHtml(p.date)}">${formatDate(p.date)}</time></p>
-          <h3 class="project__title"><a href="${escapeHtml(projectHref(p))}" target="_blank" rel="noopener">${title}<svg class="project__arrow" aria-hidden="true"><use href="#i-arrow"/></svg><span class="sr-only"> (opens in a new tab)</span></a></h3>
+          <h3 class="project__title" id="title-${escapeHtml(p.slug)}"><a href="${escapeHtml(projectHref(p))}" target="_blank" rel="noopener">${title}<svg class="project__arrow" aria-hidden="true"><use href="#i-arrow"/></svg><span class="sr-only"> (opens in a new tab)</span></a></h3>
           <p class="project__summary">${linkify(p.summary)}</p>
           ${details}
           ${tags ? `<ul class="project__tags" aria-label="Built with">${tags}</ul>` : ""}
@@ -123,14 +129,134 @@
         </article>`;
     }
 
-    // Read more / Read less: toggles a card's details without actually opening the project.
-    list.addEventListener("click", (event) => {
+    // Read more: GSAP Flip moves the card out of the grid into a panel in the center of the screen, over
+    // a blurred page, and its write-up fades in one paragraph at a time. An empty slot holds its place in
+    // the grid. Close, Escape or a click on the backdrop flips it back. Without GSAP, or with reduced
+    // motion, the card still opens in the center and closes back, just without animating.
+    const backdrop = document.createElement("div");
+    backdrop.className = "project-backdrop";
+    backdrop.hidden = true;
+    const dialog = document.createElement("div");
+    dialog.className = "project-dialog";
+    dialog.setAttribute("role", "dialog");
+    dialog.setAttribute("aria-modal", "true");
+    dialog.hidden = true;
+    document.body.append(backdrop, dialog);
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    // Everything else on the page, made inert while a card is open so Tab stays in the card.
+    const pageParts = [...document.body.children].filter((node) => node !== backdrop && node !== dialog && node.tagName !== "SCRIPT");
+    let current = null; // { card, button, details, slot } while a card is open
+    let busy = false;   // ignore clicks while a flip is running
+
+    function animate() { return window.gsap && window.Flip && !reduceMotion.matches; }
+
+    // Measure the card, run the DOM change, then animate the card from where it was to where it is now.
+    // The "out" ease moves from the first frame and slows into place, so it reads as travel, not a snap.
+    // `landed` runs the moment Flip finishes and puts the card back in the page's layout (closeCard
+    // removes the slot there); `done` runs a frame later. Other options go to Flip.from (closeCard
+    // passes absolute: true).
+    function flipCard(card, change, done, { landed = () => {}, ...options } = {}) {
+      if (!animate()) { change(); landed(); done(); return; }
+      const { gsap, Flip } = window;
+      gsap.registerPlugin(Flip);
+      const state = Flip.getState(card);
+      change();
+      // Lay the text out once at its final width, so the card grows or shrinks around it like a window
+      // and no line re-wraps mid-flight (the card clips what doesn't fit yet).
+      card.style.setProperty("--frozen-w", `${card.querySelector(".project__summary").getBoundingClientRect().width}px`);
+      card.classList.add("is-flipping");
+      Flip.from(state, {
+        duration: 0.7,
+        ease: "power3.out",
+        ...options,
+        // Wait a frame after Flip clears its positioning before handing the card back to its CSS
+        // transition; otherwise the browser animates from Flip's last position and the card jumps.
+        onComplete: () => {
+          landed();
+          requestAnimationFrame(() => {
+            card.classList.remove("is-flipping");
+            card.style.removeProperty("--frozen-w");
+            done();
+          });
+        }
+      });
+    }
+
+    // The write-up's paragraphs fade in one after another as the card lands.
+    function revealDetails(details) {
+      if (!animate()) return;
+      window.gsap.fromTo(details.children, { opacity: 0, y: 6 }, {
+        opacity: 1, y: 0, duration: 0.35, delay: 0.3, stagger: 0.12, ease: "power1.out", overwrite: true, clearProps: "opacity,transform"
+      });
+    }
+
+    function fadeBackdrop(to) {
+      if (animate()) window.gsap.fromTo(backdrop, { opacity: 1 - to }, { opacity: to, duration: 0.4, ease: "power2.out" });
+      else backdrop.style.opacity = to;
+    }
+
+    function openCard(button) {
+      const card = button.closest(".project");
+      const details = document.getElementById(button.getAttribute("aria-controls"));
+      const slot = document.createElement("div");
+      slot.className = "project-slot";
+      slot.style.height = `${card.offsetHeight}px`;
+      current = { card, button, details, slot };
+      busy = true;
+
+      // Lock the page scroll without letting the layout jump where the scrollbar was.
+      const scrollbar = window.innerWidth - document.documentElement.clientWidth;
+      document.documentElement.style.overflow = "hidden";
+      document.body.style.paddingRight = `${scrollbar}px`;
+      pageParts.forEach((node) => (node.inert = true));
+      dialog.setAttribute("aria-labelledby", card.querySelector(".project__title").id);
+      backdrop.hidden = false;
+      dialog.hidden = false;
+      fadeBackdrop(1);
+
+      flipCard(card, () => {
+        card.replaceWith(slot);
+        dialog.append(card);
+        details.hidden = false;
+        revealDetails(details);
+        button.setAttribute("aria-expanded", "true");
+        button.firstChild.textContent = "Close";
+        button.focus({ preventScroll: true });
+      }, () => (busy = false));
+    }
+
+    function closeCard() {
+      const { card, button, details, slot } = current;
+      current = null;
+      busy = true;
+      pageParts.forEach((node) => (node.inert = false));
+      fadeBackdrop(0);
+
+      // The card flies back positioned absolutely, so its large in-flight size can't stretch its grid row,
+      // and the slot keeps holding its cell until it lands.
+      flipCard(card, () => {
+        slot.before(card);
+        details.hidden = true;
+        button.setAttribute("aria-expanded", "false");
+        button.firstChild.textContent = "Read more";
+        button.focus({ preventScroll: true });
+      }, () => {
+        dialog.hidden = true;
+        backdrop.hidden = true;
+        document.documentElement.style.overflow = "";
+        document.body.style.paddingRight = "";
+        busy = false;
+      }, { absolute: true, landed: () => slot.remove() });
+    }
+
+    document.addEventListener("click", (event) => {
+      if (busy) return;
       const button = event.target.closest(".project__more");
-      if (!button) return;
-      const open = button.getAttribute("aria-expanded") !== "true";
-      button.setAttribute("aria-expanded", String(open));
-      document.getElementById(button.getAttribute("aria-controls")).hidden = !open;
-      button.firstChild.textContent = open ? "Read less" : "Read more";
+      if (button) { current ? closeCard() : openCard(button); return; }
+      if (current && event.target === backdrop) closeCard();
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && current && !busy) closeCard();
     });
 
     fetch("projects.json")
@@ -150,6 +276,7 @@
       });
   </script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/Flip.min.js"></script>
   <script>
     // One white glimmer across the "Projects" title when the page first loads (same as the Reading page).
     (() => {

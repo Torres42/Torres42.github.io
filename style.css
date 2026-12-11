@@ -287,10 +287,8 @@ body::after {
 @media (prefers-reduced-motion: reduce) { .coming-soon .dots span { animation: none; } }
 
 /* ---------- Projects ---------- */
-/* Closed cards stretch to the same height. Once a card's "Read more" is open, cards go back to their own
-   height, so the open one doesn't stretch the others in its row. */
+/* Cards in a row stretch to the same height. */
 .project-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); align-items: stretch; gap: var(--space-5); }
-.project-grid:has(.project__details:not([hidden])) { align-items: start; }
 .project {
   position: relative; display: flex; flex-direction: column; gap: var(--space-2);
   padding: var(--space-5); border: var(--border-hair) solid var(--color-rule-strong);
@@ -299,6 +297,14 @@ body::after {
 }
 .project:hover { border-color: var(--color-accent); transform: translateY(-2px); }
 .project__thumb { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; margin-bottom: var(--space-2); border: var(--border-hair) solid var(--color-rule); }
+/* Optional logo pinned to the card's top-right corner; the date and title keep clear of it. */
+/* Sized for square logos: 2.5rem box, with that much room (plus a gap) kept beside the date and title. */
+.project__logo { position: absolute; top: var(--space-5); right: var(--space-5); width: 2.5rem; height: 2.5rem; object-fit: contain; }
+.project.has-logo :is(.project__date, .project__title) { margin-right: calc(2.5rem + var(--space-3)); }
+/* The solid Constellation square reads heavier than the line logos, so it sits 10% smaller (still top-right). */
+.project__logo[src*="constellation"] { width: 2.25rem; height: 2.25rem; }
+/* The globe's heavy outline fills its whole square, so it sits 20% smaller. */
+.project__logo[src*="website"] { width: 2rem; height: 2rem; }
 .project__date { color: var(--color-text-muted); font-size: var(--type-label); letter-spacing: var(--tracking-label); text-transform: uppercase; }
 .project__title { font-size: var(--type-title); line-height: var(--leading-tight); }
 .project__title a { color: inherit; text-decoration: none; }
@@ -310,8 +316,8 @@ body::after {
 .project__summary { color: var(--color-text); font-size: var(--type-small); line-height: var(--leading-body); } /* same as the Read more text below it */
 .project__tags { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: auto; padding: var(--space-3) 0 0; list-style: none; }
 .project__tags li { padding: 0 var(--space-2); border: var(--border-hair) solid var(--color-rule-strong); font-size: var(--type-label); }
-/* Read more: the longer write-up opens inside the card. The button sits above the stretched title link
-   (z-index 1) so pressing it expands the card instead of opening the project. */
+/* Read more: the longer write-up is shown once the card opens in the center of the screen (see below).
+   The button sits above the stretched title link (z-index 1) so pressing it opens the card instead of the project. */
 .project__details { display: grid; gap: var(--space-3); margin-top: var(--space-1); /* card gap (space-2) + this = space-3, same as between paragraphs */ color: var(--color-text); font-size: var(--type-small); line-height: var(--leading-body); }
 .project__details[hidden] { display: none; }
 /* Links inside the write-up sit above the stretched title link, like the Read more button. */
@@ -325,6 +331,27 @@ body::after {
 .project__more:hover { color: var(--color-accent-hover); }
 /* Sits above the stretched title link so it stays separately clickable. */
 .project__repo { position: relative; z-index: 1; align-self: flex-start; color: var(--color-accent); font-size: var(--type-small); }
+/* Open card: GSAP Flip moves the card out of the grid into a centered panel over a blurred page.
+   An empty slot keeps its place in the grid so the other cards don't move. */
+.project-slot { visibility: hidden; }
+.project-backdrop {
+  position: fixed; inset: 0; z-index: 40;
+  background: color-mix(in srgb, var(--color-ground) 55%, transparent);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+}
+.project-dialog { position: fixed; inset: 0; z-index: 41; display: grid; place-items: center; padding: var(--space-5); pointer-events: none; }
+.project-backdrop[hidden], .project-dialog[hidden] { display: none; }
+.project-dialog .project {
+  pointer-events: auto; width: min(40rem, 100%); max-height: calc(100dvh - 2 * var(--space-5)); overflow-y: auto;
+  background: var(--color-surface); border-color: var(--color-accent);
+}
+.project-dialog .project:hover { transform: none; }
+/* In the open card only the title opens the project, so clicking the text doesn't open a new tab. */
+.project-dialog .project__title a::after { content: none; }
+/* While flipping, GSAP owns the transform (no CSS transition) and the card stays above the fading backdrop. */
+.project.is-flipping { z-index: 42; transition: none; overflow: hidden; } /* no scrollbar mid-flight */
+/* Text keeps its final width while the card animates, so lines never re-wrap (width set in projects.html). */
+.project.is-flipping :is(.project__title, .project__summary, .project__details, .project__tags) { width: var(--frozen-w); flex-shrink: 0; }
 .project-facts { display: grid; grid-template-columns: auto 1fr; gap: var(--space-2) var(--space-5); margin-top: var(--space-6); }
 .project-facts dt { color: var(--color-text-muted); }
 @media (prefers-reduced-motion: reduce) {
