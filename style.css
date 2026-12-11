@@ -119,6 +119,14 @@ body::after {
 .hero .meta { margin-top: var(--space-5); font-size: var(--type-body); }
 .hero .meta .cue { color: inherit; }
 .cue::before { flex: none; } /* keep every dash the full --cue-length; long lines wrap instead of squeezing it */
+@media (max-width: 40rem) {
+  /* Bigger name on phones: "ALEXANDER" is about 4.3em wide, so 19vw fills the line without overflowing. */
+  .hero .name { font-size: clamp(3.75rem, 19vw, 6rem); }
+  /* A cue that wraps to two lines would stretch its flex box full width and leave the dash far from the
+     text, so on phones the dash is inline and sits right before the first word. */
+  .hero .meta .cue { display: block; }
+  .hero .meta .cue::before { display: inline-block; vertical-align: middle; margin-right: var(--space-3); }
+}
 .hero .lead { max-width: none; margin-top: var(--space-5); }
 .hero .btn-row { margin-top: var(--space-6); }
 /* Everything above the black line is centred: name, cue lines, intro paragraph and buttons. */
