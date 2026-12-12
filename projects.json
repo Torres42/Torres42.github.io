@@ -2,14 +2,14 @@
   {
     "slug": "constellation-software",
     "title": "Constellation Software Research",
-    "summary": "A summary of our company research case study on Constellation Software (TSX: CSU), built in partnership with Jake Osborn during my KMF internship. It covers the fundamentals of the business, how much of its growth is bought, and an interactive owner's earnings valuation with bull, base, and bear cases.",
+    "summary": "A summary of our company research case study on Constellation Software (TSX: CSU), completed as part of my KMF internship. It covers the fundamentals of the business, how much of its growth is bought, and an interactive owner's earnings valuation with bull, base, and bear cases.",
     "details": [
-      "Constellation's philosophy, defined by its legendary capital allocator Mark Leonard, is to acquire small software companies that each serve one narrow industry and hold them forever. By owning hundreds of vertically integrated companies, Constellation can create a network of resources its companies can draw from. Over the summer of 2026, Jake and I read through its filings, Mark Leonard's shareholder letters, and annual meetings, then built a 20-slide pitch deck from our deep dive into the company.",
-      "Our first draft looked polished but leaned on claims. Feedback pushed us to back everything with data, so we adjusted for revenue growth split into organic and acquired, and replaced a WACC-based DCF with a two-stage owner's earnings model at a 10% hurdle rate.",
-      "The key finding was that roughly 80 to 90% of Constellation's growth comes from acquisitions, while its businesses grow only about 3% a year on their own. Our base case showed about 6% downside at $1,960, so we rated it an optimistic Wait and Watch. The page lets you change the growth and hurdle-rate assumptions and see the value update. At the bottom are links to a lot of our sources.",
-      "Overall, this was an amazing opportunity, and I learned a lot about value investing principles and company research."
+      "Constellation's philosophy, defined by its legendary capital allocator Mark Leonard, is to acquire small software companies that each serve one narrow industry and hold them forever. By owning hundreds of vertically integrated software companies, Constellation can create a network of resources its companies can draw from. Over the summer of 2026, my co-intern Jake Osborn and I read through its filings, Mark Leonard's shareholder letters, and annual meeting transcripts. Using this research, we built a 20-slide pitch deck from our deep dive into the company.",
+      "Feedback pushed us to back everything with data, so we pivoted from macro market forces and focused on financials. We adjusted revenue growth to be split into organic and acquired, and replaced a WACC-based DCF with a two-stage owner's earnings model at a 10% hurdle rate.",
+      "One of the key findings was that roughly 80 to 90% of Constellation's growth comes from acquisitions, while its businesses grow only about 3% a year on their own. Our base case showed about 6% downside at $1,960, so we rated it an optimistic Wait and Watch. The page hosted on this site summarizes our findings, but lets you change the growth and hurdle-rate assumptions and see the value update. At the bottom are links to some of our sources.",
+      "Overall, this was an amazing opportunity, and I learned a lot about value investing principles, business fundamentals, and equity research."
     ],
-    "links": { "Jake Osborn": "https://www.linkedin.com/in/jake-osborn-77b849379/", "KMF internship": "index.html#experience" },
+    "links": {},
     "tags": ["Equity Research", "Valuation", "Excel", "JavaScript"],
     "date": "2026-07-26",
     "url": "",
