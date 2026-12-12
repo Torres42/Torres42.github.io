@@ -12,8 +12,8 @@
 .site-nav { border-bottom: 1px solid #000; }
 .site-nav__links a { color: #000; font-size: var(--type-body); } /* nav tabs: black, one step larger than the default 15px */
 @media (max-width: 40rem) {
-  .site-nav__links { column-gap: var(--space-4); }
-  .site-nav__links a { font-size: var(--type-small); } /* phones: back down to 15px with tighter gaps so more tabs fit on one row */
+  .site-nav__links { column-gap: var(--space-3); }
+  .site-nav__links a { font-size: var(--type-label); } /* phones: 13px with tighter 12px gaps so more tabs (incl. Reading) fit on one row */
 }
 
 /* ---------- Hero name: slightly looser letter spacing (was -0.005em) ---------- */
