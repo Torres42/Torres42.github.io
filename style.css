@@ -296,6 +296,8 @@ body::after {
   transition: border-color 200ms ease-out, transform 200ms ease-out;
 }
 .project:hover { border-color: var(--color-accent); transform: translateY(-2px); }
+/* "Coming soon" cards have no link, so they don't lift on hover. */
+.project.is-soon:hover { border-color: var(--color-rule-strong); transform: none; }
 .project__thumb { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; margin-bottom: var(--space-2); border: var(--border-hair) solid var(--color-rule); }
 /* Optional logo pinned to the card's top-right corner; the date and title keep clear of it. */
 /* Sized for square logos: 2.5rem box, with that much room (plus a gap) kept beside the date and title. */
@@ -305,6 +307,8 @@ body::after {
 .project__logo[src*="constellation"] { width: 2.25rem; height: 2.25rem; }
 /* The globe's heavy outline fills its whole square, so it sits 20% smaller. */
 .project__logo[src*="website"] { width: 2rem; height: 2rem; }
+/* The calculator sits slightly smaller. */
+.project__logo[src*="calculator"] { width: 2.15rem; height: 2.15rem; }
 .project__date { color: var(--color-text-muted); font-size: var(--type-label); letter-spacing: var(--tracking-label); text-transform: uppercase; }
 .project__title { font-size: var(--type-title); line-height: var(--leading-tight); }
 .project__title a { color: inherit; text-decoration: none; }

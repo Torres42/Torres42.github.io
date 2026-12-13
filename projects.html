@@ -117,11 +117,15 @@
       const repo = p.repo
         ? `<a class="project__repo" href="${escapeHtml(p.repo)}" target="_blank" rel="noopener noreferrer" aria-label="${title} source code on GitHub">Source</a>`
         : "";
-      return `<article class="project${logo ? " has-logo" : ""}">
+      // "soon": true shows the card without a link (a project that isn't up yet).
+      const heading = p.soon
+        ? title
+        : `<a href="${escapeHtml(projectHref(p))}" target="_blank" rel="noopener">${title}<svg class="project__arrow" aria-hidden="true"><use href="#i-arrow"/></svg><span class="sr-only"> (opens in a new tab)</span></a>`;
+      return `<article class="project${logo ? " has-logo" : ""}${p.soon ? " is-soon" : ""}">
           ${logo}
           ${thumb}
           <p class="project__date"><time datetime="${escapeHtml(p.date)}">${formatDate(p.date)}</time></p>
-          <h3 class="project__title" id="title-${escapeHtml(p.slug)}"><a href="${escapeHtml(projectHref(p))}" target="_blank" rel="noopener">${title}<svg class="project__arrow" aria-hidden="true"><use href="#i-arrow"/></svg><span class="sr-only"> (opens in a new tab)</span></a></h3>
+          <h3 class="project__title" id="title-${escapeHtml(p.slug)}">${heading}</h3>
           <p class="project__summary">${linkify(p.summary)}</p>
           ${details}
           ${tags ? `<ul class="project__tags" aria-label="Built with">${tags}</ul>` : ""}

@@ -1,5 +1,17 @@
 [
   {
+    "slug": "blackjack-ev",
+    "title": "Blackjack EV Calculator",
+    "summary": "Currently working on this!",
+    "tags": ["JavaScript", "Probability", "Game"],
+    "date": "2026-12-13",
+    "url": "",
+    "repo": "",
+    "thumb": "",
+    "logo": "assets/project-logos/calculator.png",
+    "soon": true
+  },
+  {
     "slug": "constellation-software",
     "title": "Constellation Software Research",
     "summary": "A summary of our company research case study on Constellation Software (TSX: CSU), completed as part of my internship at KMF Investments. It covers the fundamentals of the business, how much of its growth is bought, and an interactive owner's earnings valuation with bull, base, and bear cases.",
