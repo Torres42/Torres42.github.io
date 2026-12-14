@@ -704,6 +704,12 @@
   .charts td{width:28px;height:22px;text-align:center;color:#122;border-radius:3px;font-weight:600}
   .c-H{background:#f0a59b} .c-S{background:#f5dc8a} .c-D{background:#97e0a5} .c-X{background:#8fd9cd}
   .c-P{background:#a9c3f5} .c-R{background:#cfcfd6}
+  /* Deviations drill: index cells (colored by the count play) and the true-count pill by the hand */
+  .charts td.dev{font-weight:800;font-size:.92em;box-shadow:inset 0 0 0 2px rgba(18,34,34,.55)}
+  .miniLegend span.devKey{background:#fff;box-shadow:inset 0 0 0 2px rgba(18,34,34,.55)}
+  /* deviation key entries: only in the Deviations drill; !important so .miniLegend span.c can't show them elsewhere */
+  body:not(.drill.devMode) .devOnly{display:none!important}
+  .pill.tcPill{background:#f5dc8a;color:#122;font-weight:800;letter-spacing:.02em}
   .charts td.hl{outline:3px solid #fff;outline-offset:1px;box-shadow:0 0 12px 3px rgba(255,255,255,.6);position:relative;z-index:1}
   .charts th.hlh{color:var(--gold);font-weight:700}
   .legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;font-size:12px}
@@ -717,6 +723,7 @@
   .opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:640px;margin:0 auto}
   .opt{background:rgba(255,255,255,.04);border-radius:10px;padding:14px 12px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px}
   .opt.wide{grid-column:1/-1}
+  #filterSeg{flex-wrap:wrap;justify-content:center;max-width:100%} /* very narrow phones: the hand types wrap instead of spilling out */
   .opt .seg button{white-space:nowrap;padding:9px 11px}
   .opt .btn{min-width:min(100%, calc(19ch + 30px))}
   .optLabel{font-size:11px;letter-spacing:.15em;text-transform:uppercase;color:rgba(255,255,255,.65);font-weight:600}
@@ -822,6 +829,7 @@
           <button data-filter="pair">SPLITS</button>
           <button data-filter="soft">SOFT</button>
           <button data-filter="hard">HARD</button>
+          <button data-filter="dev" title="All hands, with a true count: play the count deviations">DEVIATIONS</button>
         </div>
       </div>
       <button class="menuBtn" id="menuBtn" aria-label="Menu"><span></span><span></span><span></span></button>
@@ -995,6 +1003,8 @@
       <span class="c c-X">Ds</span><span>Double, else stand</span>
       <span class="c c-P">P</span><span>Split</span>
       <span class="c c-R sr">R</span><span class="sr">Surrender, else hit</span>
+      <span class="c devKey devOnly">5+</span><span class="devOnly">At true count +5 or higher</span>
+      <span class="c devKey devOnly">0−</span><span class="devOnly">Below true count 0</span>
     </div>
   </div></aside>
 
@@ -1125,15 +1135,16 @@
     <section id="drillSec">
       <h3>Drill</h3>
       <div class="opts">
-        <div class="opt">
+        <div class="opt wide"><!-- full width so all five hand types, DEVIATIONS included, fit on one row -->
           <span class="optLabel">Hands</span>
           <div class="seg" id="filterSeg">
             <button data-filter="all">ALL</button>
             <button data-filter="hard">HARD</button>
             <button data-filter="soft">SOFT</button>
             <button data-filter="pair">PAIRS</button>
+            <button data-filter="dev">DEVIATIONS</button>
           </div>
-          <p class="optNote">Which kind of hands the drill deals.</p>
+          <p class="optNote">Which kind of hands the drill deals. Deviations deals every kind with a true count, and the right play follows the count's index plays.</p>
         </div>
         <div class="opt">
           <button class="btn small" id="graphToggle2">GRAPH: ON</button>
@@ -1143,7 +1154,7 @@
           <button class="btn small" id="chartToggle2">SIDE CHART: ON</button>
           <p class="optNote">Strategy chart beside the table on wide screens.</p>
         </div>
-        <div class="opt">
+        <div class="opt wide">
           <button class="btn small" id="hintToggle">HIGHLIGHT HAND: ON</button>
           <p class="optNote">Outlines the current hand's square on the chart.</p>
         </div>
@@ -1317,6 +1328,47 @@ const HARD = {9:"HDDDDHHHHH",10:"DDDDDDDDHH",11:"DDDDDDDDDH",12:"HHSSSHHHHH",13:
 const SOFT = {13:"HHHDDHHHHH",14:"HHHDDHHHHH",15:"HHDDDHHHHH",16:"HHDDDHHHHH",17:"HDDDDHHHHH",18:"SXXXXSSHHH"};
 const PAIR = {2:"PPPPPPHHHH",3:"PPPPPPHHHH",4:"HHHPPHHHHH",6:"PPPPPHHHHH",7:"PPPPPPHHHH",8:"PPPPPPPPPP",9:"PPPPPSPPSS",10:"SSSSSSSSSS",11:"PPPPPPPPPP"};
 const ACT = {H:"HIT",S:"STAND",D:"DOUBLE",P:"SPLIT",R:"SURRENDER"};
+/* Count deviations (Hi-Lo true count) for this 6-deck S17 game. Deviations always plays with late surrender.
+   Based on the index chart, with the published values (Schlesinger's Illustrious 18 and Fab 4, extended Hi-Lo
+   indices) used where the chart differed: 10 vs 10 at +4 (chart +7), 12 vs 2 at +3 (+4), 12 vs 5 below −2 (−1),
+   10,10 vs 4 at +6 (+7) and 10,10 vs 6 at +4 (+5). With surrender on, 16 vs 9 and 16 vs 10 always surrender,
+   and 15 vs 10 surrenders from 0 up, so the chart's stand indices for those three don't come into play.
+   13 vs 2 and 13 vs 3 are added from the Illustrious 18.
+   dir "+": play `code` at a true count of idx or higher.  dir "-": play `code` when the true count is below idx. */
+const DEVS = [
+  {kind:"pair", key:10, up:4,  idx:6,  dir:"+", code:"P"},
+  {kind:"pair", key:10, up:5,  idx:5,  dir:"+", code:"P"},
+  {kind:"pair", key:10, up:6,  idx:4,  dir:"+", code:"P"},
+  {kind:"soft", key:19, up:4,  idx:3,  dir:"+", code:"X"},
+  {kind:"soft", key:19, up:5,  idx:1,  dir:"+", code:"X"},
+  {kind:"soft", key:19, up:6,  idx:1,  dir:"+", code:"X"},
+  {kind:"soft", key:18, up:11, idx:1,  dir:"+", code:"S"},
+  // Fab 4 surrenders
+  {kind:"hard", key:15, up:10, idx:0,  dir:"-", code:"H"}, // surrender from 0 up; below 0, hit
+  {kind:"hard", key:15, up:9,  idx:2,  dir:"+", code:"R"},
+  {kind:"hard", key:15, up:11, idx:1,  dir:"+", code:"R"},
+  {kind:"hard", key:14, up:10, idx:3,  dir:"+", code:"R"},
+  {kind:"hard", key:13, up:2,  idx:-1, dir:"-", code:"H"}, // Illustrious 18, not on the chart
+  {kind:"hard", key:13, up:3,  idx:-2, dir:"-", code:"H"}, // Illustrious 18, not on the chart
+  {kind:"hard", key:12, up:2,  idx:3,  dir:"+", code:"S"},
+  {kind:"hard", key:12, up:3,  idx:2,  dir:"+", code:"S"},
+  {kind:"hard", key:12, up:4,  idx:0,  dir:"-", code:"H"},
+  {kind:"hard", key:12, up:5,  idx:-2, dir:"-", code:"H"},
+  {kind:"hard", key:12, up:6,  idx:-1, dir:"-", code:"H"},
+  {kind:"hard", key:11, up:11, idx:1,  dir:"+", code:"D"},
+  {kind:"hard", key:10, up:10, idx:4,  dir:"+", code:"D"},
+  {kind:"hard", key:10, up:11, idx:4,  dir:"+", code:"D"},
+  {kind:"hard", key:9,  up:2,  idx:1,  dir:"+", code:"D"},
+  {kind:"hard", key:9,  up:7,  idx:3,  dir:"+", code:"D"},
+  {kind:"hard", key:8,  up:5,  idx:4,  dir:"+", code:"D"},
+  {kind:"hard", key:8,  up:6,  idx:2,  dir:"+", code:"D"},
+];
+const sgn = t => (t>0 ? "+" : t<0 ? "−" : "") + Math.abs(t);
+const devLabel = d => sgn(d.idx).replace(/^\+/, "") + (d.dir==="+" ? "+" : "−"); // "5+", "0−", "−1−" as on the chart
+const devFor = (kind, key, up) => DEVS.find(d => d.kind===kind && d.key===key && d.up===up) || null;
+const devOn = (d, tc) => d.dir==="+" ? tc>=d.idx : tc<d.idx;
+const devDrill = () => mode==="drill" && S.filter==="dev";
+const surrOn = () => S.surrender || devDrill(); // Deviations always offers late surrender
 
 function strategy(cards, up, opt){
   const col = COLS.indexOf(up);
@@ -1331,13 +1383,19 @@ function strategy(cards, up, opt){
     kind = "hard"; key = info.total;
     code = info.total<=8 ? "H" : info.total>=17 ? "S" : HARD[info.total][col];
   }
-  if(code==="R" && !S.surrender) code = "H"; // no-surrender basic strategy hits these hands
+  if(code==="R" && !surrOn()) code = "H"; // no-surrender basic strategy hits these hands
+  // Deviations drill: a true count can switch this cell to its index play
+  let dev = null;
+  if(opt.tc!=null){
+    const d = devFor(kind, key, up);
+    if(d){ dev = Object.assign({}, d, {base:code, tc:opt.tc, on:devOn(d, opt.tc)}); if(dev.on) code = d.code; }
+  }
   let action = code;
   if(code==="D") action = opt.canDouble ? "D" : "H";
   if(code==="X") action = opt.canDouble ? "D" : "S";
   if(code==="R") action = opt.canSurrender ? "R" : "H";
   const scoreKind = (isPair(cards) && opt.canSplit) ? "pair" : kind;
-  return {kind, scoreKind, key, code, action, total:info.total, soft:info.soft, up, opt, n:cards.length, pairVal:isPair(cards)?cardVal(cards[0].r):0};
+  return {kind, scoreKind, key, code, action, dev, total:info.total, soft:info.soft, up, opt, n:cards.length, pairVal:isPair(cards)?cardVal(cards[0].r):0};
 }
 
 /* ---------------- the coach's explanations ---------------- */
@@ -1532,10 +1590,56 @@ function whyNot(c, chosen){
       if(c.pairVal===9)  return `Splitting 9s here gives up a solid 18 for two hands that do worse.`;
       return `Splitting puts twice the money on two weak hands against a dealer ${U}.`;
     case "R":
-      return `Surrender gives up half your bet. It's only worth it when you'd lose more than that on average (hard 16 vs 9, 10 or Ace, and 15 vs 10). This hand is better than that.`;
+      return `Surrender gives up half your bet. It's only worth it when you'd lose more than that on average (hard 16 vs 9, 10 or Ace, and 15 vs 10${devDrill() ? ", plus the count surrenders: 14 vs 10 at +3, 15 vs 9 at +2 and 15 vs Ace at +1" : ""}). This hand is better than that.`;
   }
   return "";
 }
+
+/* ---------------- count deviations: explanations at the true count ---------------- */
+const devHand = c => c.kind==="pair" ? "a pair of 10s" : c.kind==="soft" ? `soft ${c.total}` : `hard ${c.total}`;
+const devRule = d => d.dir==="+" ? `${CODE_W[d.code]} at a true count of ${sgn(d.idx)} or higher`
+                                 : `${CODE_W[d.code]} when the true count is below ${sgn(d.idx)}`;
+const devAct = code => code==="X" ? "D" : code; // the drill can always double
+function devReason(c){
+  const d = c.dev, t = c.total, U = upName(c.up), b = bustOf(c.up), TC = sgn(d.tc), I = sgn(d.idx);
+  const rich = d.tc>=3 ? "rich in 10s" : "carrying a few extra 10s"; // how strongly to put it at this count
+  if(!d.on){
+    const short = d.dir==="+"
+      ? `The true count is ${TC}, short of the ${I} index for ${devHand(c)} vs ${U}. There aren't enough extra 10s and Aces left to change the play, so basic strategy holds.`
+      : `The true count is ${TC}, not below ${I}, so the shoe isn't short enough on 10s to change ${devHand(c)} vs ${U}. Basic strategy holds.`;
+    return `${short} ${reasonFor(Object.assign({}, c, {dev:null}))}`;
+  }
+  switch(d.code){
+    case "P":
+      return `At a true count of ${TC} the shoe is ${rich}. Each 10 you split will often catch another 10 and make 20 again, and dealer ${U} busts more often than the usual ${b}%. From ${I} up, two strong hands against a weak card are worth more than one 20. (Casinos watch for this play, because only counters make it.)`;
+    case "X":
+      return `At a true count of ${TC}, dealer ${U} busts more often than the usual ${b}% because extra 10s are waiting in the shoe. Soft 19 can't bust on one card, so from ${I} up it pays to double and get more money out while the dealer is in trouble.`;
+    case "S":
+      if(c.kind==="soft") return `At a true count of ${TC}, a hit to soft 18 is more likely to draw a 10 and leave you on the same 18, while the dealer's Ace busts more often with extra 10s to draw. From ${I} up, standing beats hitting.`;
+      return `At a true count of ${TC} the shoe is ${rich}. Hitting ${t} busts more often than the usual ${bustPct(t)}%, and dealer ${U} is more likely to bust too. From ${I} up, standing loses less than hitting.`;
+    case "H":
+      if(t===15) return `At a true count of ${TC} the shoe is short on 10s. Hitting 15 busts less often than the usual ${bustPct(t)}%, and dealer 10 makes fewer 20s. That lifts 15 vs 10 above losing half your bet on average, so below ${I} hitting beats surrendering.`;
+      return `At a true count of ${TC} the shoe is short on 10s. Hitting ${t} only busts on ${t===12 ? "a 10, which is now rarer" : "a 9 or a 10, and the 10s are now rarer"}. Dealer ${U} also busts less often than the usual ${b}%, with fewer 10s left to draw. Below ${I}, standing and hoping for a bust loses more than hitting.`;
+    case "R":
+      return `At a true count of ${TC} the shoe is ${rich}. Hitting ${t} busts more often than the usual ${bustPct(t)}%, and dealer ${U} turns into 19, 20 or 21 more often, so ${t} vs ${U} now loses more than half your bet on average. From ${I} up, surrender and keep the other half.`;
+    case "D": {
+      const vs = c.up>=7 ? `even against a dealer ${U}` : `against dealer ${U}`;
+      return `At a true count of ${TC} the shoe is ${rich} and Aces. Your one card is more likely to be a 10 (making ${t+10}), and that edge makes doubling worth it ${vs} from ${I} up. In a neutral shoe you'd just hit.`;
+    }
+  }
+  return reasonFor(c);
+}
+function devWhyNot(c, chosen){
+  const d = c.dev, TC = sgn(d.tc), I = sgn(d.idx);
+  if(d.on && chosen===devAct(d.base)) return `That's the basic strategy play, and it's right in a full shoe with no count. At a true count of ${TC} you're ${d.dir==="+" ? `at or above the ${I} index` : `below the ${I} index`}, so the count play takes over.`;
+  if(!d.on && chosen===devAct(d.code)) return `That's the count play, but it only applies ${d.dir==="+" ? `at ${I} or higher` : `below ${I}`}. At ${TC} you aren't there, so basic strategy still wins.`;
+  return whyNot(c, chosen);
+}
+function devLine(c){
+  const d = c.dev, U = upName(c.up);
+  return `<b>The index:</b> ${cap(devHand(c))} vs ${U}: ${devRule(d)}, otherwise ${CODE_W[d.base]}. You're at ${sgn(d.tc)}, so ${d.on ? "the count play is on" : "basic strategy holds"}.`;
+}
+const countNote = c => `<b>The count:</b> True count ${sgn(c.opt.tc)}, but this hand has no index play on the chart. Play it by basic strategy at any count.`;
 
 /* ---------------- math & "what if" insights ---------------- */
 const ACT_W = {H:"hit", S:"stand", D:"double", P:"split", R:"surrender"};
@@ -1603,12 +1707,13 @@ function edgeInsight(st){
 function handDesc(c, cards){
   const list = cards.map(x=>x.r).join(", ");
   const tag = c.kind==="pair" ? "pair" : c.kind==="soft" ? `soft ${c.total}` : `hard ${c.total}`;
-  return `${list} (${tag}) vs dealer ${upName(c.up)}`;
+  return `${list} (${tag}) vs dealer ${upName(c.up)}${c.opt && c.opt.tc!=null ? ` at true count ${sgn(c.opt.tc)}` : ""}`;
 }
 function cellFor(c){
   const col = COLS.indexOf(c.up);
   if(c.kind==="pair") return {table:"pair", row:c.key, col};
   if(c.kind==="soft") return (c.total>=13 && c.total<=20) ? {table:"soft", row:c.total, col} : null;
+  if(c.total===8 && devDrill()) return {table:"hard", row:8, col}; // the index chart gives 8 its own row
   return {table:"hard", row: c.total<=8 ? "5-8" : c.total>=17 ? "17+" : c.total, col};
 }
 
@@ -1664,7 +1769,8 @@ function judge(st, chosen, cards){
   const ev = mathFor(cards, st.up, st.opt);
   const swap = !ok && ["H","D"].includes(chosen) && ["H","D"].includes(st.action);
   // also a close call: any play the math rates at least as well as the chart's, for these exact cards
-  const close = !ok && ev[chosen]!==undefined && ev[st.action]!==undefined
+  // (not for an index hand: these EVs are for a neutral shoe, so they can't judge a count play)
+  const close = !ok && !st.dev && ev[chosen]!==undefined && ev[st.action]!==undefined
     && (ev[chosen] >= ev[st.action] || (swap && (ev[st.action] - ev[chosen])*100 <= CLOSE_CENTS));
   lastCell = cellFor(st);
   if(close){ // neutral: no accuracy, streak or mistake-log change
@@ -1673,7 +1779,7 @@ function judge(st, chosen, cards){
       `<b>Why ${ACT[st.action].toLowerCase()} is a bit better:</b> ${reasonFor(st)}`,
       edgeInsight(st),
       mathInsight(st, ev, chosen),
-    ]);
+    ].concat(st.opt.tc!=null ? [countNote(st)] : []));
     save(); renderScore(); renderChart();
     return 0;
   }
@@ -1684,18 +1790,26 @@ function judge(st, chosen, cards){
     S.log.unshift({d:desc, c:ACT[chosen], b:ACT[st.action]});
     S.log = S.log.slice(0,15);
   }
+  // Deviations drill: an index hand is explained by the true count (the neutral-shoe math would contradict it);
+  // any other hand gets the usual explanation plus a note that the count doesn't change it
+  const tcOn = st.opt.tc!=null;
   if(ok){
     SFX.ok();
     if(mode==="play") showFeedback("good", `✓ ${ACT[chosen]} is correct`, "", [], true);
-    else showFeedback("good", `✓ Correct: ${ACT[chosen]}`, desc, [reasonFor(st), edgeInsight(st), mathInsight(st, ev)]);
+    else if(st.dev) showFeedback("good", `✓ Correct: ${ACT[chosen]}`, desc, [devReason(st), devLine(st)]);
+    else showFeedback("good", `✓ Correct: ${ACT[chosen]}`, desc, [reasonFor(st), edgeInsight(st), mathInsight(st, ev)].concat(tcOn ? [countNote(st)] : []));
   } else {
     SFX.bad();
-    showFeedback("bad", `✗ ${ACT[chosen]} is wrong. Best play: ${ACT[st.action]}`, desc, [
+    showFeedback("bad", `✗ ${ACT[chosen]} is wrong. Best play: ${ACT[st.action]}`, desc, st.dev ? [
+      `<b>Why not ${ACT[chosen].toLowerCase()}:</b> ${devWhyNot(st, chosen)}`,
+      `<b>Why ${ACT[st.action].toLowerCase()}:</b> ${devReason(st)}`,
+      devLine(st),
+    ] : [
       `<b>Why not ${ACT[chosen].toLowerCase()}:</b> ${whyNot(st, chosen)}`,
       `<b>Why ${ACT[st.action].toLowerCase()}:</b> ${reasonFor(st)}`,
       edgeInsight(st),
       mathInsight(st, ev, chosen),
-    ]);
+    ].concat(tcOn ? [countNote(st)] : []));
   }
   save(); renderScore(); renderChart();
   return ok ? 1 : -1;
@@ -1704,11 +1818,40 @@ function judge(st, chosen, cards){
 /* =========================================================
    DRILL MODE
    ========================================================= */
-const D = {cards:[], up:null, hole:null, answered:false};
+const D = {cards:[], up:null, hole:null, answered:false, tc:null};
+// two different cards (no pair) that make hard total t
+function hardPair(t){
+  let a, b;
+  do{ a = 2+rand(9); b = t-a; } while(b<2 || b>10 || a===b);
+  return [mkCard(a), mkCard(b)];
+}
+function devCards(d){
+  if(d.kind==="pair") return [mkCard(10), mkCard(10)];
+  if(d.kind==="soft"){ const c = [mkCard(11), mkCard(d.key-11)]; return Math.random()<0.5 ? c.reverse() : c; }
+  return hardPair(d.key);
+}
 function newDrill(){
   hideFeedback();
+  D.tc = null;
+  // Deviations: about 6 hands in 10 sit on an index cell with a true count near its index (so both sides come up);
+  // the rest are ordinary ALL hands with a random true count, where basic strategy still holds
+  if(S.filter==="dev"){
+    const pool = DEVS;
+    if(Math.random()<0.6){
+      const d = pick(pool);
+      D.cards = devCards(d);
+      D.up = mkCard(d.up);
+      D.tc = Math.max(-6, Math.min(10, d.idx + pick([-3,-2,-1,-1,0,0,1,1,2,3])));
+      D.hole = {r:"2", s:"S", fresh:true};
+      D.answered = false;
+      lastCell = S.hintCell ? currentDrillCell() : null; renderChart();
+      render();
+      return;
+    }
+    D.tc = pick([-4,-3,-2,-2,-1,-1,0,0,0,1,1,2,2,3,3,4,5,6]);
+  }
   let kind = S.filter;
-  if(kind==="all"){ const r = Math.random(); kind = r<0.45 ? "hard" : r<0.72 ? "soft" : "pair"; }
+  if(kind==="all" || kind==="dev"){ const r = Math.random(); kind = r<0.45 ? "hard" : r<0.72 ? "soft" : "pair"; }
   let cards;
   if(kind==="hard"){
     let a, b;
@@ -1801,8 +1944,9 @@ $("#trendSvg").addEventListener("mouseleave", e=>{
 });
 window.addEventListener("resize", ()=>renderTrend());
 
+const drillOpts = () => ({canDouble:true, canSplit:true, canSurrender:surrOn(), tc:D.tc});
 function currentDrillCell(){
-  return cellFor(strategy(D.cards, cardVal(D.up.r), {canDouble:true, canSplit:true, canSurrender:S.surrender}));
+  return cellFor(strategy(D.cards, cardVal(D.up.r), drillOpts()));
 }
 function toggleHint(){
   S.hintCell = !S.hintCell; save();
@@ -1814,8 +1958,8 @@ function renderHintToggle(){ $("#hintToggle").textContent = "HIGHLIGHT HAND: " +
 function drillAnswer(a){
   if(D.answered) return;
   if(a==="P" && !isPair(D.cards)) return;
-  if(a==="R" && !S.surrender) return;
-  const st = strategy(D.cards, cardVal(D.up.r), {canDouble:true, canSplit:true, canSurrender:S.surrender});
+  if(a==="R" && !surrOn()) return;
+  const st = strategy(D.cards, cardVal(D.up.r), drillOpts());
   pushTrend(judge(st, a, D.cards));
   fitFeedback();
   D.answered = true;
@@ -2051,7 +2195,7 @@ function render(){
     dealerEl.innerHTML = cardHTML(D.up) + cardHTML(D.hole, true);
     $("#dTotal").textContent = upName(cardVal(D.up.r));
     handsEl.dataset.n = 1;
-    handsEl.innerHTML = `<div class="hand"><div class="cards">${D.cards.map(c=>cardHTML(c)).join("")}</div><div class="meta"><span class="pill">${totalLabel(D.cards)}</span></div></div>`;
+    handsEl.innerHTML = `<div class="hand"><div class="cards">${D.cards.map(c=>cardHTML(c)).join("")}</div><div class="meta"><span class="pill">${totalLabel(D.cards)}</span>${D.tc!=null ? `<span class="pill tcPill" title="Hi-Lo true count for this hand">True count ${sgn(D.tc)}</span>` : ""}</div></div>`;
     $("#banner").innerHTML = "";
     D.up.fresh = false; D.hole.fresh = false; D.cards.forEach(c=>c.fresh=false);
   } else {
@@ -2108,8 +2252,8 @@ function marksHTML(h){
 }
 function renderMarksToggle(){ $("#marksToggle").textContent = "GRADE MY PLAYS: " + (S.playMarks ? "ON" : "OFF"); }
 function renderSurrToggle(){
-  $("#surrToggle").textContent = "SURRENDER: " + (S.surrender ? "ON" : "OFF");
-  document.body.classList.toggle("noSurr", !S.surrender);
+  $("#surrToggle").textContent = "SURRENDER: " + (S.surrender ? "ON" : devDrill() ? "ON IN DEVIATIONS" : "OFF");
+  document.body.classList.toggle("noSurr", !surrOn());
 }
 function renderDecks(){
   $$("#decksSeg button").forEach(b=>b.classList.toggle("on", +b.dataset.decks===S.decks));
@@ -2263,18 +2407,28 @@ const CODE_LABEL = {H:"H",S:"S",D:"D",X:"Ds",P:"P",R:"R"};
 function chartTable(title, tbl, rows){
   const here = lastCell && lastCell.table===tbl ? lastCell : null;
   const head = `<thead><tr><th></th>${["2","3","4","5","6","7","8","9","10","A"].map((x,i)=>`<th class="${here && here.col===i ? "hlh" : ""}">${x}</th>`).join("")}</tr></thead>`;
-  const body = rows.map(([label,key,codes])=>{
+  const body = rows.map(([label,key,codes,devs])=>{
     const rowHit = here && String(here.row)===String(key);
-    return `<tr><th class="${rowHit ? "hlh" : ""}">${label}</th>${[...codes].map((c,i)=>`<td class="c-${c} ${rowHit && here.col===i ? "hl" : ""}">${CODE_LABEL[c]}</td>`).join("")}</tr>`;
+    return `<tr><th class="${rowHit ? "hlh" : ""}">${label}</th>${[...codes].map((c,i)=>{
+      const d = devs && devs[i], hl = rowHit && here.col===i ? "hl" : "";
+      // Deviations drill: an index cell is colored by its count play and shows the index, as on the chart
+      return d ? `<td class="c-${d.code} dev ${hl}" title="${cap(devRule(d))}, otherwise ${CODE_W[c]}">${devLabel(d)}</td>`
+               : `<td class="c-${c} ${hl}">${CODE_LABEL[c]}</td>`;
+    }).join("")}</tr>`;
   }).join("");
   return `<table><caption>${title}</caption>${head}<tbody>${body}</tbody></table>`;
 }
 function renderChart(){
-  const hard = [["5–8","5-8","HHHHHHHHHH"], ...[9,10,11,12,13,14,15,16].map(t=>[t,t,S.surrender ? HARD[t] : HARD[t].replace(/R/g,"H")]), ["17+","17+","SSSSSSSSSS"]];
-  const soft = [13,14,15,16,17,18,19,20].map(t=>[`A,${t-11}`, t, SOFT[t] || "SSSSSSSSSS"]);
+  const dv = devDrill();
+  document.body.classList.toggle("devMode", dv);
+  document.body.classList.toggle("noSurr", !surrOn()); // Deviations shows surrender even when the setting is off
+  const devs = (kind, key) => dv ? COLS.map(u => devFor(kind, key, u)) : null;
+  const low = dv ? [["5–7","5-8","HHHHHHHHHH"], [8,8,"HHHHHHHHHH",devs("hard",8)]] : [["5–8","5-8","HHHHHHHHHH"]];
+  const hard = [...low, ...[9,10,11,12,13,14,15,16].map(t=>[t,t,surrOn() ? HARD[t] : HARD[t].replace(/R/g,"H"),devs("hard",t)]), ["17+","17+","SSSSSSSSSS"]];
+  const soft = [13,14,15,16,17,18,19,20].map(t=>[`A,${t-11}`, t, SOFT[t] || "SSSSSSSSSS", devs("soft",t)]);
   const pair = [11,10,9,8,7,6,5,4,3,2].map(v=>{
     const n = v===11 ? "A" : v;
-    return [`${n},${n}`, v, v===5 ? HARD[10] : PAIR[v]];
+    return [`${n},${n}`, v, v===5 ? HARD[10] : PAIR[v], v===5 ? devs("hard",10) : devs("pair",v)];
   });
   const html = chartTable("Hard totals","hard",hard) + chartTable("Soft totals","soft",soft) + chartTable("Pairs","pair",pair);
   $("#charts").innerHTML = html;
@@ -2619,6 +2773,7 @@ function setMode(m){
   document.body.classList.toggle("counting", m==="counting");
   $$("#modeSeg button").forEach(t=>t.classList.toggle("on", t.dataset.mode===m));
   placeFeedback();
+  renderSurrToggle(); // surrender may have been on only for Deviations
   if(m==="drill"){ // every switch into Drill starts on ALL hands
     S.filter = "all"; save();
     $$("#filterSeg button, #topFilter button").forEach(b=>b.classList.toggle("on", b.dataset.filter==="all"));
