@@ -1,8 +1,8 @@
 [
   {
     "slug": "blackjack-ev",
-    "title": "Blackjack EV Calculator",
-    "summary": "Expected value (EV) is what a bet is worth on average. In blackjack the casino has a small edge, so most players' EV is negative. Card counters flip that edge by betting more when the cards left in the shoe favor them. This calculator works out what that edge is worth per hour and how big a bankroll it takes to ride out the swings. I'm not big into gambling, but the math is really interesting!",
+    "title": "Blackjack EV Planner",
+    "summary": "Expected value (EV) is what a bet is worth on average. In blackjack, the casino has a small edge, so most players' EV is negative. Card counters flip that edge by betting more when the cards left in the shoe favor them. This calculator works out what that edge is worth per hour and how big a bankroll it takes to ride out the swings. I'm not big into gambling, but the math is really interesting!",
     "details": [
       "When extra 10s and aces are left in the shoe, the game becomes more predictable and more winnable for the player. I built this as a follow-up to my Blackjack Suite. Theoretically, once you learn to count cards, the next steps involve a lot of statistical analysis. In this app, quick mode takes your bankroll, the table minimum, and how much risk you're willing to accept, then suggests a few bet spreads with their EV per hour and risk of ruin (the chance of losing your whole bankroll).",
       "Advanced mode lets you set the table rules, number of decks, how deep the dealer deals, and your own bet ramp, then runs a Monte Carlo simulation. It shows EV, hourly swings, and an outlook for a trip of any length. You can save games to a library to theoretically compare casino blackjack odds side by side. Like the Suite, it's plain JavaScript with no libraries, and this was really interesting to learn about and put together!"
