@@ -307,6 +307,8 @@ body::after {
 .project__logo[src*="constellation"] { width: 2.25rem; height: 2.25rem; }
 /* The globe's heavy outline fills its whole square, so it sits 20% smaller. */
 .project__logo[src*="website"] { width: 2rem; height: 2rem; }
+/* The scales image has wide empty margins, so it sits 20% bigger to match the others. */
+.project__logo[src*="compare"] { width: 3rem; height: 3rem; }
 /* The calculator sits slightly smaller. */
 .project__logo[src*="calculator"] { width: 2.15rem; height: 2.15rem; }
 .project__date { color: var(--color-text-muted); font-size: var(--type-label); letter-spacing: var(--tracking-label); text-transform: uppercase; }

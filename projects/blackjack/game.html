@@ -715,7 +715,7 @@
   .topRow{display:flex;gap:22px 48px;justify-content:center;align-items:flex-start;flex-wrap:wrap}
   /* settings: captioned tiles in a centered two-column grid (one column on narrow sheets) */
   .opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:640px;margin:0 auto}
-  .opt{background:rgba(255,255,255,.04);border-radius:10px;padding:14px 12px;display:flex;flex-direction:column;align-items:center;gap:10px}
+  .opt{background:rgba(255,255,255,.04);border-radius:10px;padding:14px 12px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px}
   .opt.wide{grid-column:1/-1}
   .opt .seg button{white-space:nowrap;padding:9px 11px}
   .opt .btn{min-width:min(100%, calc(19ch + 30px))}
@@ -1828,9 +1828,11 @@ function drillAnswer(a){
 const P = {shoe:[], cut:0, bank:S.bank, pending:25, chipStack:[25], drop:null, hands:[], active:-1, dealer:[], hidden:true, phase:"bet", busy:false, start:0, banner:""};
 const PACE = 1.7; // multiplies every sleep(): higher = slower dealing everywhere
 const sleep = ms => new Promise(r=>setTimeout(r, ms*PACE));
-// Dealer speed setting: scales only the dealer's own turn (hole-card reveal and draws).
+// Dealer speed setting: scales the dealer's own turn (hole-card reveal and draws) and the opening deal.
 const DEALER_PACE = {slow:4, medium:2.25, fast:0.5}; // medium sits halfway between slow and fast
 const dealerPace = () => DEALER_PACE[S.dealerSpeed] || 1;
+// Opening deal: same setting, relative to medium, so medium keeps its original deal timing.
+const dealPace = () => dealerPace() / DEALER_PACE.medium;
 // The shoe: S.decks full decks (4 or 6), shuffled with Fisher-Yates so every order is equally likely.
 // Cards come off the end of the array. The cut card sits 25% from the back (75% penetration): once
 // fewer cards than that are left, the round in progress finishes and the next deal starts a new shoe.
@@ -1924,9 +1926,10 @@ async function playDeal(){
   P.banner = shuffled ? "<small>NEW SHOE</small>" : "";
   P.phase = "dealing"; P.busy = true;
   render();
+  const dp = dealPace();
   for(let round=0; round<2; round++){
-    for(const h of P.hands){ h.cards.push(draw()); render(); await sleep(220); }
-    P.dealer.push(draw()); render(); await sleep(220);
+    for(const h of P.hands){ h.cards.push(draw()); render(); await sleep(220*dp); }
+    P.dealer.push(draw()); render(); await sleep(220*dp);
   }
   P.banner = "";
   await afterPeek();

@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <title>Blackjack EV Planner | Alexander Torres</title>
+  <meta name="description" content="Blackjack EV and bet spread planner for Hi-Lo card counters: pick a spread for your bankroll and see what a table is worth per hour.">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="preload" href="/assets/fonts/public-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/merriweather-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    /* EV planner: page-only visual world. White paper, one deep blue field, red as the single signal,
+       black 2px rules over every exhibit. Public Sans speaks, Merriweather explains, Roboto Mono measures.
+       The shared nav, buttons and inputs read the token overrides below, so the rest of the site is untouched. */
+    @font-face { font-family: "Public Sans"; font-style: normal; font-weight: 100 900; font-display: swap; src: url("/assets/fonts/public-sans-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+    @font-face { font-family: "Public Sans"; font-style: normal; font-weight: 100 900; font-display: swap; src: url("/assets/fonts/public-sans-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+    @font-face { font-family: "Merriweather"; font-style: normal; font-weight: 300 900; font-display: swap; src: url("/assets/fonts/merriweather-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+    @font-face { font-family: "Merriweather"; font-style: normal; font-weight: 300 900; font-display: swap; src: url("/assets/fonts/merriweather-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+    @font-face { font-family: "Roboto Mono"; font-style: normal; font-weight: 100 700; font-display: swap; src: url("/assets/fonts/roboto-mono-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+    @font-face { font-family: "Roboto Mono"; font-style: normal; font-weight: 100 700; font-display: swap; src: url("/assets/fonts/roboto-mono-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+
+    :root {
+      /* raw palette */
+      --paper: #ffffff;
+      --stock: #f3f4f2;
+      --ink: #141619;
+      --ink-2: #3d434b;
+      --ink-3: #646b74;     /* 5.4:1 on paper */
+      --rule-1: #c9cdd1;
+      --rule-2: #e3e5e7;
+      --blue: #1b3f7a;
+      --blue-deep: #132e5b;
+      --blue-ink: #d9e3f3;  /* 8.3:1 on blue */
+      --blue-soft: #a9bddf; /* 5.2:1 on blue */
+      --red: #c8102e;       /* 5.9:1 on paper */
+      --red-deep: #a00d25;
+      --red-wash: #fbeaec;
+      --blue-wash: #eef3fa;
+      --mesh: #8c939b;
+      --font-serif: "Merriweather", Georgia, serif;
+      --font-mono: "Roboto Mono", ui-monospace, monospace;
+
+      /* shared roles, remapped for this page */
+      --color-ground: #f5f7fa; /* faint blue page tint; cards and inputs stay white paper */
+      --color-depth-1: var(--stock);
+      --color-depth-2: var(--blue-ink);
+      --color-depth-3: var(--rule-2);
+      --color-depth-4: var(--blue-soft);
+      --color-surface: var(--paper);
+      --color-text: var(--ink);
+      --color-text-muted: var(--ink-3);
+      --color-rule: var(--rule-2);
+      --color-rule-strong: var(--rule-1);
+      --color-control-border: var(--ink-3);
+      --color-lane-line: var(--ink);
+      --color-accent: var(--red);
+      --color-accent-hover: var(--red-deep);
+      --color-on-accent: #ffffff;
+      --color-focus: var(--red);
+      --color-selection: var(--blue);
+      --color-selection-text: #ffffff;
+      --color-hover-tint: rgba(27, 63, 122, 0.05);
+      --ink-400: var(--mesh);   /* simulated bankroll paths */
+      --font-display: "Public Sans", system-ui, sans-serif;
+      --font-body: "Public Sans", system-ui, sans-serif;
+      --weight-display: 800;
+      --tracking-section: -0.02em;
+      --tracking-label: 0.06em;
+      scrollbar-color: var(--ink-3) var(--stock);
+    }
+    body::after { display: none; } /* the site's warm grain belongs to the other pages, not this paper */
+    body { font-size: var(--type-body); line-height: 1.6; -webkit-font-smoothing: antialiased; }
+    main a, .linkbtn, details.more > summary { color: var(--blue); }
+    main a:hover, .linkbtn:hover { color: var(--blue-deep); text-decoration-thickness: 2px; }
+    [hidden] { display: none !important; } /* .btn and .field set display, which would otherwise beat the hidden attribute */
+
+    /* Shared controls, tuned to the page */
+    .btn { font-size: var(--type-small); font-weight: 600; border-color: var(--ink); }
+    .btn:hover { background: var(--stock); color: var(--ink); }
+    .btn--primary { background: var(--ink); border-color: var(--ink); color: #ffffff; }
+    .btn--primary:hover { background: var(--blue); border-color: var(--blue); color: #ffffff; }
+    .input, .select { font-size: var(--type-small); }
+    .input[type="number"] { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .field__label { display: flex; align-items: center; gap: var(--space-2); font-size: 0.875rem; font-weight: 600; color: var(--ink-2); }
+    .field__hint { color: var(--ink-3); font: 500 0.75rem/1.4 var(--font-mono); }
+
+    /* Cover: the one blue field */
+    .ep-cover { background: var(--blue); color: #ffffff; border-bottom: 1px solid var(--ink); }
+    .ep-cover__inner { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); column-gap: var(--space-8); align-items: end; padding-block: var(--space-7) var(--space-8); }
+    .page-title { margin-top: 0; font: 800 clamp(2.75rem, 6vw, 4.75rem)/0.98 var(--font-display); letter-spacing: -0.03em; text-transform: none; text-wrap: balance; max-width: 11ch; color: #ffffff; }
+    .ep-cover .lead { margin: 0; font: 400 clamp(1rem, 1.3vw, 1.125rem)/1.7 var(--font-serif); color: var(--blue-ink); max-width: 44ch; }
+
+    /* Mode tabs */
+    .tabs { display: flex; gap: var(--space-6); border-bottom: 1px solid var(--ink); overflow-x: auto; scrollbar-width: none; }
+    .tab {
+      position: relative; padding: var(--space-4) 0 var(--space-3); background: none; border: 0; cursor: pointer;
+      font: 700 1.0625rem/1 var(--font-body); color: var(--ink-3); white-space: nowrap;
+    }
+    .tab::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; background: var(--red); transform: scaleX(0); transform-origin: left; transition: transform var(--dur-base) cubic-bezier(0.16, 1, 0.3, 1); }
+    .tab:hover, .tab[aria-selected="true"] { color: var(--ink); }
+    .tab[aria-selected="true"]::after { transform: scaleX(1); }
+    .tab__count:empty { display: none; }
+    .tab__count { font: 500 0.75rem/1 var(--font-mono); color: var(--red); vertical-align: super; margin-left: var(--space-1); }
+
+    .panel { padding-block: var(--space-7) var(--space-9); }
+    /* Closing divider: a 2px black rule across the lane, matching the rules over each exhibit */
+    .site-footer { border-top: 0; padding-top: 0; }
+    .site-footer .lane-wrap { border-top: 2px solid var(--ink); padding-top: var(--space-7); }
+    .sub { font: 800 clamp(1.5rem, 2.6vw, 2.1rem)/1.05 var(--font-display); letter-spacing: -0.025em; text-wrap: balance; }
+    .block + .block { margin-top: var(--space-8); }
+    .block > .sub { margin-bottom: var(--space-4); }
+    .note { color: var(--ink-3); font-size: 0.875rem; line-height: 1.55; max-width: var(--measure); }
+    .block > .note { margin-bottom: var(--space-4); }
+
+    /* Forms */
+    .fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: var(--space-5); }
+    .money { position: relative; }
+    .money::before { content: "$"; position: absolute; left: var(--space-4); top: 50%; transform: translateY(-50%); color: var(--ink-3); font-family: var(--font-mono); pointer-events: none; }
+    .money .input { padding-left: calc(var(--space-4) + 0.9em); }
+    .range-row { display: flex; align-items: center; gap: var(--space-3); min-height: var(--control-height); }
+    .range-row input[type="range"] { flex: 1; accent-color: var(--blue); min-width: 0; }
+    .range-row output { min-width: 3.5em; text-align: right; font: 600 0.9375rem/1 var(--font-mono); font-variant-numeric: tabular-nums; }
+    .presets { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+    .chip { min-height: 2rem; padding: 0 var(--space-3); border: 1px solid var(--ink-3); border-radius: 2px; background: var(--paper); color: var(--ink); font: 600 0.8125rem/1 var(--font-body); cursor: pointer; }
+    .chip:hover { border-color: var(--ink); background: var(--stock); }
+    .chip[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: #ffffff; }
+    .form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-5); margin-top: var(--space-6); }
+
+    /* Quick inputs: one bordered exhibit */
+    .quick-card { padding: var(--space-6); background: var(--paper); border: 1px solid var(--ink); }
+    .quick-card .fields { grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); }
+
+    /* Advanced groups */
+    .groups { border-top: 2px solid var(--ink); }
+    .group { border-bottom: 1px solid var(--rule-1); }
+    .group > summary {
+      display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-4);
+      padding-block: var(--space-4); cursor: pointer; list-style: none;
+      font: 700 1.25rem/1.3 var(--font-display); letter-spacing: -0.01em;
+    }
+    .group > summary::-webkit-details-marker { display: none; }
+    .group > summary::after { content: "+"; font: 500 1.1rem/1 var(--font-mono); color: var(--ink-3); }
+    .group[open] > summary::after { content: "\2212"; }
+    .group > summary:hover::after { color: var(--red); }
+    .group__sum { flex: 1; margin-left: calc(var(--space-2) - var(--space-4)); text-align: left; font: 500 0.9375rem/1.4 var(--font-mono); color: var(--ink-3); } /* sits right after the title; the +/− stays far right */
+    .group__sum:not(:empty)::before { content: "("; }
+    .group__sum:not(:empty)::after { content: ")"; }
+    .group__body { padding-bottom: var(--space-6); }
+
+    /* Ramp editor */
+    .ramp { width: 100%; min-width: 36rem; table-layout: fixed; border-collapse: collapse; margin-top: var(--space-5); border-top: 1px solid var(--ink); font-variant-numeric: tabular-nums; }
+    .ramp th, .ramp td { padding: var(--space-2) var(--space-1); text-align: center; border-bottom: 1px solid var(--rule-2); }
+    .ramp th { color: var(--ink-3); font: 500 0.78rem/1.3 var(--font-mono); }
+    .ramp tbody th { font-family: var(--font-body); font-weight: 600; color: var(--ink-2); }
+    .ramp th:first-child, .ramp td:first-child { text-align: left; white-space: nowrap; width: 6.5rem; }
+    .ramp .input { display: block; width: 100%; min-width: 0; min-height: 2.5rem; padding-inline: 0; text-align: center; font-family: var(--font-mono); -moz-appearance: textfield; appearance: textfield; }
+    .ramp .input::-webkit-inner-spin-button, .ramp .input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    .ramp .input:disabled { background: transparent; border-color: var(--rule-2); color: var(--ink); opacity: 1; }
+    .ramp-wrap { overflow-x: auto; }
+
+    /* Progress */
+    .sim-status { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-5); margin-top: var(--space-6); padding-block: var(--space-4); border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); }
+    .sim-status__text { flex: 1 1 16rem; font: 500 1.0625rem/1.5 var(--font-mono); color: var(--ink-2); }
+    .sim-status__text strong { color: var(--ink); font-weight: 600; }
+    .sim-status > .btn { align-self: flex-end; } /* Run and Stop sit on the dropdown's line, not its label + dropdown block */
+    .bar { height: 4px; background: var(--rule-2); margin-top: var(--space-2); }
+    .bar > i { display: block; height: 100%; width: 0; background: var(--blue); transition: width var(--dur-base) var(--ease-out); }
+
+    /* Warnings */
+    .banner { display: grid; grid-template-columns: auto 1fr; gap: var(--space-3); padding: var(--space-4) var(--space-5); margin-bottom: var(--space-5); background: var(--red-wash); border: 1px solid var(--red); }
+    .banner__icon { font: 700 1.25rem/1.2 var(--font-mono); color: var(--red); }
+    .banner strong { display: block; font: 800 0.8125rem/1.4 var(--font-body); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--red); }
+    .banner p { font: 400 0.9375rem/1.6 var(--font-serif); color: var(--ink); }
+
+    /* Spread options (Quick results) */
+    .options { border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
+    .option {
+      position: relative; display: grid; grid-template-columns: 7rem repeat(3, minmax(0, 1fr)); gap: var(--space-2) var(--space-5); align-items: end;
+      padding: var(--space-5) var(--space-4); border-top: 1px solid var(--rule-1);
+    }
+    .option:first-child { border-top: 0; }
+    .option.is-best { background: var(--blue-wash); box-shadow: inset 0 0 0 1px var(--blue); }
+    .option.is-best .option__flag { color: var(--blue); }
+    .option__spread { font: 800 clamp(1.75rem, 3vw, 2.25rem)/1 var(--font-display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+    .option__flag { grid-column: 1 / -1; color: var(--red); font: 800 0.75rem/1.4 var(--font-body); letter-spacing: var(--tracking-label); text-transform: uppercase; }
+    .option__ramp { grid-column: 1 / -1; color: var(--ink-3); font: 500 0.78rem/1.5 var(--font-mono); }
+    .option.is-risky .option__ror { color: var(--red); }
+    .kv__label { display: flex; align-items: center; gap: var(--space-2); color: var(--ink-3); font: 700 0.75rem/1.4 var(--font-body); letter-spacing: var(--tracking-label); text-transform: uppercase; }
+    .kv__value { font: 600 1.25rem/1.3 var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+    .verdict { margin-top: var(--space-6); padding-top: var(--space-5); border-top: 6px solid var(--red); font: 400 clamp(1.05rem, 1.6vw, 1.3rem)/1.6 var(--font-serif); color: var(--ink); max-width: 56ch; }
+
+    /* Result figures */
+    .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr)); border-top: 2px solid var(--ink); }
+    .tile { padding: var(--space-4) var(--space-5) var(--space-5) 0; border-bottom: 1px solid var(--rule-1); }
+    .tile__label { display: flex; align-items: center; gap: var(--space-2); color: var(--ink-3); font: 700 0.75rem/1.4 var(--font-body); letter-spacing: var(--tracking-label); text-transform: uppercase; }
+    .tile__value { margin-top: var(--space-2); font: 800 clamp(1.75rem, 3.2vw, 2.5rem)/1 var(--font-display); letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
+    .tile__value.is-bad { color: var(--red); }
+    .tile__sub { margin-top: var(--space-2); color: var(--ink-3); font: 500 0.78rem/1.4 var(--font-mono); }
+    .tile--hero .tile__value { font-size: clamp(2.25rem, 3.6vw, 3.25rem); }
+    [data-tip] { cursor: help; }
+    [data-tip]:focus-visible { outline-offset: 2px; }
+
+    /* "?" learn buttons */
+    .q { display: inline-grid; place-items: center; width: 1.25rem; height: 1.25rem; flex: none; border: 1px solid var(--ink-3); border-radius: 50%; background: var(--paper); color: var(--ink-2); font: 600 0.6875rem/1 var(--font-mono); cursor: pointer; text-transform: none; letter-spacing: 0; }
+    .q:hover { border-color: var(--red); color: var(--red); }
+
+    /* Trip outlook */
+    .trip { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: var(--space-5); }
+    .trip__range { position: relative; height: 2.5rem; margin-top: var(--space-5); }
+    .trip__axis { position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--ink); }
+    .trip__b95 { position: absolute; top: 30%; height: 40%; background: var(--blue-ink); }
+    .trip__b68 { position: absolute; top: 30%; height: 40%; background: var(--blue-soft); }
+    .trip__zero, .trip__mean { position: absolute; top: 10%; height: 80%; width: 2px; }
+    .trip__zero { background: var(--ink); }
+    .trip__mean { background: var(--red); width: 3px; }
+    .trip__ticks { display: flex; justify-content: space-between; color: var(--ink-3); font: 500 0.75rem/1.4 var(--font-mono); font-variant-numeric: tabular-nums; }
+
+    /* Charts: each one a captioned figure under a 2px rule */
+    .chart { margin-top: var(--space-4); }
+    .chart svg { display: block; width: 100%; height: auto; overflow: visible; font-family: var(--font-mono); }
+    .chart__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-2) var(--space-5); padding-bottom: var(--space-2); margin-bottom: var(--space-3); border-bottom: 2px solid var(--ink); }
+    .chart__title { font: 700 0.9375rem/1.3 var(--font-body); }
+    .paths-note, .paths-note .linkbtn { font-size: 1.125rem; }
+    .legend { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); margin-top: var(--space-2); color: var(--ink-2); font: 500 0.78rem/1.4 var(--font-body); list-style: none; }
+    .legend i { display: inline-block; width: 1.25rem; height: 0.75rem; margin-right: var(--space-2); vertical-align: -1px; background: var(--swatch); }
+    .legend i.line { height: 3px; vertical-align: 3px; }
+    .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); gap: var(--space-7); }
+
+    /* Data tables */
+    .dtable-wrap { overflow-x: auto; }
+    .dtable { width: 100%; border-collapse: collapse; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); font: 500 0.8125rem/1.4 var(--font-mono); font-variant-numeric: tabular-nums; }
+    .dtable th, .dtable td { padding: var(--space-2) var(--space-3); text-align: right; border-bottom: 1px solid var(--rule-2); white-space: nowrap; }
+    .dtable th:first-child, .dtable td:first-child { text-align: left; padding-left: 0; }
+    .dtable tbody th { font: 600 0.8125rem/1.4 var(--font-body); color: var(--ink-2); }
+    .dtable thead th { color: var(--ink-3); font: 700 0.72rem/1.4 var(--font-body); letter-spacing: 0.04em; text-transform: uppercase; border-bottom-color: var(--ink); }
+    .dtable tr:last-child td, .dtable tr:last-child th { border-bottom: 0; }
+    #adv-table .dtable { width: auto; } /* per-count table: columns hug their content instead of spanning the page */
+    #adv-table .dtable th:not(:first-child), #adv-table .dtable td:not(:first-child) { padding-left: var(--space-7); }
+    #adv-table .dtable th:first-child, #adv-table .dtable td:first-child { width: 1%; padding-right: 0; }
+    .dtable .best { color: var(--red); font-weight: 700; }
+    details.more > summary { cursor: pointer; font-weight: 700; font-size: 0.875rem; margin-top: var(--space-5); text-underline-offset: 0.2em; }
+    details.more > summary:hover { text-decoration: underline; }
+    details.more[open] > summary { margin-bottom: var(--space-3); }
+
+    /* Library */
+    .lib-toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-4); margin-bottom: var(--space-5); }
+    .lib-toolbar .field { min-width: 12rem; }
+    .games { border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
+    .game { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: var(--space-2) var(--space-5); align-items: center; padding: var(--space-4) 0; border-top: 1px solid var(--rule-1); }
+    .game:first-child { border-top: 0; }
+    .game input[type="checkbox"] { width: 1.25rem; height: 1.25rem; accent-color: var(--blue); }
+    .game__name { font-weight: 700; }
+    .game__meta { color: var(--ink-3); font: 500 0.78rem/1.5 var(--font-mono); }
+    .game__score { text-align: right; }
+    .game__score b { display: block; font: 800 1.5rem/1 var(--font-display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+    .game__score span { color: var(--ink-3); font: 500 0.72rem/1.4 var(--font-mono); }
+    .game__actions { display: flex; gap: var(--space-2); }
+    .linkbtn { background: none; border: 0; padding: var(--space-1); font: 600 0.875rem/1.3 var(--font-body); cursor: pointer; text-decoration: underline; text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+    .save-row { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: end; }
+    .save-row .field { flex: 1 1 16rem; }
+    .toast { color: var(--blue); font: 600 0.8125rem/1.5 var(--font-mono); }
+    .empty-state { font-family: var(--font-serif); color: var(--ink-3); }
+
+    /* Tooltip and Learn dialog */
+    #tip {
+      position: fixed; z-index: 30; max-width: min(20rem, calc(100vw - 2rem)); padding: var(--space-2) var(--space-3);
+      background: var(--ink); color: #ffffff; font: 400 0.8125rem/1.45 var(--font-body);
+      pointer-events: none; opacity: 0; transition: opacity var(--dur-fast) var(--ease-out);
+    }
+    #tip.is-on { opacity: 1; }
+    #tip b { color: #ffffff; }
+    .learn { width: min(44rem, calc(100vw - 2rem)); max-height: min(80vh, 50rem); margin: auto; padding: 0; border: 1px solid var(--ink); background: var(--paper); color: var(--ink); }
+    .learn::backdrop { background: rgba(20, 22, 25, 0.5); }
+    .learn__head { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; padding: var(--space-3) var(--space-5); background: var(--stock); border-bottom: 1px solid var(--ink); }
+    .learn__head .sub { font-size: 1.25rem; }
+    .learn__body { padding: 0 var(--space-5) var(--space-6); }
+    .learn dt { margin-top: var(--space-5); font-weight: 700; scroll-margin-top: 5rem; }
+    .learn dd { margin-top: var(--space-1); max-width: var(--measure); font: 400 0.9375rem/1.7 var(--font-serif); color: var(--ink-2); }
+    .learn dt.is-target { color: var(--red); }
+    .learn dt.is-target + dd { padding: var(--space-2) var(--space-3); background: var(--red-wash); color: var(--ink); }
+
+    @media (max-width: 48rem) {
+      .ep-cover__inner { grid-template-columns: 1fr; padding-block: var(--space-6) var(--space-7); }
+      .page-title { margin-top: 0; margin-bottom: var(--space-5); }
+    }
+    @media (max-width: 40rem) {
+      .option { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .option__spread { grid-column: 1 / -1; }
+      .game { grid-template-columns: auto minmax(0, 1fr); }
+      .game__score { grid-column: 2; text-align: left; }
+      .game__actions { grid-column: 2; }
+      .quick-card { padding: var(--space-5) var(--space-4); }
+      .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .tile__value { font-size: 1.6rem; }
+      .tile--hero .tile__value { font-size: 2.25rem; }
+    }
+    @media (prefers-reduced-motion: reduce) { .tab::after, .bar > i, #tip { transition: none; } }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#content">Skip to content</a>
+
+  <main id="content">
+    <section class="ep-cover">
+      <div class="lane-wrap ep-cover__inner">
+        <h1 class="page-title">Blackjack EV Planner</h1>
+        <p class="lead">Check which bet spread fits your bankroll, and what a specific table is worth to you per hour. Quick mode gives a short menu of spreads in a second. Advanced mode simulates every rule you can name.</p>
+      </div>
+    </section>
+    <div class="lane-wrap">
+      <div class="tabs" role="tablist" aria-label="Mode">
+        <button class="tab" role="tab" id="tab-quick" aria-controls="panel-quick" aria-selected="true">Quick</button>
+        <button class="tab" role="tab" id="tab-adv" aria-controls="panel-adv" aria-selected="false" tabindex="-1">Advanced</button>
+        <button class="tab" role="tab" id="tab-lib" aria-controls="panel-lib" aria-selected="false" tabindex="-1">Game library<span class="tab__count" id="lib-count"></span></button>
+      </div>
+    </div>
+
+    <!-- ============ Quick mode ============ -->
+    <section class="lane-wrap panel" id="panel-quick" role="tabpanel" aria-labelledby="tab-quick">
+      <form class="quick-card" id="quick-form" novalidate>
+        <div class="fields">
+          <label class="field"><span class="field__label">Bankroll <button type="button" class="q" data-term="bankroll" aria-label="What is bankroll?">?</button></span>
+            <span class="money"><input class="input" name="bankroll" type="number" inputmode="numeric" min="100" step="100" value="5000" required></span></label>
+          <label class="field"><span class="field__label">Table minimum</span>
+            <span class="money"><input class="input" name="unit" type="number" inputmode="numeric" min="1" step="5" value="15" required></span></label>
+          <label class="field"><span class="field__label">Risk of ruin tolerance <button type="button" class="q" data-term="ror" aria-label="What is risk of ruin?">?</button></span>
+            <span class="range-row"><input type="range" name="ror" min="0.5" max="20" step="0.5" value="5" aria-label="Risk of ruin tolerance, percent"><output>5%</output></span></label>
+          <label class="field"><span class="field__label">Decks</span>
+            <span class="select-wrap"><select class="select" name="decks"><option>1</option><option>2</option><option>4</option><option selected>6</option><option>8</option></select></span></label>
+          <label class="field"><span class="field__label">Dealer soft 17 <button type="button" class="q" data-term="h17" aria-label="What is soft 17?">?</button></span>
+            <span class="select-wrap"><select class="select" name="h17"><option value="s17" selected>Stands (S17)</option><option value="h17">Hits (H17)</option></select></span></label>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn--primary" type="submit">Calculate</button>
+          <span class="note">Assumes 3:2 blackjack, double after split, late surrender, 75% penetration, 80 hands an hour, Illustrious 18 + Fab 4.</span>
+        </div>
+      </form>
+
+      <div id="quick-results" hidden>
+        <div class="block" style="margin-top: var(--space-7)">
+          <h2 class="sub">Your spread options</h2>
+          <p class="note">Each spread runs from 1 unit (the table minimum) up to its top bet, sized to keep risk of ruin inside your tolerance. The highlighted one earns the most while staying inside it.</p>
+          <div id="quick-warn"></div>
+          <div class="options" id="quick-options"></div>
+          <p class="verdict" id="quick-verdict"></p>
+          <div class="form-actions"><button class="btn" type="button" id="open-adv">Open in Advanced</button></div>
+        </div>
+        <div class="block">
+          <h2 class="sub">Risk vs. reward</h2>
+          <div class="chart" id="quick-rr"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ Advanced mode ============ -->
+    <section class="lane-wrap panel" id="panel-adv" role="tabpanel" aria-labelledby="tab-adv" hidden>
+      <form id="adv-form" novalidate>
+        <div class="groups">
+          <details class="group" open>
+            <summary>Bankroll <span class="group__sum" data-sum="bank"></span></summary>
+            <div class="group__body fields">
+              <label class="field"><span class="field__label">Bankroll <button type="button" class="q" data-term="bankroll" aria-label="What is bankroll?">?</button></span><span class="money"><input class="input" name="bankroll" type="number" min="100" step="100" value="5000"></span></label>
+              <label class="field"><span class="field__label">Table minimum (1 unit)</span><span class="money"><input class="input" name="unit" type="number" min="1" step="5" value="15"></span></label>
+              <label class="field"><span class="field__label">Table maximum</span><span class="money"><input class="input" name="tableMax" type="number" min="0" step="100" placeholder="No limit"></span></label>
+              <label class="field"><span class="field__label">Risk of ruin tolerance <button type="button" class="q" data-term="ror" aria-label="What is risk of ruin?">?</button></span><span class="range-row"><input type="range" name="ror" min="0.5" max="20" step="0.5" value="5" aria-label="Risk of ruin tolerance, percent"><output>5%</output></span></label>
+            </div>
+          </details>
+          <details class="group" open>
+            <summary>Game rules <span class="group__sum" data-sum="game"></span></summary>
+            <div class="group__body fields">
+              <label class="field"><span class="field__label">Decks</span><span class="select-wrap"><select class="select" name="decks"><option>1</option><option>2</option><option>4</option><option selected>6</option><option>8</option></select></span></label>
+              <label class="field"><span class="field__label">Dealer soft 17 <button type="button" class="q" data-term="h17" aria-label="What is soft 17?">?</button></span><span class="select-wrap"><select class="select" name="h17"><option value="s17">Stands (S17)</option><option value="h17">Hits (H17)</option></select></span></label>
+              <label class="field"><span class="field__label">Blackjack pays <button type="button" class="q" data-term="payout" aria-label="Why does the payout matter?">?</button></span><span class="select-wrap"><select class="select" name="bjPay"><option value="1.5">3:2</option><option value="1.2">6:5</option></select></span></label>
+              <label class="field"><span class="field__label">Double after split <button type="button" class="q" data-term="das" aria-label="What is double after split?">?</button></span><span class="select-wrap"><select class="select" name="das"><option value="yes">Yes</option><option value="no">No</option></select></span></label>
+              <label class="field"><span class="field__label">Surrender <button type="button" class="q" data-term="surrender" aria-label="What is surrender?">?</button></span><span class="select-wrap"><select class="select" name="surrender"><option value="none">None</option><option value="late" selected>Late</option><option value="early">Early</option></select></span></label>
+              <label class="field"><span class="field__label">Resplit aces</span><span class="select-wrap"><select class="select" name="rsa"><option value="no">No</option><option value="yes">Yes</option></select></span></label>
+              <label class="field"><span class="field__label">Double on</span><span class="select-wrap"><select class="select" name="doubleOn"><option value="any">Any two cards</option><option value="9-11">9, 10, 11 only</option><option value="10-11">10, 11 only</option></select></span></label>
+              <label class="field"><span class="field__label">Penetration <button type="button" class="q" data-term="pen" aria-label="What is penetration?">?</button></span><span class="range-row"><input type="range" name="pen" min="50" max="90" step="1" value="75" aria-label="Penetration, percent"><output>75%</output></span><span class="field__hint" id="pen-hint"></span></label>
+            </div>
+          </details>
+          <details class="group">
+            <summary>Play <span class="group__sum" data-sum="play"></span></summary>
+            <div class="group__body fields">
+              <div class="field"><label class="field__label" for="rph">Hands per hour</label><input class="input" id="rph" name="rph" type="number" min="20" max="300" step="5" value="80">
+                <span class="presets" role="group" aria-label="Hands per hour presets"><button type="button" class="chip" data-rph="50">Crowded</button><button type="button" class="chip" data-rph="80">Normal</button><button type="button" class="chip" data-rph="180">Heads-up</button></span></div>
+              <label class="field"><span class="field__label">Count system</span><span class="select-wrap"><select class="select" name="count"><option value="hilo">Hi-Lo</option><option disabled>KO (coming later)</option><option disabled>Hi-Opt II (coming later)</option></select></span></label>
+              <label class="field"><span class="field__label">Deviations <button type="button" class="q" data-term="devs" aria-label="What are deviations?">?</button></span><span class="select-wrap"><select class="select" name="devs"><option value="none">None (basic strategy)</option><option value="i18" selected>Illustrious 18 + Fab 4</option><option value="full">Full set</option></select></span></label>
+              <label class="field"><span class="field__label">True count method <button type="button" class="q" data-term="tc" aria-label="What is the true count?">?</button></span><span class="select-wrap"><select class="select" name="tcMethod"><option value="floor-half">Floor, half-deck estimation</option><option value="trunc-half">Truncate, half-deck estimation</option><option value="floor-full">Floor, full-deck estimation</option><option value="floor-exact">Floor, exact decks</option></select></span></label>
+              <label class="field"><span class="field__label">Counting error rate <button type="button" class="q" data-term="error" aria-label="What is the counting error rate?">?</button></span><span class="range-row"><input type="range" name="errorRate" min="0" max="10" step="0.5" value="0" aria-label="Counting error rate, percent of cards"><output>0%</output></span></label>
+            </div>
+          </details>
+          <details class="group" open>
+            <summary>Betting <span class="group__sum" data-sum="bet"></span></summary>
+            <div class="group__body">
+              <div class="fields">
+                <label class="field"><span class="field__label">Bet ramp <button type="button" class="q" data-term="ramp" aria-label="What is a bet ramp?">?</button></span><span class="select-wrap"><select class="select" name="rampMode"><option value="auto">Auto (optimized)</option><option value="custom">Custom</option></select></span></label>
+                <label class="field"><span class="field__label">Max spread <button type="button" class="q" data-term="spread" aria-label="What is a spread?">?</button></span><span class="select-wrap"><select class="select" name="maxSpread"><option value="4">1–4</option><option value="6">1–6</option><option value="8">1–8</option><option value="12" selected>1–12</option><option value="16">1–16</option><option value="20">1–20</option></select></span></label>
+                <label class="field"><span class="field__label">Wonging <button type="button" class="q" data-term="wong" aria-label="What is wonging?">?</button></span><span class="select-wrap"><select class="select" name="wong"><option value="off">Off</option><option value="on">On: sit out below a count</option></select></span></label>
+                <label class="field" id="wong-field" hidden><span class="field__label">Play only at true count of at least</span><span class="select-wrap"><select class="select" name="wongIn"><option value="-1">−1</option><option value="0">0</option><option value="1" selected>+1</option><option value="2">+2</option></select></span></label>
+              </div>
+              <div class="ramp-wrap">
+                <table class="ramp" aria-label="Units to bet at each true count">
+                  <thead><tr><th scope="col">True count</th></tr></thead>
+                  <tbody><tr><th scope="row">Units</th></tr></tbody>
+                </table>
+              </div>
+              <div class="form-actions"><button type="button" class="btn" id="optimize">Optimize</button><span class="note" id="ramp-note"></span></div>
+            </div>
+          </details>
+          <details class="group">
+            <summary>Trip <span class="group__sum" data-sum="trip"></span></summary>
+            <div class="group__body fields">
+              <label class="field"><span class="field__label">Hours planned</span><input class="input" name="hours" type="number" min="1" step="1" value="10"></label>
+              <label class="field"><span class="field__label">Loss you'd hate to take</span><span class="money"><input class="input" name="tripLoss" type="number" min="0" step="100" value="1000"></span></label>
+            </div>
+          </details>
+        </div>
+        <div class="sim-status" aria-live="polite">
+          <div class="sim-status__text"><span id="sim-text">Ready.</span><div class="bar"><i id="sim-bar"></i></div></div>
+          <label class="field" style="min-width: 11rem"><span class="field__label">Precision</span><span class="select-wrap"><select class="select" name="precision"><option value="10000000">10M rounds (fast)</option><option value="30000000">30M rounds</option><option value="100000000" selected>100M rounds (full)</option></select></span></label>
+          <button type="button" class="btn btn--primary" id="sim-run">Run simulation</button>
+          <button type="button" class="btn" id="sim-stop" hidden>Stop early</button>
+        </div>
+      </form>
+
+      <div id="adv-results">
+        <div class="block" style="margin-top: var(--space-7)">
+          <div id="adv-warn"></div>
+          <div class="tiles" id="adv-tiles"></div>
+          <p class="verdict" id="adv-verdict" hidden></p>
+          <details class="more"><summary>Per-count table</summary><div class="dtable-wrap" id="adv-table"></div></details>
+        </div>
+        <div class="block">
+          <div class="chart__head"><h2 class="sub">Trip outlook</h2></div>
+          <div id="adv-trip"></div>
+        </div>
+        <div class="block">
+          <div class="chart" id="adv-paths"></div>
+        </div>
+        <div class="block two-col">
+          <div><h2 class="sub">Risk vs. reward</h2><div class="chart" id="adv-rr"></div></div>
+          <div>
+            <h2 class="sub">Save this game</h2>
+            <p class="note" style="margin-block: var(--space-3) var(--space-4)">Saves the rules, your betting and the simulated per-count table to this browser, so you can rank and compare casinos later.</p>
+            <div class="save-row">
+              <label class="field"><span class="field__label">Name</span><input class="input" id="save-name" type="text" placeholder="Casino A, 6D S17, 1.5 cut" maxlength="60"></label>
+              <button type="button" class="btn btn--primary" id="save-game">Save game</button>
+            </div>
+            <p class="toast" id="save-toast" aria-live="polite"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ Library and compare ============ -->
+    <section class="lane-wrap panel" id="panel-lib" role="tabpanel" aria-labelledby="tab-lib" hidden>
+      <div class="block">
+        <h2 class="sub">Saved games</h2>
+        <p class="note">Ranked by SCORE <button type="button" class="q" data-term="score" aria-label="What is SCORE?">?</button>, so the best table rises to the top. Tick two to four to compare them side by side.</p>
+        <div class="lib-toolbar">
+          <label class="field"><span class="field__label">Sort by</span><span class="select-wrap"><select class="select" id="lib-sort"><option value="score">SCORE</option><option value="evHr">EV per hour</option><option value="ror">Risk of ruin</option><option value="name">Name</option><option value="created">Newest</option></select></span></label>
+        </div>
+        <div class="games" id="games"></div>
+        <p class="empty-state" id="games-empty">No saved games yet. Set up a table in Advanced mode and press Save game.</p>
+      </div>
+      <div class="block" id="compare" hidden>
+        <h2 class="sub">Compare</h2>
+        <div class="dtable-wrap" id="compare-table"></div>
+        <div class="chart" id="compare-chart"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="lane-wrap">© <span id="year"></span> · Alexander Torres</div>
+  </footer>
+
+  <div id="tip" role="tooltip"></div>
+  <dialog class="learn" id="learn" aria-labelledby="learn-title">
+    <div class="learn__head"><h2 class="sub" id="learn-title">Learn</h2><button type="button" class="btn" id="learn-close">Close</button></div>
+    <dl class="learn__body" id="learn-body"></dl>
+  </dialog>
+
+  <script src="engine.js"></script>
+  <script src="tables.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
