@@ -1829,7 +1829,7 @@ const P = {shoe:[], cut:0, bank:S.bank, pending:25, chipStack:[25], drop:null, h
 const PACE = 1.7; // multiplies every sleep(): higher = slower dealing everywhere
 const sleep = ms => new Promise(r=>setTimeout(r, ms*PACE));
 // Dealer speed setting: scales the dealer's own turn (hole-card reveal and draws) and the opening deal.
-const DEALER_PACE = {slow:4, medium:2.25, fast:0.5}; // medium sits halfway between slow and fast
+const DEALER_PACE = {slow:4, medium:2.25, fast:1.27}; // equal ratio steps: slow/medium = medium/fast (~1.78x)
 const dealerPace = () => DEALER_PACE[S.dealerSpeed] || 1;
 // Opening deal: same setting, relative to medium, so medium keeps its original deal timing.
 const dealPace = () => dealerPace() / DEALER_PACE.medium;
@@ -2599,7 +2599,7 @@ async function startTable(){
     while(W.round<W.rounds && W.shoe.length>=40){ // 40 cards is more than any one round can use
       W.round++;
       await tableRound(id);
-      await tStep(id, 1100); // a look at the results before the cards are cleared
+      await tStep(id, 737); // a look at the results before the cards are cleared (1100 cut by a third)
     }
   }catch(e){ if(e===CANCEL) return; throw e; }
   document.body.classList.remove("watching");

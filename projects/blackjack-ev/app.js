@@ -53,16 +53,22 @@
     das: ["Double after split", "Whether you may double down on hands made by splitting.", "Worth about +0.14% to the player and changes which pairs basic strategy splits."],
     surrender: ["Surrender", "Giving up half your bet instead of playing the hand.", "Late surrender is offered after the dealer checks for blackjack (worth about +0.07%). Early surrender is before that check and is worth much more, but is rare."],
     error: ["Counting error rate", "Models your own mistakes.", "The share of cards you miscount by one point. Even small error rates shave EV, because they blur exactly the high counts where you bet big."],
-    kelly: ["Kelly betting", "Betting in proportion to your edge.", "The Kelly criterion maximizes long-run bankroll growth by betting bankroll × edge ÷ variance. Full Kelly has about a 13.5% risk of ruin; most counters bet a fraction of it."],
+    kelly: ["Kelly betting", "Betting in proportion to your edge.", "The Kelly criterion maximizes long-run bankroll growth by betting bankroll × edge ÷ variance. Full Kelly has about a 13.5% risk of ruin; most counters bet a fraction of it.", "https://en.wikipedia.org/wiki/Kelly_criterion"],
     sim: ["How it's calculated", "Monte Carlo simulation of real shoes.", "Every result comes from dealing real shuffled shoes, playing each hand by basic strategy plus your chosen deviations, and recording the result at each true count. That builds a table of frequency, edge and variance per count. EV = Σ f·b·e and variance = Σ f·b²·v − EV², where f is how often a count occurs, b is your bet there, e the edge and v the second moment of a hand. Quick mode reads tables simulated ahead of time (40 million rounds per game); Advanced runs a fresh one."]
   };
   (function buildLearn() {
     const body = $("#learn-body");
-    body.innerHTML = Object.entries(G).map(([k, [t, , long]]) => `<dt id="learn-${k}">${esc(t)}</dt><dd>${esc(long)}</dd>`).join("");
+    // Optional 4th field: a link for further reading, put on the term's name
+    const term = (t, url) => url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(t)}</a>` : esc(t);
+    body.innerHTML = Object.entries(G).map(([k, [t, , long, url]]) => `<dt id="learn-${k}">${term(t, url)}</dt><dd>${esc(long)}</dd>`).join("");
+    // Learn tab: the same entries as a page to read through
+    $("#glossary").innerHTML = Object.values(G).map(([t, , long, url]) => `<dt>${term(t, url)}</dt><dd>${esc(long)}</dd>`).join("");
   })();
   const learn = $("#learn");
   function openLearn(term) {
-    $$("#learn dt").forEach((d) => d.classList.toggle("is-target", d.id === "learn-" + term));
+    let found = false;
+    $$("#learn dt").forEach((d) => { const on = d.id === "learn-" + term; d.classList.toggle("is-target", on); found = found || on; });
+    learn.classList.toggle("has-target", found);
     if (typeof learn.showModal === "function") learn.showModal(); else learn.setAttribute("open", "");
     const t = document.getElementById("learn-" + term);
     if (t) t.scrollIntoView({ block: "start" });
@@ -151,6 +157,27 @@
       prev = b;
     }
     return parts.join(", ");
+  }
+  // Small number line of the ramp: true counts along the bottom, units bet above each, joined by a step line.
+  function rampLine(ramp) {
+    const at = (t) => ramp[t - E.TC_MIN];
+    let maxU = 0; for (let t = -1; t <= 8; t++) maxU = Math.max(maxU, at(t));
+    let tEnd = 8; for (let t = -1; t <= 8; t++) if (at(t) === maxU) { tEnd = t; break; }
+    tEnd = Math.min(8, Math.max(3, tEnd + 1)); // one step past the top bet, at least to +3
+    const ts = []; for (let t = -1; t <= tEnd; t++) ts.push(t);
+    const step = 30, W = ts.length * step, top = 16, base = 48, H = 66;
+    const y = (b) => base - (maxU ? b / maxU : 0) * (base - top);
+    let d = "", g = "";
+    ts.forEach((t, i) => {
+      const b = at(t), x0 = i * step, x1 = x0 + step, cx = x0 + step / 2;
+      d += (i ? `V${y(b)}` : `M${x0} ${y(b)}`) + `H${x1}`;
+      g += `<text x="${cx}" y="${y(b) - 5}" text-anchor="middle" class="rl__u">${b === 0 ? "out" : b}</text>`;
+      g += `<line x1="${cx}" x2="${cx}" y1="${base + 2}" y2="${base + 6}" class="rl__tick"/>`;
+      g += `<text x="${cx}" y="${H - 1}" text-anchor="middle" class="rl__tc">${t === -1 ? "≤−1" : tcLabel(t)}</text>`;
+    });
+    return `<svg class="rampline" viewBox="-2 0 ${W + 4} ${H}" width="${W + 4}" height="${H}" role="img" aria-label="Bet ramp: ${esc(rampText(ramp))}">
+      <line x1="0" x2="${W}" y1="${base + 2}" y2="${base + 2}" class="rl__axis"/>
+      <path d="${d}" class="rl__step"/>${g}</svg>`;
   }
   function bannerHtml(list) {
     return list.map((w) => `<div class="banner" role="alert"><span class="banner__icon" aria-hidden="true">!</span><div><strong>${esc(w[0])}</strong><p>${esc(w[1])}</p></div></div>`).join("");
@@ -295,10 +322,12 @@
       return `<article class="option${isBest ? " is-best" : ""}${risky ? " is-risky" : ""}">
         ${isBest ? '<p class="option__flag">Recommended</p>' : risky ? `<p class="option__flag">Over your ${pct(s.ror)} tolerance</p>` : ""}
         <div class="option__spread">1–${o.spread}</div>
+        <div class="option__stats">
         <div><span class="kv__label">EV / hr ${q("evHr")}</span><span class="kv__value" tabindex="0" data-tip="${esc(G.evHr[1])}">${money(o.res.evHr)}</span></div>
         <div><span class="kv__label">Risk of ruin ${q("ror")}</span><span class="kv__value option__ror" tabindex="0" data-tip="${esc(G.ror[1])}">${pct(o.res.ror)}</span></div>
         <div><span class="kv__label">N0 ${q("n0")}</span><span class="kv__value" tabindex="0" data-tip="${esc(G.n0[1])}">${big(o.res.n0Hours)} hr</span></div>
-        <p class="option__ramp">${esc(rampText(o.ramp))} · win rate ${pct(o.res.winRate, 2)}</p>
+        </div>
+        <div class="option__ramp">${rampLine(o.ramp)}</div>
       </article>`;
     }).join("");
 
