@@ -269,7 +269,7 @@
         return response.json();
       })
       .then((projects) => {
-        const sorted = projects.slice().sort((a, b) => b.date.localeCompare(a.date));
+        const sorted = projects.slice().sort((a, b) => a.date.localeCompare(b.date));
         list.innerHTML = sorted.map(projectHtml).join("\n        ");
         emptyMessage.hidden = sorted.length !== 0;
       })
