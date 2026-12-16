@@ -429,6 +429,16 @@
   .cRuns .cChoice[data-n="custom"].on{flex-direction:column;gap:8px;min-height:80px}
   .cRuns .stepBtn{width:28px;height:28px;font-size:12px}
   .cRuns .numIn{font-size:14px;width:3.6em;padding:6px 2px}
+  /* auto deal, on the deal screen until the first card: the switch, with its speed slider beside it (dimmed while the
+     switch is off). Once dealing it keeps its space, so the main button doesn't move */
+  .cAuto{display:flex;align-items:center;justify-content:center;gap:16px;width:100%;max-width:340px;margin-bottom:8px}
+  #countScreen.cDealing .cAuto{visibility:hidden}
+  .cAuto .btn{flex:none}
+  .cSpeed{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;font-size:12px;color:rgba(255,255,255,.8);transition:opacity .15s}
+  .cSpeed.off{opacity:.45}
+  .cSpeedTop{display:flex;justify-content:space-between;gap:8px;white-space:nowrap}
+  .cSpeed input{width:100%;margin:0;height:20px;accent-color:var(--gold);cursor:pointer}
+  .cSpeed.off input{cursor:not-allowed}
   /* a small table: the dealer's two cards (one face down) over three players' hands */
   .cTableArt{display:flex;flex-direction:column;align-items:center;gap:22px;padding:18px 26px 20px;border-radius:999px 999px 18px 18px;
     background:rgba(0,0,0,.16);box-shadow:inset 0 0 0 2px rgba(255,255,255,.12)}
@@ -517,7 +527,7 @@
   @keyframes liveBump{40%{transform:scale(1.18)}}
   .cLive .peekable{display:flex;flex-direction:column;align-items:center;gap:10px}
   .cLiveSw{display:flex;align-items:center;gap:8px;margin-top:8px}
-  .cBottom{display:flex;flex-direction:column;align-items:center;gap:12px}
+  .cBottom{width:100%;display:flex;flex-direction:column;align-items:center;gap:12px}
   .cHint{font-size:13px;color:rgba(255,255,255,.55)}
   /* guess: big stepper for the count */
   .cGuessRow{display:flex;align-items:center;gap:16px}
@@ -604,6 +614,8 @@
     .cTitle.cBig{font-size:26px}
     .cFan{display:none}
     .btn.huge{font-size:13px;padding:14px 30px}
+    .cBottom{gap:6px}
+    .cAuto{margin-bottom:0}
   }
   @media (prefers-reduced-motion:reduce){
     .cFan .card, .cc.new .ccIn, .cDelta, .cLive.bump .v{animation:none}
@@ -955,7 +967,12 @@
         </div>
       </div>
       <div class="cBottom">
-        <button class="btn primary huge" id="cNext">NEXT CARD</button>
+        <div class="cAuto">
+          <button class="btn small" id="cAutoToggle">AUTO DEAL: OFF</button>
+          <label class="cSpeed" id="cSpeedBox"><span class="cSpeedTop"><span>Speed</span><span id="cSpeedV"></span></span>
+            <input type="range" id="cSpeed" min="0" step="1" aria-label="Auto deal speed"></label>
+        </div>
+        <button class="btn primary huge" id="cNext">START</button>
         <div class="cHint" id="cHint">or press <kbd>Space</kbd></div>
       </div>
     </div>
@@ -1274,12 +1291,14 @@ const SFX = {
 };
 
 /* ---------------- persistence ---------------- */
-const DEFAULT = ()=>({stats:{hard:[0,0],soft:[0,0],pair:[0,0]}, streak:0, best:0, bank:1000, log:[], sound:true, filter:"all", numHands:1, showChart:true, showGraph:true, hintCell:true, playMarks:false, showTotals:true, surrender:false, dealerSpeed:"medium", decks:6, shoeArt:false, showCount:false, hideCount:false, cntN:null, cntCustom:100, cntShow:false, tRounds:10, tSeats:2, tSpeed:"medium", trend:[]});
+const DEFAULT = ()=>({stats:{hard:[0,0],soft:[0,0],pair:[0,0]}, streak:0, best:0, bank:1000, log:[], sound:true, filter:"all", numHands:1, showChart:true, showGraph:true, hintCell:true, playMarks:false, showTotals:true, surrender:false, dealerSpeed:"medium", decks:6, shoeArt:false, showCount:false, hideCount:false, cntN:null, cntCustom:100, cntShow:false, cntAuto:false, cntSpeed:4, tRounds:10, tSeats:2, tSpeed:"medium", trend:[]});
 let S;
 try{ S = Object.assign(DEFAULT(), JSON.parse(localStorage.getItem("pixel21")||"{}")); }catch(e){ S = DEFAULT(); }
 // saved values are checked against the options that exist now, so an old or edited save can't break a screen
 if(![0,4,6].includes(S.decks)) S.decks = 6; // 0 = shoe off (endless deck)
 if(![30,52,"custom","endless",null].includes(S.cntN)) S.cntN = null;
+const AUTO_SECS = [3, 2.5, 2, 1.75, 1.5, 1.25, 1, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3]; // auto deal: seconds per card at each slider stop, slow to fast
+if(!(S.cntSpeed in AUTO_SECS)) S.cntSpeed = 4;
 if(S.tRounds===20){ S.tRounds = "custom"; S.tRoundsCustom = 20; } // 20 used to be a preset; keep it as a custom count
 if(![1,5,10,"custom"].includes(S.tRounds)) S.tRounds = 10;
 S.tRoundsCustom = Math.max(1, Math.min(40, Math.round(+S.tRoundsCustom) || 20)); // custom hands to watch: 1-40
@@ -2466,7 +2485,7 @@ const tRoundsTotal = () => S.tRounds==="custom" ? clampHands(S.tRoundsCustom) : 
 const signed = n => n>0 ? "+"+n : n<0 ? "-"+(-n) : "0"; // plain hyphen: the pixel font has no minus sign
 const hiLoCls = d => d>0 ? "lo" : d<0 ? "hi" : "mid";
 const fmtTime = ms => { const s = Math.round(ms/1000); return s<60 ? `${s}s` : `${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`; };
-function setCountPhase(p){ C.phase = p; $("#countScreen").dataset.phase = p; $("#countScreen").scrollTop = 0; }
+function setCountPhase(p){ clearTimeout(C.autoT); C.phase = p; $("#countScreen").dataset.phase = p; $("#countScreen").scrollTop = 0; }
 function renderCountSetup(){
   $$("#cChoices .cChoice").forEach(b=>b.classList.toggle("on", String(S.cntN)===b.dataset.n));
   if(document.activeElement!==$("#cCustom")) $("#cCustom").value = clampN(S.cntCustom);
@@ -2479,6 +2498,15 @@ function renderCountSetup(){
   if(document.activeElement!==$("#tRoundsIn")) $("#tRoundsIn").value = clampHands(S.tRoundsCustom);
   $$("#tSeatsSeg button").forEach(b=>b.classList.toggle("on", +b.dataset.seats===S.tSeats));
   $$("#tSpeedSeg button").forEach(b=>b.classList.toggle("on", b.dataset.tspeed===S.tSpeed));
+}
+function renderAuto(){
+  $("#cAutoToggle").textContent = "AUTO DEAL: " + (S.cntAuto ? "ON" : "OFF");
+  $("#cSpeedBox").classList.toggle("off", !S.cntAuto);
+  $("#cSpeed").disabled = !S.cntAuto;
+  $("#cSpeed").max = AUTO_SECS.length - 1;
+  $("#cSpeed").value = S.cntSpeed;
+  $("#cSpeed").setAttribute("aria-valuetext", `${AUTO_SECS[S.cntSpeed]} seconds per card`);
+  $("#cSpeedV").textContent = AUTO_SECS[S.cntSpeed] + "s / card";
 }
 function enterCounting(){ stopTable(); setCountPhase("setup"); renderCountSetup(); }
 function openTableSetup(){ stopTable(); setCountPhase("tsetup"); renderCountSetup(); }
@@ -2508,15 +2536,39 @@ function startCount(){
     for(let d=0; d<decks; d++) for(const su of SUITS) for(const r of RANKS) s.push({r, s:su});
     for(let i=s.length-1; i>0; i--){ const j = rand(i+1); [s[i],s[j]] = [s[j],s[i]]; }
   }
-  Object.assign(C, {cards:endless ? [] : s.slice(0, cntTotal()), at:0, rc:0, hist:[0], t0:0, t1:0, endless, shoeN:decks*52, table:false});
+  Object.assign(C, {cards:endless ? [] : s.slice(0, cntTotal()), at:0, rc:0, hist:[0], t0:0, t1:0, endless, shoeN:decks*52, table:false, paused:false});
   $("#countScreen").classList.toggle("cEndless", endless);
-  $("#cHint").innerHTML = endless ? "<kbd>Space</kbd> for the next card, <kbd>Enter</kbd> when you're done" : "or press <kbd>Space</kbd>";
   renderCountCover();
   $("#cPile").innerHTML = "";
   setCountPhase("deal");
+  renderAuto();
   renderDeal();
 }
+/* The deal screen opens with START and the auto deal settings; START turns the first card. With auto deal on, a timer
+   flips the rest and moves on to the answer after the last one, and the main button and Space pause and resume it.
+   It also waits while the menu is open or the tab is hidden. The run's time keeps going through a pause. */
+function queueAuto(){
+  clearTimeout(C.autoT);
+  C.autoT = setTimeout(()=>{
+    if(!menuOpen() && !document.hidden) nextCard();
+    if(C.phase==="deal") queueAuto();
+  }, AUTO_SECS[S.cntSpeed]*1000);
+}
+function dealMain(){ // the main button, or Space
+  if(C.phase!=="deal") return;
+  if(!S.cntAuto || !C.at) nextCard();
+  else C.paused = !C.paused;
+  if(S.cntAuto){ C.paused ? clearTimeout(C.autoT) : queueAuto(); renderDeal(); }
+}
+function renderDealMain(){
+  const on = C.at>0, done = !C.endless && C.at>=C.cards.length;
+  $("#countScreen").classList.toggle("cDealing", on);
+  $("#cNext").textContent = !on ? "START" : S.cntAuto ? (C.paused ? "RESUME" : "PAUSE") : done ? "ENTER COUNT" : "NEXT CARD";
+  $("#cHint").innerHTML = !on || !C.endless ? "or press <kbd>Space</kbd>"
+    : `<kbd>Space</kbd> ${S.cntAuto ? (C.paused ? "to resume" : "to pause") : "for the next card"}, <kbd>Enter</kbd> when you're done`;
+}
 function renderDeal(){
+  renderDealMain();
   if(C.endless){ // a full shoe that never runs out
     $("#cAt").textContent = C.at;
     $("#cOf").textContent = "∞";
@@ -2524,7 +2576,6 @@ function renderDeal(){
       + `<span class="cDeckLeft">ENDLESS</span>`;
     $("#cDeck").classList.remove("empty");
     $("#cRc").textContent = signed(C.rc);
-    $("#cNext").textContent = "NEXT CARD";
     $("#cDone").disabled = !C.at;
     return;
   }
@@ -2537,7 +2588,6 @@ function renderDeal(){
     + `<span class="cDeckLeft">${left} LEFT</span>`;
   $("#cDeck").classList.toggle("empty", !left);
   $("#cRc").textContent = signed(C.rc);
-  $("#cNext").textContent = left ? "NEXT CARD" : "ENTER COUNT";
 }
 function nextCard(){
   if(C.phase!=="deal") return;
@@ -2649,7 +2699,7 @@ function tDraw(faceUp){
   return c;
 }
 function tReveal(){ if(W.hidden){ W.hidden = false; W.dealer[1].flip = true; tSeen(W.dealer[1]); SFX.flip(); } }
-function stopTable(){ W.run++; document.body.classList.remove("watching"); }
+function stopTable(){ clearTimeout(C.autoT); W.run++; document.body.classList.remove("watching"); }
 function renderTable(){
   const handsEl = $("#playerHands");
   $("#dealerCards").innerHTML = W.dealer.map((c,i)=>cardHTML(c, i===1 && W.hidden)).join("");
@@ -2816,9 +2866,11 @@ $$("#cChoices [data-step]").forEach(b=>b.addEventListener("click", e=>{
   S.cntCustom = clampN(clampN(S.cntCustom) + +b.dataset.step); save(); renderCountSetup();
 }));
 $("#cShowToggle").addEventListener("click", ()=>{ S.cntShow = !S.cntShow; save(); renderCountSetup(); });
+$("#cAutoToggle").addEventListener("click", e=>{ S.cntAuto = !S.cntAuto; save(); renderAuto(); e.currentTarget.blur(); }); // blur: Space starts the run
+$("#cSpeed").addEventListener("input", ()=>{ S.cntSpeed = +$("#cSpeed").value; save(); renderAuto(); });
 $("#cCoverToggle").addEventListener("click", e=>{ S.cntShow = !S.cntShow; save(); renderCountCover(); e.currentTarget.blur(); }); // blur: Space deals
 $("#cStart").addEventListener("click", e=>{ e.currentTarget.blur(); startCount(); });
-$("#cNext").addEventListener("click", e=>{ e.currentTarget.blur(); nextCard(); }); // blur: Space is bound too, and a focused button would fire twice
+$("#cNext").addEventListener("click", e=>{ e.currentTarget.blur(); dealMain(); }); // blur: Space is bound too, and a focused button would fire twice
 $("#cQuit").addEventListener("click", enterCounting);
 $("#cDone").addEventListener("click", e=>{ e.currentTarget.blur(); finishDeal(); });
 $("#cMinus").addEventListener("click", ()=>stepGuess(-1));
@@ -2911,7 +2963,7 @@ $("#clearYes").addEventListener("click", ()=>{
 });
 document.addEventListener("keydown", e=>{
   if(e.ctrlKey || e.metaKey || e.altKey) return;
-  if(e.target.tagName==="INPUT") return; // typing a number: the inputs handle their own Enter
+  if(e.target.tagName==="INPUT" && e.target.type!=="range") return; // typing a number: the inputs handle their own Enter
   const k = e.key.toLowerCase();
   if(choosing()){
     if(k==="d") chooseMode("drill");
@@ -2922,10 +2974,10 @@ document.addEventListener("keydown", e=>{
   if(k==="escape"){ menuOpen() ? closeMenu() : hideFeedback(); return; }
   if(k==="c"){ menuOpen() ? closeMenu() : openMenu(true); return; }
   if(k==="m"){ menuOpen() ? closeMenu() : openMenu(false); return; }
-  if(mode==="counting"){ // Space / Enter: next card while dealing, otherwise the screen's main button
+  if(mode==="counting"){ // Space / Enter: next card (auto deal: pause) while dealing, otherwise the screen's main button
     if(menuOpen() || e.repeat || !(k===" " || k==="enter") || e.target.closest("button, [role=button], summary")) return;
     e.preventDefault();
-    if(C.phase==="deal") (C.endless && k==="enter") ? finishDeal() : nextCard();
+    if(C.phase==="deal") (C.endless && C.at && k==="enter") ? finishDeal() : dealMain();
     else if(C.phase==="setup") startCount();
     else if(C.phase==="tsetup") startTable();
     else if(C.phase==="guess") revealCount();
