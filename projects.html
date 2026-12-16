@@ -96,11 +96,11 @@
       const tags = (p.tags || []).map((t) => `<li>${escapeHtml(t)}</li>`).join("");
       // Optional longer write-up, hidden on the card and shown when "Read more" opens it in the center.
       // "links": { "word": "https://..." } turns the first time each word appears (summary first, then
-      // the write-up) into a link.
+      // the write-up) into a link. *Asterisks* around words in either one make them italic.
       const detailsId = `more-${p.slug}`;
       const linkLeft = new Map(Object.entries(p.links || {}));
       function linkify(text) {
-        let html = escapeHtml(text);
+        let html = escapeHtml(text).replace(/\*([^*]+)\*/g, "<em>$1</em>");
         for (const [word, url] of linkLeft) {
           const at = html.indexOf(escapeHtml(word));
           if (at === -1) continue;

@@ -1,5 +1,20 @@
 [
   {
+    "slug": "alina-website",
+    "title": "Alina Torres Digital Portfolio",
+    "summary": "I helped my sister Alina set up a portfolio website for her academic and personal architecture work, using her existing portfolio as the design inspiration. This was a way for her to easily display her work in a website for easy access to employers, professors, and friends.",
+    "details": [
+      "The site introduces Alina's perspective that architecture is social and showcases projects exploring how design can shape the way people study, live, and connect. Its homepage takes inspiration from her undergraduate portfolio. It pairs her statement with animated architectural windows from her project *Q'bert's Garden*, and each image leads to a project page. The result gives her work room to speak while reflecting the thoughtful, people-centered approach behind it. I would recommend anyone interested in architecture and design to check it out (she is really talented). This was great to collaborate on and made for a fun project while on vacation!"
+    ],
+    "links": {},
+    "tags": ["HTML"],
+    "date": "2026-12-16",
+    "url": "https://alinaitorres.com",
+    "repo": "",
+    "thumb": "",
+    "logo": "assets/project-logos/alina-logo.svg"
+  },
+  {
     "slug": "blackjack-ev",
     "title": "Blackjack EV Planner",
     "summary": "Expected value (EV) is what a bet is worth on average. In blackjack, the casino has a small edge, so most players' EV is negative. Card counters flip that edge by betting more when the cards left in the shoe favor them. This calculator works out what that edge is worth per hour and how big a bankroll it takes to ride out the swings. I'm not big into gambling, but the math is really interesting!",
