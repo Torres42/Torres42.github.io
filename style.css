@@ -127,7 +127,8 @@ body::after {
   .hero .meta .cue { display: block; }
   .hero .meta .cue::before { display: inline-block; vertical-align: middle; margin-right: var(--space-3); }
 }
-.hero .lead { max-width: none; margin-top: var(--space-5); }
+/* The home bio is short, so it sits a step above the standard lead size (21px -> 24px on wide screens). */
+.hero .lead { max-width: none; margin-top: var(--space-5); font-size: clamp(var(--type-lead), 2.2vw, 1.5rem); }
 .hero .btn-row { margin-top: var(--space-6); }
 /* Everything above the black line is centred: name, cue lines, intro paragraph and buttons. */
 .hero__content { text-align: center; }
