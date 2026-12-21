@@ -100,5 +100,23 @@
     "repo": "",
     "thumb": "",
     "logo": "assets/project-logos/alina-logo.svg"
+  },
+  {
+    "slug": "port-map",
+    "title": "Port Map",
+    "summary": "An interactive world map of all 3,807 ports in the NGA World Port Index. Scroll to zoom in on any coastline, click a port to see its depths, size limits, and facilities, or turn on the density overlay to see where the world's ports cluster.",
+    "details": [
+      "I've been getting interested in supply chain logistics: shipping routes, oil and fuel, and how goods actually move around the world. Before getting into routes and costs, I wanted a solid base to build on, so I started with the ports themselves.",
+      "The port data comes from the NGA World Port Index, a public U.S. government dataset with 108 columns for each port. I wrote a small Node script that cleans it down to the 17 fields that matter for shipping: location, harbor size, channel and terminal depths, the largest ship each port can take, and whether it handles containers, liquid or dry bulk, and fuel. The coastlines and lakes are Natural Earth's 1:50m outlines, which are public domain.",
+      "Everything is drawn from scratch on a canvas in plain JavaScript, with no map library. I wrote the Web Mercator projection, zooming toward the cursor, dragging, pinch-to-zoom, and a map that wraps around the Pacific. Ports are sized by harbor size, and smaller harbors appear as you zoom in. Clicking one opens a card with a short description written from its own data, and anything the index leaves blank is marked as not recorded instead of guessed.",
+      "The density overlay draws contour lines, like a topographic map, around the busiest stretches of coast. Bigger harbors count for more, and the scale adjusts to whatever is on screen, so Northern Europe doesn't drown out everything else. Next, I want to connect these ports with real sea lanes so the map can route a ship from one port to another."
+    ],
+    "links": { "NGA World Port Index": "https://msi.nga.mil/Publications/WPI", "Natural Earth": "https://www.naturalearthdata.com/" },
+    "tags": ["JavaScript", "Canvas", "JSON", "Logistics"],
+    "date": "2026-12-20",
+    "url": "",
+    "repo": "",
+    "thumb": "",
+    "logo": "assets/project-logos/port-map.png"
   }
 ]

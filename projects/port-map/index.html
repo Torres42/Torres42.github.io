@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <title>Port Map | Alexander Torres</title>
+  <meta name="description" content="An interactive world map of the 3,807 ports in the NGA World Port Index, with port details and a port density overlay.">
+  <link rel="preload" href="/assets/fonts/big-shoulders-display-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/atkinson-hyperlegible-next-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    /* Port Map: the map is a flat nautical chart inside the site's own system.
+       Pale sea, warm paper land, maroon port marks. Square edges, no shadows. */
+    :root {
+      --sea: #e4ebee;
+      --sea-grid: rgba(40, 70, 85, 0.12);
+      --sea-grid-strong: rgba(40, 70, 85, 0.24);
+      --land: #f7f1e8;
+      --coast: #8f8172;
+      --start: #1f5f66;     /* deep sea teal: start point */
+      --end: #500000;       /* site maroon: end point */
+      --route: #1a0f0f;     /* route line, in the site's ink */
+    }
+
+    /* Outside full screen the map sits inset from the page edges and stops short of the bottom
+       of the window, so the top of the trip panel peeks out below and invites a scroll. */
+    .ve-map {
+      --map-gap: var(--space-5);
+      --peek: 7rem;
+      position: relative;
+      margin: var(--map-gap) var(--map-gap) 0;
+      height: max(24rem, calc(100vh - var(--bar-h, 4.5rem) - var(--map-gap) - var(--peek)));
+      height: max(24rem, calc(100dvh - var(--bar-h, 4.5rem) - var(--map-gap) - var(--peek)));
+      border: 2px solid var(--color-text);
+      background: var(--sea);
+      overflow: hidden;
+      touch-action: none;           /* the map handles pinch and drag itself */
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .ve-map canvas { display: block; width: 100%; height: 100%; cursor: grab; outline: none; }
+    .ve-map canvas.is-dragging { cursor: grabbing; }
+    .ve-map canvas.is-over-port { cursor: pointer; }
+    .ve-map canvas:focus-visible { box-shadow: inset 0 0 0 3px var(--color-focus); }
+
+    .ve-status {
+      position: absolute; inset: 0; display: grid; place-items: center;
+      font-size: var(--type-small); color: var(--color-text-muted); pointer-events: none;
+    }
+    .ve-status[data-error] { color: var(--color-text); padding: var(--space-6); text-align: center; }
+
+    .ve-controls {
+      position: absolute; top: var(--space-4); left: var(--space-4);
+      display: flex; flex-direction: column; border: 1px solid var(--color-control-border);
+      background: var(--color-surface); border-radius: var(--radius-control);
+    }
+    .ve-controls button {
+      width: 2.25rem; height: 2.25rem; border: 0; background: none; color: var(--color-text);
+      font: inherit; font-size: 1.125rem; line-height: 1; cursor: pointer;
+    }
+    .ve-controls button + button { border-top: 1px solid var(--color-rule); }
+    .ve-controls button:hover { background: var(--color-hover-tint); color: var(--color-accent); }
+    .ve-controls button:focus-visible { outline: 3px solid var(--color-focus); outline-offset: -3px; }
+    .ve-controls svg { width: 1rem; height: 1rem; display: block; margin: auto; }
+    .ve-controls .fs-exit, .is-fullscreen .ve-controls .fs-enter { display: none; }
+    .is-fullscreen .ve-controls .fs-exit { display: block; }
+
+    /* Full screen: the map frame alone fills the screen, like a video player.
+       :fullscreen covers the real Fullscreen API; .is-fullscreen also covers the fallback
+       (iPhone Safari has no element fullscreen, so the frame is pinned over the page instead). */
+    .ve-map.is-fullscreen { position: fixed; inset: 0; z-index: 100; height: auto; margin: 0; border: 0; }
+    .ve-map:fullscreen { width: 100%; height: 100%; margin: 0; border: 0; }
+    @media (max-width: 40rem) { .ve-map { --map-gap: var(--space-3); --peek: 5rem; } }
+    @media (max-height: 760px) { .ve-map { --peek: 3.25rem; } }   /* short windows: a little less trip panel showing */
+    .ve-map::backdrop { background: var(--sea); }
+    body:has(.ve-map.is-fullscreen) { overflow: hidden; }
+
+    .ve-readout {
+      position: absolute; left: var(--space-4); bottom: var(--space-4);
+      padding: var(--space-1) var(--space-2); background: rgba(255, 255, 255, 0.85);
+      font-size: var(--type-label); font-variant-numeric: tabular-nums; color: var(--color-text-muted);
+      pointer-events: none;
+    }
+    .ve-readout:empty { display: none; }
+
+    .ve-tip {
+      position: absolute; z-index: 2; pointer-events: none; max-width: 16rem;
+      padding: var(--space-1) var(--space-2); background: var(--color-text); color: #fff;
+      font-size: var(--type-label); line-height: var(--leading-tight); white-space: nowrap;
+      transform: translate(-50%, calc(-100% - 10px));
+    }
+    .ve-tip.is-below { transform: translate(-50%, 10px); }
+    .ve-tip span { opacity: 0.75; }
+
+    /* Legend and port details sit under the map, in the lane. */
+
+    /* Port card: the Projects page card (.project), pinned over the right side of the map. */
+    .ve-card {
+      position: absolute; z-index: 3; top: var(--space-4); right: var(--space-4); bottom: var(--space-4);
+      width: min(24rem, calc(100% - 2 * var(--space-4)));
+      height: fit-content; max-height: calc(100% - 2 * var(--space-4)); overflow-y: auto;
+      background: var(--color-surface); cursor: auto; user-select: text; -webkit-user-select: text;
+      overscroll-behavior: contain;
+    }
+    .ve-card:hover { border-color: var(--color-rule-strong); transform: none; }
+    .ve-card[hidden] { display: none; }
+    .ve-card .project__date, .ve-card .project__title { margin-right: calc(2rem + var(--space-2)); }
+    .ve-card .project__title { font-weight: var(--weight-bold); }
+    /* Compact card: tighter padding, facts in two columns with small labels over the values. */
+    .ve-card { padding: var(--space-4) var(--space-5) 0; gap: var(--space-2); }
+    .ve-card .project__summary { line-height: 1.5; }
+    .ve-facts { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2) var(--space-4); margin-top: var(--space-2); }
+    .ve-facts > div { min-width: 0; }
+    .ve-facts .is-wide { grid-column: 1 / -1; }
+    .ve-facts dt { font-size: var(--type-label); color: var(--color-text-muted); }
+    .ve-facts dd { margin: 0; font-size: var(--type-small); font-weight: var(--weight-semibold); font-variant-numeric: tabular-nums; }
+    .ve-card .project__tags { margin-top: var(--space-1); padding-top: 0; }
+    .ve-card__note { font-size: var(--type-label); line-height: var(--leading-tight); color: var(--color-text-muted); }
+    .ve-card__note:empty { display: none; }
+    .ve-card__close {
+      position: absolute; top: var(--space-4); right: var(--space-4); width: 2rem; height: 2rem;
+      display: grid; place-items: center; border: 0; background: none; color: var(--color-text-muted); cursor: pointer;
+      border-radius: var(--radius-control);
+    }
+    .ve-card__close:hover { color: var(--color-accent); background: var(--color-hover-tint); }
+    .ve-card__close:focus-visible { outline: 3px solid var(--color-focus); outline-offset: -3px; }
+    .ve-card__close svg { width: 0.875rem; height: 0.875rem; }
+    @media (max-width: 40rem) {
+      /* Phones: the card rises from the bottom of the map instead. */
+      .ve-card { top: auto; left: var(--space-3); right: var(--space-3); bottom: var(--space-3); width: auto; max-height: 88%; }
+    }
+
+    /* Top bar: size filters on the left, sources on the right, one row on wide screens. */
+    .ve-bar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: var(--space-3) var(--space-6);
+      padding: var(--space-3) var(--space-5);
+      background: var(--color-surface);
+      border-bottom: 2px solid var(--color-text);
+    }
+    .ve-filter { flex: 0 1 auto; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-5); }
+    .ve-label {
+      font-size: var(--type-label); font-weight: var(--weight-bold); text-transform: uppercase;
+      letter-spacing: var(--tracking-label); color: var(--color-text-muted);
+    }
+    .ve-legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); }
+    .ve-legend label { display: flex; align-items: center; gap: var(--space-2); cursor: pointer; font-size: var(--type-small); white-space: nowrap; }
+    .ve-legend input { accent-color: var(--color-accent); width: 1rem; height: 1rem; margin: 0; }
+    .ve-legend .dot { flex: none; border-radius: 50%; background: var(--color-accent); box-shadow: 0 0 0 1.5px #fff, 0 0 0 2.5px var(--color-accent); }
+    .ve-legend .contour-icon { flex: none; width: 1.75rem; height: 0.875rem; }
+    .ve-legend__heat { padding-left: var(--space-4); border-left: 1px solid var(--color-rule-strong); }
+    .ve-legend .count { color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+
+    /* About: a small button at the right of the bar; it opens a card inside the map. */
+    .ve-about { flex: none; }
+    .ve-about__btn { min-height: 2.25rem; padding-inline: var(--space-4); font-size: var(--type-small); }
+    .ve-about__btn[aria-expanded="true"] { background: var(--color-text); color: var(--color-ground); }
+    /* The About card lives inside the map, in the same spot and style as the port card. */
+    .ve-about__card { padding-bottom: var(--space-3); }
+    .ve-about__card a { color: var(--color-accent); font-weight: var(--weight-semibold); }
+    .ve-about__card dd span { display: block; font-weight: var(--weight-regular); color: var(--color-text-muted); }
+    .ve-about__heading { margin: var(--space-2) 0 0; padding-top: var(--space-2); border-top: 1px solid var(--color-rule); }
+    .ve-about__notes { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--space-3) var(--space-5); font-size: var(--type-small); line-height: 1.45; color: var(--color-text-muted); }
+    /* Wide screens: a wider card with the notes in two columns, so it fits without scrolling. */
+    @media (min-width: 40.01rem) {
+      .ve-about__card { width: min(40rem, calc(100% - 2 * var(--space-4))); }
+      .ve-about__notes { grid-template-columns: 1fr 1fr; }
+    }
+    .ve-about__notes strong { color: var(--color-text); }
+
+    /* Start / End buttons at the bottom of the port card: two filled color blocks. */
+    /* Pinned to the bottom of the card, so they stay in reach even if a short window makes it scroll. */
+    .ve-ends {
+      position: sticky; bottom: 0; z-index: 1;
+      display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2);
+      margin: var(--space-1) calc(-1 * var(--space-5)) 0; padding: var(--space-3) var(--space-5) var(--space-4);
+      background: var(--color-surface); border-top: 1px solid var(--color-rule);
+    }
+    .ve-end {
+      display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+      min-height: 2.5rem; padding: 0 var(--space-3); border: 2px solid; border-radius: var(--radius-control);
+      font: inherit; font-size: var(--type-small); font-weight: var(--weight-bold); cursor: pointer;
+      background: var(--color-surface);
+    }
+    .ve-end svg { width: 0.875rem; height: 0.875rem; }
+    .ve-end--start { border-color: var(--start); color: var(--start); }
+    .ve-end--end { border-color: var(--end); color: var(--end); }
+    .ve-end--start:hover, .ve-end--start[aria-pressed="true"] { background: var(--start); color: #fff; }
+    .ve-end--end:hover, .ve-end--end[aria-pressed="true"] { background: var(--end); color: #fff; }
+    .ve-end:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+
+    /* Passages: a small toggle in the map's bottom-right corner; the checklist opens upward. */
+    .ve-passages { position: absolute; right: var(--space-4); bottom: var(--space-4); z-index: 2; font-size: var(--type-label); }
+    .ve-passages[hidden] { display: none; }
+    .ve-passages summary {
+      list-style: none; display: flex; align-items: center; gap: var(--space-1); cursor: pointer;
+      padding: var(--space-1) var(--space-3) var(--space-1) var(--space-2); min-height: 2rem;
+      background: var(--color-surface); border: 1px solid var(--color-control-border); border-radius: var(--radius-control);
+      font-weight: var(--weight-bold); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--color-text);
+    }
+    .ve-passages summary::-webkit-details-marker { display: none; }
+    .ve-passages summary svg { width: 0.75rem; height: 0.75rem; transition: transform 150ms ease-out; }
+    .ve-passages[open] summary svg { transform: rotate(180deg); }
+    .ve-passages summary:hover { border-color: var(--color-accent); }
+    .ve-passages summary:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+    .ve-passages__count { color: var(--color-accent); }
+    .ve-passages__count:not(:empty)::before { content: "· "; color: var(--color-text-muted); }
+    .ve-passages__panel {
+      position: absolute; right: 0; bottom: calc(100% + var(--space-2)); margin: 0;
+      display: grid; gap: var(--space-2); padding: var(--space-3) var(--space-4);
+      background: var(--color-surface); border: 1px solid var(--color-control-border); border-radius: var(--radius-control);
+      box-shadow: 0 4px 14px rgba(26, 15, 15, 0.12); white-space: nowrap;
+    }
+    .ve-passages__panel legend { float: left; width: 100%; padding: 0; margin-bottom: var(--space-1); }
+    .ve-passages__panel [data-list] { display: grid; gap: var(--space-2); }
+    .ve-passages label { display: flex; align-items: center; gap: var(--space-2); font-size: var(--type-small); cursor: pointer; }
+    .ve-passages input { accent-color: var(--color-accent); width: 0.9rem; height: 0.9rem; margin: 0; }
+    .ve-passages label.is-locked { color: var(--color-text-muted); cursor: default; }
+    .ve-passages__why { font-size: var(--type-label); text-transform: uppercase; letter-spacing: var(--tracking-label); color: var(--color-accent); }
+    @media (prefers-reduced-motion: reduce) { .ve-passages summary svg { transition: none; } }
+
+    /* Summary chip on the map once a route exists; jumps down to the trip panel. */
+    .ve-chip {
+      position: absolute; left: 50%; bottom: var(--space-4); transform: translateX(-50%); z-index: 2;
+      padding: var(--space-2) var(--space-4); border: 0; border-radius: var(--radius-control);
+      background: var(--color-text); color: #fff; font: inherit; font-size: var(--type-small); cursor: pointer;
+      font-variant-numeric: tabular-nums; white-space: nowrap;
+    }
+    .ve-chip[hidden] { display: none; }
+    .ve-chip:hover { background: var(--color-accent); }
+    .ve-chip:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+
+    /* Trip panel under the map. */
+    .ve-trip { padding-block: var(--space-6) var(--space-8); }
+    .ve-trip__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); margin-bottom: var(--space-4); }
+    .ve-trip__actions { display: flex; gap: var(--space-2); }
+    .ve-small-btn { min-height: 2.25rem; padding-inline: var(--space-4); font-size: var(--type-small); }
+    .ve-small-btn:disabled { opacity: 0.4; cursor: default; }
+
+    .ve-voyage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(9rem, 1.3fr) minmax(0, 1fr); align-items: stretch; gap: var(--space-4); }
+    .ve-stop {
+      display: flex; flex-direction: column; gap: var(--space-1);
+      padding: var(--space-4) var(--space-5); background: var(--color-surface);
+      border: 1px solid var(--color-rule-strong); border-top: 6px solid var(--stop-color);
+    }
+    .ve-stop--start { --stop-color: var(--start); }
+    .ve-stop--end { --stop-color: var(--end); }
+    .ve-stop.is-empty { background: transparent; border-style: dashed; border-top-style: solid; }
+    .ve-stop__tag {
+      align-self: flex-start; padding: 0.125rem var(--space-2); background: var(--stop-color); color: #fff;
+      font-size: var(--type-label); font-weight: var(--weight-bold); letter-spacing: var(--tracking-label); text-transform: uppercase;
+    }
+    .ve-stop__name { margin-top: var(--space-2); font-size: var(--type-title); font-weight: var(--weight-bold); line-height: var(--leading-tight); }
+    .ve-stop__meta, .ve-stop__hint { color: var(--color-text-muted); font-size: var(--type-small); }
+    .ve-stop__hint { margin-top: var(--space-2); }
+
+    .ve-track { display: grid; grid-template-columns: 1fr auto 1fr; grid-template-rows: auto auto; align-items: center; align-content: center; column-gap: var(--space-2); }
+    .ve-track__line { height: 0; border-top: 2px dashed var(--color-rule-strong); }
+    .ve-track.is-set .ve-track__line { border-top-color: var(--route); }
+    .ve-track__ship { width: clamp(4.5rem, 9vw, 7rem); height: auto; opacity: 0.35; }
+    .ve-track.is-set .ve-track__ship { opacity: 1; }
+    .ve-track__label { grid-column: 1 / -1; text-align: center; margin-top: var(--space-3); display: flex; flex-direction: column; font-variant-numeric: tabular-nums; }
+    .ve-track__value { font-family: var(--font-display); font-weight: var(--weight-display); font-size: var(--type-callout); line-height: 1; }
+    .ve-track__sub { color: var(--color-text-muted); font-size: var(--type-small); }
+
+    .ve-trip__stats {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 var(--space-6);
+      margin-top: var(--space-6); border-top: 2px solid var(--color-text);
+    }
+    .ve-trip__stats > div { padding-block: var(--space-4); border-bottom: 1px solid var(--color-rule); }
+    .ve-trip__stats dt { font-size: var(--type-label); font-weight: var(--weight-bold); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--color-text-muted); }
+    .ve-trip__stats dd { margin: var(--space-1) 0 0; font-size: var(--type-title); font-weight: var(--weight-bold); font-variant-numeric: tabular-nums; }
+    .ve-trip__stats dd b { font-weight: inherit; }
+    .ve-trip__stats dd span { display: block; font-size: var(--type-small); font-weight: var(--weight-regular); color: var(--color-text-muted); }
+    .ve-trip__stats .ve-trip__via { grid-column: 1 / -1; }
+    .ve-trip__stats .is-warn dd span { color: var(--color-accent); font-weight: var(--weight-semibold); }
+    .ve-stop__warn { margin-top: var(--space-2); font-size: var(--type-small); font-weight: var(--weight-semibold); color: var(--color-accent); line-height: var(--leading-tight); }
+
+    /* Fuel plan: a short lead, then each stop with an ink diamond like its marker on the map. */
+    .ve-fuel { margin-top: var(--space-6); max-width: 52rem; }
+    .ve-fuel .ve-label { margin: 0 0 var(--space-2); }
+    .ve-fuel__lead { margin: 0; line-height: 1.5; }
+    .ve-fuel__stops { list-style: none; margin: var(--space-3) 0; padding: 0; display: grid; gap: var(--space-2); }
+    .ve-fuel__stop {
+      display: grid; grid-template-columns: auto 1fr; gap: var(--space-3); align-items: start;
+      padding: var(--space-3) var(--space-4); background: var(--color-surface);
+      border: var(--border-hair) solid var(--color-rule-strong); border-left: 3px solid var(--route);
+    }
+    .ve-diamond { width: 0.875rem; height: 0.875rem; margin-top: 0.3rem; fill: var(--route); }
+    .ve-fuel__name { margin: 0; font-weight: var(--weight-bold); }
+    .ve-fuel__name span { font-weight: var(--weight-regular); color: var(--color-text-muted); font-size: var(--type-small); }
+    .ve-fuel__meta { margin: var(--space-1) 0 0; font-size: var(--type-small); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+    .ve-fuel__meta strong { color: var(--color-text); }
+    .ve-fuel__alt { margin: var(--space-2) 0 0; font-size: var(--type-small); color: var(--color-text-muted); }
+
+    /* Ship picker: three radio cards. */
+    .ve-vessels { border: 0; margin: var(--space-6) 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
+    .ve-vessels legend { margin-bottom: var(--space-3); padding: 0; }
+    .ve-vessel {
+      position: relative; display: grid; gap: var(--space-1); padding: var(--space-4);
+      border: var(--border-hair) solid var(--color-rule-strong); background: var(--color-surface); cursor: pointer;
+      transition: border-color 150ms ease-out;
+    }
+    .ve-vessel:hover { border-color: var(--color-accent); }
+    .ve-vessel:has(input:checked) { border-color: var(--color-accent); box-shadow: inset 0 3px 0 var(--color-accent); }
+    .ve-vessel:has(input:focus-visible) { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+    .ve-vessel input { position: absolute; opacity: 0; pointer-events: none; }
+    .ve-vessel__name { font-weight: var(--weight-bold); }
+    .ve-vessel__cargo { font-size: var(--type-small); }
+    .ve-vessel__specs { font-size: var(--type-label); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+    .ve-trip__via dd { display: flex; flex-wrap: wrap; gap: var(--space-2); font-size: var(--type-small); font-weight: var(--weight-regular); }
+    .ve-pill { padding: 0.125rem var(--space-2); border: 1px solid var(--color-rule-strong); background: var(--color-surface); }
+    .ve-trip__fail { margin-top: var(--space-6); padding: var(--space-4) var(--space-5); border-left: 4px solid var(--end); background: var(--color-surface); max-width: var(--measure); }
+
+    /* Three sliders in three columns, lined up under the three ship cards. */
+    .ve-trip__controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-5) var(--space-3); margin-top: var(--space-6); }
+    .ve-speed { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-2) var(--space-4); }
+    .ve-speed .ve-label { grid-column: 1 / -1; }
+    .ve-speed input { width: 100%; min-width: 0; margin: 0; accent-color: var(--color-accent); }
+    .ve-speed output[data-out="weather"] { min-width: 9.5rem; }   /* the label changes length; keep the slider still */
+    .ve-speed output { font-variant-numeric: tabular-nums; font-weight: var(--weight-bold); min-width: 5.5rem; }
+
+    @media (max-width: 48rem) {
+      .ve-voyage { grid-template-columns: 1fr; }
+      .ve-track { padding-block: var(--space-2); }
+      .ve-trip__stats { grid-template-columns: 1fr; }
+      .ve-vessels { grid-template-columns: 1fr; }
+      .ve-trip__controls { grid-template-columns: 1fr; }
+    }
+    @media (min-width: 48.01rem) and (max-width: 64rem) { .ve-trip__stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#content">Skip to content</a>
+  <main id="content">
+    <h1 class="sr-only">Port Map</h1>
+
+    <div class="ve-bar">
+      <section class="ve-filter" aria-labelledby="legend-title">
+        <h2 class="ve-label" id="legend-title">Ports by harbor size</h2>
+        <ul class="ve-legend" id="legend"></ul>
+      </section>
+      <div class="ve-about">
+        <button type="button" class="btn ve-about__btn" id="about-btn" aria-expanded="false" aria-controls="about">About</button>
+      </div>
+    </div>
+
+    <div class="ve-map" id="map">
+      <canvas id="map-canvas" tabindex="0" role="img" aria-label="World map of ports. Use arrow keys to move, plus and minus to zoom."></canvas>
+      <p class="ve-status" id="map-status">Loading map…</p>
+      <div class="ve-controls">
+        <button type="button" id="zoom-in" aria-label="Zoom in"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.6" fill="none"/></svg></button>
+        <button type="button" id="zoom-out" aria-label="Zoom out"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10" stroke="currentColor" stroke-width="1.6" fill="none"/></svg></button>
+        <button type="button" id="zoom-reset" aria-label="Show the whole world" title="Whole world"><svg viewBox="0 0 16 16" aria-hidden="true"><g stroke="currentColor" stroke-width="1.3" fill="none"><circle cx="8" cy="8" r="5.8"/><ellipse cx="8" cy="8" rx="2.5" ry="5.8"/><path d="M2.4 6h11.2M2.4 10h11.2"/></g></svg></button>
+        <button type="button" id="fullscreen" aria-label="Full screen" aria-pressed="false" title="Full screen (F)"><svg class="fs-enter" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10" stroke="currentColor" stroke-width="1.6" fill="none"/></svg><svg class="fs-exit" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2.5V6H2.5M13.5 6H10V2.5M10 13.5V10h3.5M2.5 10H6v3.5" stroke="currentColor" stroke-width="1.6" fill="none"/></svg></button>
+      </div>
+      <p class="ve-readout" id="readout" aria-hidden="true"></p>
+      <div class="ve-tip" id="tip" hidden></div>
+      <article class="project ve-card ve-about__card" id="about" hidden aria-labelledby="about-title">
+        <button type="button" class="ve-card__close" id="about-close" aria-label="Close about"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="1.6" fill="none"/></svg></button>
+        <p class="project__date">About this map</p>
+        <h2 class="project__title" id="about-title">Port Map</h2>
+        <p class="project__summary">Every port in the NGA World Port Index on one Web Mercator chart, drawn on a canvas in plain JavaScript with no map library.</p>
+        <dl class="project-facts ve-facts">
+          <div><dt>Ports</dt><dd><a href="https://msi.nga.mil/Publications/WPI" target="_blank" rel="noopener noreferrer">NGA World Port Index</a><span>Pub. 150, 3,807 ports</span></dd></div>
+          <div><dt>Coastlines and lakes</dt><dd><a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener noreferrer">Natural Earth</a><span>1:50m, public domain</span></dd></div>
+        </dl>
+        <h3 class="ve-label ve-about__heading">How the numbers work</h3>
+        <ul class="ve-about__notes">
+          <li><strong>Routes</strong> run on a sea grid of 28 km squares, with canals and narrow straits added by hand. Distances land within a few percent of published figures.</li>
+          <li><strong>Not modeled:</strong> Arctic routes (iced in) and Germany's Kiel Canal, so Baltic trips go around Denmark.</li>
+          <li><strong>Ships</strong> use typical figures for their class. Fuel rises with the cube of speed, plus a weather margin (5% by default), and 15% stays in reserve. Ships leave 60% full by default: fuel aboard is cargo not carried.</li>
+          <li><strong>Fuel stops</strong> come from 42 bunkering ports, picked by the lowest cost of fuel plus the ship's time. Prices are rough 2025 averages. Each stop takes 12 hours.</li>
+        </ul>
+      </article>
+      <article class="project ve-card" id="port" hidden aria-live="polite" aria-labelledby="port-title"></article>
+      <button type="button" class="ve-chip" id="trip-chip" hidden></button>
+      <details class="ve-passages" id="passages" hidden>
+        <summary><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 7.5L6 4.5l3 3" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>Passages <span class="ve-passages__count" data-count></span></summary>
+        <fieldset class="ve-passages__panel">
+          <legend class="ve-label">Close a passage</legend>
+          <div data-list></div>
+        </fieldset>
+      </details>
+    </div>
+
+    <section class="lane-wrap ve-trip" id="trip" aria-live="polite" aria-label="Trip"></section>
+
+  </main>
+
+
+
+  <script src="route.js"></script>
+  <script src="map.js"></script>
+</body>
+</html>
