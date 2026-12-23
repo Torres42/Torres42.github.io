@@ -310,8 +310,9 @@ body::after {
 .project__logo[src*="website"] { width: 2rem; height: 2rem; }
 /* The scales image has wide empty margins, so it sits 20% bigger to match the others. */
 .project__logo[src*="compare"] { width: 3rem; height: 3rem; }
-/* The calculator sits slightly smaller. */
-.project__logo[src*="calculator"] { width: 2.15rem; height: 2.15rem; }
+/* The calculator sits slightly bigger, so the date and title keep a little more room. */
+.project__logo[src*="calculator"] { width: 2.6rem; height: 2.6rem; }
+.project.has-logo:has(.project__logo[src*="calculator"]) :is(.project__date, .project__title) { margin-right: calc(2.6rem + var(--space-3)); }
 /* The ship is about twice as wide as tall, so it gets a wider box (same 2.5rem height) and the date and title keep clear of it. */
 .project__logo[src*="port-map"] { width: 3.75rem; }
 .project.has-logo:has(.project__logo[src*="port-map"]) :is(.project__date, .project__title) { margin-right: calc(3.75rem + var(--space-3)); }
