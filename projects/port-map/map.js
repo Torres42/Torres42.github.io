@@ -868,7 +868,8 @@
 
   function exactLeg(a, b) {
     if (a === b) return { ok: true, points: [lonLat(a)], nm: 0, via: [] };
-    const key = `${a.wpi_number}>${b.wpi_number}|${closedList().sort().join(",")}`;
+    // Keyed by position, not wpi_number: a few WPI numbers are shared by different ports.
+    const key = `${lonLat(a)}>${lonLat(b)}|${closedList().sort().join(",")}`;
     if (!legCache.has(key)) legCache.set(key, router.route(lonLat(a), lonLat(b), { closed: closedList() }));
     return legCache.get(key);
   }
