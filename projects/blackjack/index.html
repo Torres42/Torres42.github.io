@@ -32,11 +32,13 @@
          body.home        start screen: fixed, full screen, no band
          body.scrollRoom  Count's and Drill's start pages: full screen plus 140px of felt below, so you can
                           scroll down past the end to lift its bottom buttons out from under the toolbar
-         neither          every other screen: fixed, with a 160px band of empty felt along the bottom
+         body.fitRoom     Drill's Deck Estimate exercise: fixed, full screen, no band; the game fits the
+                          page to the screen and keeps its own felt padding at the bottom for the toolbar
+         none of these    every other screen: fixed, with a 160px band of empty felt along the bottom
                           for the toolbar to sit over
        Desktop (mouse) is unaffected. */
     @media (hover: none) and (pointer: coarse) {
-      body:not(.scrollRoom):not(.home) .game { margin-bottom: 160px; }
+      body:not(.scrollRoom):not(.home):not(.fitRoom) .game { margin-bottom: 160px; }
       html:has(body.scrollRoom), body.scrollRoom { height: auto; }
       body.scrollRoom { overflow-y: auto; padding-bottom: 140px; }
       body.scrollRoom .game { flex: none; height: 100dvh; }
@@ -73,6 +75,7 @@
         if (!on && document.body.classList.contains("scrollRoom")) window.scrollTo(0, 0);
         document.body.classList.toggle("scrollRoom", on);
         document.body.classList.toggle("home", home);
+        document.body.classList.toggle("fitRoom", !home && shown(ds, "est"));
       };
       const watch = new MutationObserver(update);
       watch.observe(doc.body, { attributes: true, attributeFilter: ["class"] });

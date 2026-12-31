@@ -636,7 +636,7 @@
   #drillScreen[data-phase="pick"] .dPick, #drillScreen[data-phase="est"] .dEst{display:flex}
   /* pick page: Deck Estimate's options */
   .dEstOpts{gap:14px 20px}
-  .dEstOpts .cTOpt .seg button{font-size:10px;padding:12px 10px;white-space:nowrap}
+  .dEstOpts .cTOpt .seg button{font-size:10px;padding:12px 8px;white-space:nowrap}
   .numFace.long{font-size:calc(var(--cw)*.19)} /* four characters (2.37) still fit the card */
   /* pick page art: a small discard tray, part full, with a gold question tag */
   .dTrayArt{position:relative;display:flex;align-items:flex-end;justify-content:center;padding:16px 40px 20px;border-radius:999px 999px 18px 18px;
@@ -719,9 +719,23 @@
   @media (max-width:640px){
     .dEst .cDoneSlot{min-width:0}
     #drillScreen{--cw:clamp(64px, 20vw, 96px);padding:8px 12px 3vh}
-    .eBody{flex-direction:column;gap:18px}
+    /* the exercise fits the screen with no scrolling: renderTray() shrinks the tray to the room the rest leaves */
+    #drillScreen[data-phase="est"]{overflow:hidden}
+    @media (hover:none){ #drillScreen[data-phase="est"]{padding-bottom:80px} } /* felt for Safari's bottom toolbar to float over */
+    .dEst{gap:8px}
+    .eBody{flex-direction:column;justify-content:space-evenly;gap:10px}
+    .eSide,.eAsk,.eRes{gap:12px}
+    .eTrayLbl{font-size:10px;letter-spacing:.1em}
+    .eTrayWrap .eMarksToggle{margin-top:2px}
+    #drillScreen.eShown .eTrayLbl, #drillScreen.eShown .eMarksToggle{display:none} /* the answer always shows the marks */
     .eAsk .cTitle{font-size:16px}
-    .eRes .cSub{font-size:15px}
+    .eAsk .cSub{font-size:13px}
+    .eRes .cSub{font-size:13px}
+    .eRes .cDuel{--cw:clamp(52px, 15vw, 70px)}
+    @media (max-height:760px){ .eRes .cDuel{--cw:52px} .eRes .cDuelCol .k{font-size:11px} }
+    .eRes .cDuelCol{gap:6px}
+    .eRes .cVerdict{margin-block:0}
+    .eRes .cStats b{font-size:14px}
     #eQuit{min-width:0}
   }
   @media (prefers-reduced-motion:reduce){ .eGrow{transition:none} .eLine,.ePlane{animation:none} }
@@ -1137,7 +1151,7 @@
             <div class="cTOpt"><span class="optLabel">Decks in the shoe</span>
               <div class="seg"><button data-edecks="4">4</button><button data-edecks="6">6</button><button data-edecks="8">8</button></div></div>
             <div class="cTOpt"><span class="optLabel">Precision</span>
-              <div class="seg"><button data-eround="whole">WHOLE DECK</button><button data-eround="half">HALF DECK</button><button data-eround="any">ANY</button></div></div>
+              <div class="seg"><button data-eround="whole">WHOLE DECK</button><button data-eround="half">HALF DECK</button><button data-eround="tenth">TENTHS</button><button data-eround="any">ANY</button></div></div>
           </div>
           <button class="btn huge cGo" id="dEstGo">START</button>
         </section>
@@ -1365,8 +1379,8 @@
       <div class="opts">
         <div class="opt wide">
           <span class="optLabel">Precision</span>
-          <div class="seg"><button data-eround="whole">WHOLE DECK</button><button data-eround="half">HALF DECK</button><button data-eround="any">ANY</button></div>
-          <p class="optNote">What the tray holds: whole decks, half decks, or any number of cards (answer to two decimal places).</p>
+          <div class="seg"><button data-eround="whole">WHOLE DECK</button><button data-eround="half">HALF DECK</button><button data-eround="tenth">TENTHS</button><button data-eround="any">ANY</button></div>
+          <p class="optNote">What the tray holds: whole decks, half decks, tenths of a deck (to the nearest card), or any number of cards (answer to two decimal places).</p>
         </div>
         <div class="opt">
           <span class="optLabel">Say how many decks are</span>
@@ -1511,7 +1525,7 @@ if(!["slow","medium","fast"].includes(S.tSpeed)) S.tSpeed = "medium";
 if(![4,6,8].includes(S.estDecks)) S.estDecks = 6;
 delete S.estAsk; // the first version's answer setting, which defaulted to the tray; estAnswer defaults to the shoe
 if(!["tray","left"].includes(S.estAnswer)) S.estAnswer = "left";
-if(!["whole","half","any"].includes(S.estRound)) S.estRound = "half";
+if(!["whole","half","tenth","any"].includes(S.estRound)) S.estRound = "half";
 if(!(Array.isArray(S.estStats) && S.estStats.length===2 && S.estStats.every(n=>Number.isInteger(n) && n>=0))) S.estStats = [0,0];
 delete S.showShoe; // old name for shoeArt: dropped so saves from when the graphic defaulted to on start hidden
 const save = ()=>{ try{ localStorage.setItem("pixel21", JSON.stringify(S)); }catch(e){} }; // storage key kept so saved progress survives the rename
@@ -3047,15 +3061,17 @@ function countAgain(){ C.table ? startTable() : startCount(); }
    Drill opens on a start page with two drills: Basic Strategy (the table drill above) and Deck Estimate.
    Deck Estimate: part of a fresh shoe has been dealt and sits in the discard tray, drawn in 3D at true scale.
    Say how many decks are still in the shoe (or, as a setting, in the tray). The setting picks what the tray holds:
-   WHOLE DECK deals whole decks into it and HALF DECK half decks, so the answer is exactly that kind of number and
+   WHOLE DECK deals whole decks into it, HALF DECK half decks and TENTHS a tenth of a deck (the nearest whole card
+   to it, since a tenth is 5.2 cards), so the answer is exactly that kind of number and
    only an exact answer is spot on; ANY deals any number of cards. Answers are graded as typed, never rounded.
    Counters use this number to turn the running count into a true count. */
 let drillView = "pick"; // "pick" (the start page), "basic" (Basic Strategy) or "est" (Deck Estimate)
-const E = {cards:0, segs:[], revealed:false, guess:0};
+const E = {cards:0, decks:0, segs:[], revealed:false, guess:0}; // decks: the answer's amount in the tray (cards/52, or the exact tenth)
 // per setting: cards the tray fills by (unit), the - / + and arrow-key step, the margins for spot on and close
 const EST_ROUND = {
   whole:{unit:52, step:1,   ok:0,  close:1,   sub:"The tray holds a whole number of decks."},
   half: {unit:26, step:.5,  ok:0,  close:.5,  sub:"The tray holds a whole or half number of decks."},
+  tenth:{tenth:true, step:.1, ok:0, close:.1, sub:"The tray holds a number of decks to one decimal place."},
   any:  {unit:1,  step:.01, ok:.1, close:.25, sub:"The tray holds any number of cards. Answer to two decimal places; within a tenth of a deck is spot on."},
 };
 const estR = () => EST_ROUND[S.estRound];
@@ -3103,7 +3119,7 @@ function traySegs(cards){
    allows, with room on the left for the answer labels. */
 const VIEW = {yaw:-30, pitch:-20}; // the starting view: front and right sides, from a little above
 const PITCH_MIN = -55, PITCH_MAX = -5; // never below the tray's floor, never straight down
-function trayHTML({cap, k, segs, marks, lines = [], pad = 84}){
+function trayHTML({cap, k, segs, marks, lines = [], pad = 84, tilt = -PITCH_MIN}){ // tilt: the steepest view the box makes room for
   const px = v => (+v).toFixed(2) + "px", deg = r => (r*180/Math.PI).toFixed(2) + "deg";
   const W = 176*k, D = 128*k, cw = 150*k, cd = 107*k, dh = 28*k, t = 6*k, B = 12*k;
   const Hw = cap*dh + 14*k; // the walls: the full shoe plus a little room
@@ -3112,8 +3128,10 @@ function trayHTML({cap, k, segs, marks, lines = [], pad = 84}){
   const Wb = x1 - x0, Db = z1 - z0, bx = (x0 + x1)/2, bz = (z0 + z1)/2, R = 22*k;
   // the box this needs: the farthest base corner sets the reach in any direction
   const reach = Math.max(...[[x0,z0],[x0,z1],[x1,z0],[x1,z1]].map(([x,z])=>Math.hypot(x, z))), rad = d => d*Math.PI/180;
-  const top = Math.max(...[5,15,25,35,45,55].map(p=>(Hw + t)*Math.cos(rad(p)) + reach*Math.sin(rad(p))), Math.hypot(Hw + t, reach)) + 12;
-  const bot = B + reach*Math.sin(rad(-PITCH_MIN)) + 16;
+  // how high it reaches when tipped p degrees: highest at atan(reach / height), else at the steepest view allowed
+  const peak = Math.atan2(reach, Hw + t)*180/Math.PI, p = Math.min(Math.max(peak, -PITCH_MAX), tilt);
+  const top = (Hw + t)*Math.cos(rad(p)) + reach*Math.sin(rad(p)) + 12;
+  const bot = B + reach*Math.sin(rad(tilt)) + 16;
   const ox = pad + reach, w = ox + reach + 14, h = top + bot;
   // a box standing on the floor at (x, z): its four sides and top (its underside is never seen).
   // extra adds styles to single faces; on acrylic the faces no thicker than the sheet are its bright cut edges.
@@ -3212,8 +3230,15 @@ function trayK(){ // the tray's scale: as big as the window allows beside (or, o
 function newTray(){
   hideFeedback();
   // whole decks, half decks or single cards, from a quarter deck (or the smallest unit) up to about where the cut card sits
-  const u = estR().unit, lo = Math.ceil(13/u), hi = Math.floor(S.estDecks*52*.85/u);
-  E.cards = (lo + rand(hi - lo + 1))*u;
+  if(estR().tenth){ // an exact tenth of a deck, dealt as the nearest whole card (never more than half a card off)
+    const lo = 3, hi = Math.floor(S.estDecks*8.5);
+    E.decks = (lo + rand(hi - lo + 1))/10;
+    E.cards = Math.round(E.decks*52);
+  } else {
+    const u = estR().unit, lo = Math.ceil(13/u), hi = Math.floor(S.estDecks*52*.85/u);
+    E.cards = (lo + rand(hi - lo + 1))*u;
+    E.decks = E.cards/52;
+  }
   E.segs = traySegs(E.cards);
   E.revealed = false;
   setDrillView("est");
@@ -3231,13 +3256,27 @@ function newTray(){
   if(matchMedia("(hover:hover)").matches) $("#eGuess").focus(); // ready to type; no keyboard popping up on phones
 }
 function renderTray(grow){
-  const k = trayK(), inTray = E.cards/52, lines = [];
-  if(E.revealed){ // the real top of the stack, and where your answer would put it
-    const you = Math.max(0, Math.min(S.estDecks, S.estAnswer==="tray" ? E.guess : S.estDecks - E.guess));
-    const gap = (you - inTray)*28*k*.94, near = Math.abs(gap) < 16; // labels closer than 16px get pushed apart
-    lines.push({d:inTray, cls:"", label:"ACTUAL"}, {d:you, cls:"you", label:"YOU", nudge:!near ? 0 : gap>=0 ? -(16 - gap) : 16 + gap});
+  const k = trayK(), inTray = E.decks;
+  const sc = $("#eScene"), ds = $("#drillScreen"), phone = innerWidth<=640;
+  const paint = k => {
+    const lines = [];
+    if(E.revealed){ // the real top of the stack, and where your answer would put it
+      const you = Math.max(0, Math.min(S.estDecks, S.estAnswer==="tray" ? E.guess : S.estDecks - E.guess));
+      const gap = (you - inTray)*28*k*.94, near = Math.abs(gap) < 16; // labels closer than 16px get pushed apart
+      lines.push({d:inTray, cls:"", label:"ACTUAL"}, {d:you, cls:"you", label:"YOU", nudge:!near ? 0 : gap>=0 ? -(16 - gap) : 16 + gap});
+    }
+    // phones: the box only makes room for gentle tips (a steeper one may overlap the words around it for a moment)
+    paintTray(sc, trayHTML({cap:S.estDecks, k, segs:E.segs, marks:S.estMarks || E.revealed, lines, tilt:phone ? 24 : -PITCH_MIN}), k);
+  };
+  paint(k);
+  if(phone){ // the page must not scroll: shrink the tray until everything fits the screen
+    for(let i = 0, kk = k; i<3; i++){
+      const over = ds.scrollHeight - ds.clientHeight, h = sc.offsetHeight;
+      if(over<=0 || kk<=.4) break;
+      kk = Math.max(.4, kk*Math.max(.3, (h - over - 4)/h));
+      paint(kk);
+    }
   }
-  paintTray($("#eScene"), trayHTML({cap:S.estDecks, k, segs:E.segs, marks:S.estMarks || E.revealed, lines}), k);
   const g = $("#eScene .eGrow");
   if(grow && !matchMedia("(prefers-reduced-motion:reduce)").matches){ // the cards settle into the tray from flat
     g.style.transform = "scaleY(.001)"; void g.offsetWidth;
@@ -3257,14 +3296,13 @@ function revealTray(){
   if(drillView!=="est" || E.revealed) return;
   const raw = parseFloat($("#eGuess").value), R = estR();
   const guess = Math.max(0, Math.min(S.estDecks, roundTo(isNaN(raw) ? 0 : raw, .01))); // as typed (to the input's 2 places); empty counts as 0
-  const inTray = E.cards/52, left = S.estDecks - inTray, tray = S.estAnswer==="tray";
+  const inTray = E.decks, left = +(S.estDecks - inTray).toFixed(4), tray = S.estAnswer==="tray";
   const actual = tray ? inTray : left, off = Math.abs(guess - actual);
   const grade = off<=R.ok + 1e-9 ? "ok" : off<=R.close + 1e-9 ? "close" : "miss";
   E.revealed = true; E.guess = guess;
   S.estStats[1]++; if(grade==="ok") S.estStats[0]++; save();
   $("#eGuess").blur();
   $("#drillScreen").classList.add("eShown");
-  renderTray(false);
   for(const [el, v] of [[$("#eYoursV"), fmtDeck(guess)], [$("#eActualV"), fmtDeck(actual)]]){
     el.textContent = v; el.classList.toggle("long", v.length>3);
   }
@@ -3273,12 +3311,13 @@ function revealTray(){
   verdict.className = "cVerdict"; verdict.textContent = "";
   // what it means for the true count: an example running count divided by the decks still to play
   const rc = pick([4,5,6,7,8,9,10]);
-  $("#eExplain").textContent = `${E.cards} cards are in the tray: ${fmtDeck(inTray)} decks dealt, ${fmtDeck(left)} still in the shoe. `
+  $("#eExplain").textContent = `${E.cards} cards are in the tray${E.cards!==E.decks*52 ? ` (the nearest card to ${fmtDeck(inTray)} decks)` : ""}: ${fmtDeck(inTray)} decks dealt, ${fmtDeck(left)} still in the shoe. `
     + `With ${fmtDeck(left)} decks to play, a running count of +${rc} is a true count of +${fmtDeck(rc/left)}.`;
   const stat = (v, k) => `<div><b>${v}</b><span>${k}</span></div>`;
   $("#eStats").innerHTML = stat(E.cards, "Cards in tray")
     + stat(fmtDeck(tray ? left : inTray), tray ? "Decks still in shoe" : "Decks in tray")
     + stat(`${S.estStats[0]} / ${S.estStats[1]}`, "Spot on");
+  renderTray(false); // after the words are in, so a phone can size the tray to the room left
   setTimeout(()=>actualEl.classList.remove("hidden-face"), 350);
   setTimeout(()=>{
     if(!E.revealed) return; // moved on already
