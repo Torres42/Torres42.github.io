@@ -678,8 +678,6 @@
   .eScene{position:relative;flex:none;perspective:1800px}
   #eScene{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
   #eScene.turning{cursor:grabbing}
-  .onTouch{display:none}
-  @media (hover:none){ .onTouch{display:inline} .onMouse{display:none} }
   .eTrayWrap .eMarksToggle{margin-top:6px}
   .eRig,.eRig .g{position:absolute;left:0;top:0;width:0;height:0;transform-style:preserve-3d}
   .eRig i{position:absolute;left:0;top:0;display:block}
@@ -760,6 +758,8 @@
     @media (hover:none){ #drillScreen{padding-bottom:130px} @media (max-height:720px){ #drillScreen{padding-bottom:115px} } @media (max-height:620px){ #drillScreen{padding-bottom:100px} } } /* felt for Safari's bottom toolbar to float over */
     .dEst{gap:8px}
     #eScene{left:-30px} /* its box keeps room on the left for the YOU / ACTUAL labels: slide it back so the tray looks centered */
+    #eScene{margin:-26px 0 -14px} /* the box's empty edges tuck under its neighbors, so the tray sits higher and gets more room */
+    .dEst .cTop,.eTrayWrap .eMarksToggle{position:relative;z-index:1} /* and those neighbors stay tappable */
     .eBody{flex-direction:column;justify-content:space-evenly;gap:10px}
     .eSide,.eAsk,.eRes{gap:12px}
     .eTrayLbl{font-size:10px;letter-spacing:.1em}
@@ -1283,7 +1283,7 @@
       <div class="eBody">
         <div class="eTrayWrap">
           <div class="eScene" id="eScene" role="img" aria-label="Discard tray"></div>
-          <span class="eTrayLbl">DRAG TO TURN THE TRAY · <span class="onMouse">DOUBLE-CLICK</span><span class="onTouch">DOUBLE-TAP</span> TO RESET</span>
+          <span class="eTrayLbl">DRAG TO TURN THE TRAY</span>
           <button class="btn small eMarksToggle" title="Deck lines engraved on the tray. They always show with the answer.">DECK MARKS: OFF</button>
         </div>
         <div class="eSide">
@@ -3368,7 +3368,7 @@ function paintTray(el, t, k){
   el.innerHTML = t.html;
 }
 function trayK(){ // the tray's scale: as big as the window allows beside (or, on phones, above) the question
-  if(innerWidth<=640) return Math.max(.6, Math.min(.92, (innerWidth - 40)/430));
+  if(innerWidth<=640) return Math.max(.6, Math.min(1.05, (innerWidth - 40)/415));
   return Math.max(.7, Math.min(1.3, (innerHeight - 270)/(Math.hypot(S.estDecks*28 + 14, 126) + 120))); // room for any turned view
 }
 function newTray(){
