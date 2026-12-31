@@ -1,5 +1,14 @@
 [
   {
+    "title": "Piranesi",
+    "author": "Susanna Clarke",
+    "genre": "Fantasy",
+    "finished": "2026-12-31",
+    "cover": "assets/book-covers/Piranesi.jpg",
+    "link": "https://www.goodreads.com/book/isbn/9781635575637",
+    "notes": ""
+  },
+  {
     "title": "The Little Prince",
     "author": "Antoine de Saint-Exupéry",
     "genre": "Philosophical Fable",
