@@ -214,10 +214,13 @@
   .shoeInfo span{font-size:11px;letter-spacing:.16em;color:rgba(255,255,255,.55)}
   .shoeNote{font-size:11px;color:rgba(255,255,255,.55)}
   #shoe.pastCut .shoeNote{color:var(--gold)}
-  .discardTray{width:52px;height:62px;display:flex;align-items:flex-end;padding:0 5px 5px;
-    border:3px solid #262626;border-top:0;background:rgba(0,0,0,.22)}
-  .discardCards{width:100%;height:calc(var(--used,0) * 100%);transition:height .3s steps(6);
-    background:repeating-linear-gradient(0deg, #f4f4f4 0 2px, #c9c9c9 2px 3px)} /* cards lying flat, seen from the side */
+  /* the discard tray, side on, as in Deck Estimate's first drawing: an open-topped tray as tall as the shoe
+     (--dk decks), with the cards seen from the side in uneven clumps, each a little out of line (built in renderShoe) */
+  .discardTray{width:58px;height:calc(var(--dk,6) * 10px + 4px);display:flex;flex-direction:column;justify-content:flex-end;padding:0 6px 4px;
+    border:3px solid #262626;border-top:0;border-radius:0 0 5px 5px;background:rgba(0,0,0,.22)}
+  .discardCards{width:100%;height:calc(var(--used,0) * 100%);transition:height .3s steps(6);display:flex;flex-direction:column-reverse}
+  .discardCards i{flex:var(--n) 1 0;min-height:0;transform:translateX(var(--x));
+    background:repeating-linear-gradient(0deg, #f4f4f4 0 2px, #c9c9c9 2px 3px);box-shadow:inset 0 -1px 0 rgba(0,0,0,.22)}
   #discard span{font-size:11px;letter-spacing:.16em;color:rgba(255,255,255,.55)}
   @media (prefers-reduced-motion:reduce){ .shoeCards,.shoeCut,.discardCards{transition:none} #shoe.shuffling .shoeCards{animation:none} }
   @media (max-width:900px){ /* smaller tables: a compact shoe, no discard tray, so the dealer's cards keep the room */
@@ -621,6 +624,107 @@
     .cFan .card, .cc.new .ccIn, .cDelta, .cLive.bump .v{animation:none}
     .numCard .ccIn{transition:none}
   }
+  /* ---------- Drill mode: its own start page, like Count's ----------
+     body.drillScreen is on while #drillScreen shows instead of the table; #drillScreen[data-phase] picks the page:
+       pick  the two drills side by side: Basic Strategy (the table drill) and Deck Estimate
+       est   Deck Estimate: a discard tray drawn to scale, then your answer against the real amount
+     It reuses Count mode's page pieces (.cPaths, .cTitle, .cGuessRow, .cDuel, .cVerdict, .cStats). */
+  #drillScreen{display:none;flex:1;min-height:0;overflow:auto;overflow-x:hidden;flex-direction:column;align-items:center;
+    padding:10px 20px 4vh;--cw:clamp(72px, min(9vw, 15vh), 120px)}
+  body.drill.drillScreen:not(.choosing) #drillScreen{display:flex}
+  body.drill.drillScreen .stage, body.drill.drillScreen .drillOnly, body.drill.drillScreen #topFilter, body.drill.drillScreen #chartToggle{display:none}
+  #drillScreen[data-phase="pick"] .dPick, #drillScreen[data-phase="est"] .dEst{display:flex}
+  /* pick page: Deck Estimate's options */
+  .dEstOpts{gap:14px 20px}
+  .dEstOpts .cTOpt .seg button{font-size:10px;padding:12px 10px;white-space:nowrap}
+  .numFace.long{font-size:calc(var(--cw)*.19)} /* four characters (2.37) still fit the card */
+  /* pick page art: a small discard tray, part full, with a gold question tag */
+  .dTrayArt{position:relative;display:flex;align-items:flex-end;justify-content:center;padding:16px 40px 20px;border-radius:999px 999px 18px 18px;
+    background:rgba(0,0,0,.16);box-shadow:inset 0 0 0 2px rgba(255,255,255,.12)}
+  .dtTag{position:absolute;left:calc(50% + 26px);bottom:30px;transform:rotate(-4deg);font-family:var(--pixel);font-size:12px;color:#1a1a1a;
+    background:var(--gold);padding:7px 10px;border-radius:7px;box-shadow:0 3px 0 rgba(0,0,0,.35);white-space:nowrap}
+  /* the exercise: QUIT and the shoe size along the top, the tray on the left, the question or the result on the right */
+  .dEst{justify-content:flex-start;gap:18px}
+  #eQuit{min-width:150px}
+  .eBody{flex:1;width:100%;display:flex;align-items:center;justify-content:center;gap:clamp(24px, 6vw, 90px)}
+  .eSide{display:flex;flex-direction:column;align-items:center;gap:22px;max-width:440px}
+  .eAsk,.eRes{display:flex;flex-direction:column;align-items:center;gap:22px}
+  #drillScreen.eShown .eAsk, #drillScreen:not(.eShown) .eRes{display:none}
+  .eAsk .cTitle{font-size:22px}
+  .eRes .cSub{font-size:16px;max-width:40ch}
+  .cVerdict.close{color:var(--gold)}
+  .numCard.close .numFace.front{box-shadow:0 0 0 4px var(--gold), 0 3px 8px rgba(0,0,0,.35)}
+  #eActual .numFace.front{box-shadow:0 0 0 4px var(--gold), 0 3px 8px rgba(0,0,0,.35)}
+  /* the tray in 3D (built by trayHTML()): a black acrylic base, four clear acrylic walls, and the cards inside lying
+     flat and face down, in uneven clumps (one per round of play) with the odd stray card. True to life, one deck
+     is 28px tall against a 150px-long card (about 16mm on an 89mm card); --k scales the whole tray. */
+  .eTrayWrap{display:flex;flex-direction:column;align-items:center;gap:4px}
+  .eTrayLbl{font-size:11px;letter-spacing:.16em;color:rgba(255,255,255,.55)}
+  .eScene{position:relative;flex:none;perspective:1800px}
+  #eScene{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+  #eScene.turning{cursor:grabbing}
+  .onTouch{display:none}
+  @media (hover:none){ .onTouch{display:inline} .onMouse{display:none} }
+  .eTrayWrap .eMarksToggle{margin-top:6px}
+  .eRig,.eRig .g{position:absolute;left:0;top:0;width:0;height:0;transform-style:preserve-3d}
+  .eRig i{position:absolute;left:0;top:0;display:block}
+  .eGrow{transition:transform .8s cubic-bezier(.2,.7,.3,1)}
+  /* card edges: a fine stripe per card, lit from the front left, so the right-hand side sits in shade */
+  .eCard{backface-visibility:hidden}
+  .eCard.front{background:linear-gradient(90deg, rgba(0,0,0,.05), rgba(255,255,255,.07) 35%, rgba(0,0,0,.12)),
+    repeating-linear-gradient(180deg, #f8f6f0 0 1px, #cfcabe 1px 1.7px)}
+  .eCard.right{background:linear-gradient(rgba(25,15,0,.28), rgba(25,15,0,.36)),
+    repeating-linear-gradient(180deg, #f8f6f0 0 1px, #cfcabe 1px 1.7px)}
+  /* the far sides, seen once the tray is turned: the light stays put, so the left is lit and the back is in shade */
+  .eCard.left{background:linear-gradient(90deg, rgba(255,255,255,.05), rgba(0,0,0,.06)),
+    repeating-linear-gradient(180deg, #f8f6f0 0 1px, #cfcabe 1px 1.7px)}
+  .eCard.back{background:linear-gradient(rgba(25,15,0,.4), rgba(25,15,0,.46)),
+    repeating-linear-gradient(180deg, #f8f6f0 0 1px, #cfcabe 1px 1.7px)}
+  .eCard.top{border:calc(5px * var(--k,1)) solid #f6f3ec;border-radius:calc(5px * var(--k,1));box-shadow:inset 0 0 0 1px rgba(0,0,0,.18);
+    background:#b3202f repeating-linear-gradient(45deg, rgba(255,255,255,.14) 0 3px, transparent 3px 7px)} /* face down: the game's card back */
+  .eBase.top{background:linear-gradient(135deg, #303030, #121212 55%, #202020)}
+  .eBase.front{background:linear-gradient(#3a3a3a 0 1px, #161616 1px, #070707)}
+  .eBase.right{background:linear-gradient(#262626 0 1px, #080808 1px)}
+  .eBase.left{background:linear-gradient(#333 0 1px, #121212 1px, #0a0a0a)} .eBase.back{background:linear-gradient(#2a2a2a 0 1px, #050505 1px)}
+  .eShadow{background:radial-gradient(closest-side, rgba(0,0,0,.42), rgba(0,0,0,.2) 65%, transparent)} /* on the felt */
+  .eFloorShade{background:radial-gradient(closest-side, rgba(0,0,0,.6), transparent)} /* under the cards */
+  /* a casino discard holder: thick clear acrylic, almost invisible across its faces, with bright cut edges that
+     catch dark streaks from the room, and a glare streak across each large pane */
+  .eAcr{background:linear-gradient(160deg, rgba(255,255,255,.13), rgba(255,255,255,.035) 32%, rgba(255,255,255,.015) 62%, rgba(255,255,255,.07))}
+  .eAcr:not(.edge)::after{content:"";position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(112deg, transparent 14%, rgba(255,255,255,.14) 19%, transparent 27%, transparent 63%, rgba(255,255,255,.07) 67%, transparent 72%)}
+  .eAcr.edge,.eCapEdge{background:linear-gradient(90deg, rgba(255,255,255,.88), rgba(205,228,222,.62) 18%, rgba(40,58,56,.55) 24%, rgba(235,246,243,.8) 31%, rgba(255,255,255,.72) 62%, rgba(60,80,78,.5) 70%, rgba(255,255,255,.85) 78%)}
+  .eAcr.edge.front,.eAcr.edge.back{background:linear-gradient(180deg, rgba(255,255,255,.9), rgba(210,232,226,.6) 10%, rgba(45,64,62,.5) 14%, rgba(230,244,240,.72) 20%, rgba(255,255,255,.55) 55%, rgba(55,75,72,.45) 62%, rgba(255,255,255,.8) 70%, rgba(200,225,220,.6))}
+  .eCap{background:linear-gradient(135deg, rgba(255,255,255,.2), rgba(255,255,255,.05) 45%, rgba(255,255,255,.12))}
+  .eNotch{background:linear-gradient(#262626 0 1px, #0b0b0b 1px)}
+  .eScrew{border-radius:50%;background:radial-gradient(circle at 40% 40%, #000 0 45%, #2c2c2c 60%, #111)}
+  .eFace{pointer-events:none}
+  #drillScreen .cDuelCol .k{white-space:nowrap} /* "YOUR GUESS" stays on one line beside the wide tray */
+  /* deck marks up the left wall's front edge (a setting, and always on the answer) */
+  .eTick{position:absolute;left:0;width:calc(16px * var(--k,1));height:0;border-top:2px solid rgba(255,255,255,.62)}
+  .eTick.half{width:calc(9px * var(--k,1));border-top-color:rgba(255,255,255,.35)}
+  .eTick b{position:absolute;left:calc(100% + 5px);top:0;transform:translateY(-50%);font-family:var(--pixel);font-size:10px;font-weight:400;color:rgba(255,255,255,.8);text-shadow:0 1px 2px rgba(0,0,0,.6)}
+  /* the answer: a level across the tray at the real height (gold) and at yours (dashed), labelled to the left of the front pane */
+  .eLine{position:absolute;left:0;right:0;height:0;border-top:3px solid var(--gold);animation:eLineIn .35s ease-out both}
+  .eLine.you{border-top:2px dashed #fff;animation-delay:.15s}
+  .eLine span{position:absolute;right:calc(100% + 8px);top:0;transform:translateY(calc(-50% + var(--nudge, 0px)));
+    font-family:var(--pixel);font-size:10px;white-space:nowrap;color:var(--gold)}
+  .eLine.you span{color:#fff}
+  .ePlane{background:rgba(242,193,78,.2);outline:2px solid var(--gold);animation:eLineIn .35s ease-out both}
+  .ePlane.you{background:rgba(255,255,255,.08);outline:2px dashed rgba(255,255,255,.85);animation-delay:.15s}
+  @keyframes eLineIn{from{opacity:0}to{opacity:1}}
+  .dEst .cNum{white-space:nowrap}
+  /* shorter windows: the same tightening as Count's pages (--tall is how far the window is past 700px tall) */
+  @media (min-width:641px) and (max-height:900px){ #drillScreen{padding-top:4px;padding-bottom:2vh;--tall:max(0px, 100vh - 700px)} }
+  @media (max-width:640px){
+    .dEst .cDoneSlot{min-width:0}
+    #drillScreen{--cw:clamp(64px, 20vw, 96px);padding:8px 12px 3vh}
+    .eBody{flex-direction:column;gap:18px}
+    .eAsk .cTitle{font-size:16px}
+    .eRes .cSub{font-size:15px}
+    #eQuit{min-width:0}
+  }
+  @media (prefers-reduced-motion:reduce){ .eGrow{transition:none} .eLine,.ePlane{animation:none} }
   /* chip pile: one stack per chip value, shown above the Hands / Bet line on the first bet screen */
   #chipPile{display:none;align-items:flex-end;justify-content:center;gap:28px;height:170px;margin-bottom:22px}
   body.betIntro #chipPile{display:flex}
@@ -868,7 +972,7 @@
       </h1>
     </div>
     <div class="startBtns">
-      <button class="startBtn" data-start="drill"><span class="sbName">DRILL</span><span class="sbDesc">Practice basic strategy one hand at a time, with an explanation after every decision.</span></button>
+      <button class="startBtn" data-start="drill"><span class="sbName">DRILL</span><span class="sbDesc">Practice basic strategy one hand at a time, or learn to read how many decks are in the discard tray.</span></button>
       <button class="startBtn" data-start="play"><span class="sbName">PLAY</span><span class="sbDesc">Bet on up to three hands against the dealer from <span class="deckDesc">a 6-deck shoe</span>, with optional grading and card counting.</span></button>
       <button class="startBtn" data-start="counting"><span class="sbName">COUNT</span><span class="sbDesc">Practice the Hi-Lo count: flip through a run of cards or watch a table, then say what the running count is.</span></button>
     </div>  </div>
@@ -1006,6 +1110,77 @@
       <div class="row">
         <button class="btn primary" id="cAgain">AGAIN</button>
         <button class="btn" id="cSetupBtn">CHANGE SETUP</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="drillScreen" data-phase="pick">
+    <div class="cPhase dPick">
+      <div class="cTitle cBig">DRILL</div>
+      <div class="cPaths">
+        <section class="cPath cTablePath" aria-labelledby="dBasicH">
+          <h2 class="cPathH" id="dBasicH">BASIC STRATEGY</h2>
+          <p class="cPathSub">Play one hand at a time and get an explanation after every decision.</p>
+          <div class="cTableArt" aria-hidden="true">
+            <div class="taDealer"><i class="mc red">6<small>♦︎</small></i><i class="mc back"></i></div>
+            <div class="taHands">
+              <span class="taHand"><i class="mc">9<small>♠︎</small></i><i class="mc red">7<small>♥︎</small></i></span>
+            </div>
+          </div>
+          <button class="btn primary huge cGo" id="dBasicGo">START</button>
+        </section>
+        <section class="cPath" aria-labelledby="dEstH">
+          <h2 class="cPathH" id="dEstH">DECK ESTIMATE</h2>
+          <p class="cPathSub">Read the discard tray at a glance. Counters need this to turn a running count into a true count.</p>
+          <div class="dTrayArt" aria-hidden="true"><div class="eScene" id="dTrayScene"></div><span class="dtTag">? DECKS</span></div>
+          <div class="cTOpts dEstOpts">
+            <div class="cTOpt"><span class="optLabel">Decks in the shoe</span>
+              <div class="seg"><button data-edecks="4">4</button><button data-edecks="6">6</button><button data-edecks="8">8</button></div></div>
+            <div class="cTOpt"><span class="optLabel">Precision</span>
+              <div class="seg"><button data-eround="whole">WHOLE DECK</button><button data-eround="half">HALF DECK</button><button data-eround="any">ANY</button></div></div>
+          </div>
+          <button class="btn huge cGo" id="dEstGo">START</button>
+        </section>
+      </div>
+    </div>
+
+    <div class="cPhase dEst">
+      <div class="cTop">
+        <button class="btn quitBtn" id="eQuit">QUIT</button>
+        <div class="cProgress"><div class="cNum" id="eShoeLbl">6-DECK SHOE</div></div>
+        <span class="cDoneSlot"></span>
+      </div>
+      <div class="eBody">
+        <div class="eTrayWrap">
+          <div class="eScene" id="eScene" role="img" aria-label="Discard tray"></div>
+          <span class="eTrayLbl">DRAG TO TURN THE TRAY · <span class="onMouse">DOUBLE-CLICK</span><span class="onTouch">DOUBLE-TAP</span> TO RESET</span>
+          <button class="btn small eMarksToggle" title="Deck lines engraved on the tray. They always show with the answer.">DECK MARKS: OFF</button>
+        </div>
+        <div class="eSide">
+          <div class="eAsk">
+            <div class="cTitle" id="eQ">HOW MANY DECKS<br>ARE IN THE TRAY?</div>
+            <div class="cSub" id="eSub"></div>
+            <div class="cGuessRow">
+              <button class="stepBtn" id="eMinus" aria-label="Lower your estimate">-</button>
+              <input class="numIn" id="eGuess" type="number" min="0" step="0.5" inputmode="decimal" placeholder="0" aria-label="Your estimate in decks">
+              <button class="stepBtn" id="ePlus" aria-label="Raise your estimate">+</button>
+            </div>
+            <button class="btn primary huge" id="eReveal">REVEAL</button>
+          </div>
+          <div class="eRes">
+            <div class="cDuel">
+              <div class="cDuelCol"><span class="k">Your guess</span><div class="numCard" id="eYours"><div class="ccIn"><div class="numFace front" id="eYoursV">0</div><div class="numFace back"></div></div></div></div>
+              <div class="cDuelCol"><span class="k kActual">Actual</span><div class="numCard hidden-face" id="eActual"><div class="ccIn"><div class="numFace front" id="eActualV">0</div><div class="numFace back">?</div></div></div></div>
+            </div>
+            <div class="cVerdict" id="eVerdict"></div>
+            <div class="cSub" id="eExplain"></div>
+            <div class="cStats" id="eStats"></div>
+            <div class="row">
+              <button class="btn primary" id="eNext">NEXT TRAY</button>
+              <button class="btn" id="eSetup">CHANGE SETUP</button>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -1152,6 +1327,13 @@
     <section id="drillSec">
       <h3>Drill</h3>
       <div class="opts">
+        <div class="opt wide">
+          <div class="seg" id="dKindSeg">
+            <button data-dkind="basic">BASIC STRATEGY</button>
+            <button data-dkind="est">DECK ESTIMATE</button>
+          </div>
+          <p class="optNote">Switch drills. The settings below are for Basic Strategy.</p>
+        </div>
         <div class="opt wide"><!-- full width so all five hand types, DEVIATIONS included, fit on one row -->
           <span class="optLabel">Hands</span>
           <div class="seg" id="filterSeg">
@@ -1174,6 +1356,27 @@
         <div class="opt wide">
           <button class="btn small" id="hintToggle">HIGHLIGHT HAND: ON</button>
           <p class="optNote">Outlines the current hand's square on the chart.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="estSec">
+      <h3>Deck estimate</h3>
+      <div class="opts">
+        <div class="opt wide">
+          <span class="optLabel">Precision</span>
+          <div class="seg"><button data-eround="whole">WHOLE DECK</button><button data-eround="half">HALF DECK</button><button data-eround="any">ANY</button></div>
+          <p class="optNote">What the tray holds: whole decks, half decks, or any number of cards (answer to two decimal places).</p>
+        </div>
+        <div class="opt">
+          <span class="optLabel">Say how many decks are</span>
+          <div class="seg"><button data-eask="left">STILL IN SHOE</button><button data-eask="tray">IN THE TRAY</button></div>
+          <p class="optNote">The true count divides by the decks still to play, so that's the default.</p>
+        </div>
+        <div class="opt">
+          <span class="optLabel">Decks in the shoe</span>
+          <div class="seg"><button data-edecks="4">4</button><button data-edecks="6">6</button><button data-edecks="8">8</button></div>
+          <p class="optNote">How many decks the tray holds when full.</p>
         </div>
       </div>
     </section>
@@ -1252,6 +1455,7 @@
     <section>
       <h3>Keyboard shortcuts</h3>
       <p><kbd>H</kbd> hit · <kbd>S</kbd> stand · <kbd>D</kbd> double · <kbd>P</kbd> split · <span class="sr"><kbd>R</kbd> surrender · </span><kbd>Enter</kbd> deal / next ·<kbd>C</kbd> chart · <kbd>T</kbd> side chart on/off · <kbd>G</kbd> highlight hand on/off · <kbd>A</kbd> graph on/off ·<kbd>M</kbd> menu</p>
+      <p>Drill's start page: <kbd>B</kbd> Basic Strategy · <kbd>E</kbd> Deck Estimate. Deck Estimate: <kbd>↑</kbd> <kbd>↓</kbd> raise / lower your answer · <kbd>Enter</kbd> reveal / next tray</p>
     </section>
   </div>
 </div>
@@ -1259,7 +1463,7 @@
 <script>
 /* =========================================================
    Blackjack Suite: three modes on one page
-     Drill  basic-strategy coach: one hand at a time, every decision explained
+     Drill  basic-strategy coach (one hand at a time, every decision explained), or Deck Estimate (read the discard tray)
      Play   betting rounds from a shuffled shoe, with optional grading and card counting
      Count  Hi-Lo practice: card runs, or watching hands played at a table
    Plain JavaScript, no libraries. Settings and progress are saved in localStorage (see persistence).
@@ -1291,7 +1495,7 @@ const SFX = {
 };
 
 /* ---------------- persistence ---------------- */
-const DEFAULT = ()=>({stats:{hard:[0,0],soft:[0,0],pair:[0,0]}, streak:0, best:0, bank:1000, log:[], sound:true, filter:"all", numHands:1, showChart:true, showGraph:true, hintCell:true, playMarks:false, showTotals:true, surrender:false, dealerSpeed:"medium", decks:6, shoeArt:false, showCount:false, hideCount:false, cntN:null, cntCustom:100, cntShow:false, cntAuto:false, cntSpeed:4, tRounds:10, tSeats:2, tSpeed:"medium", trend:[]});
+const DEFAULT = ()=>({stats:{hard:[0,0],soft:[0,0],pair:[0,0]}, streak:0, best:0, bank:1000, log:[], sound:true, filter:"all", numHands:1, showChart:true, showGraph:true, hintCell:true, playMarks:false, showTotals:true, surrender:false, dealerSpeed:"medium", decks:6, shoeArt:false, showCount:false, hideCount:false, cntN:null, cntCustom:100, cntShow:false, cntAuto:false, cntSpeed:4, tRounds:10, tSeats:2, tSpeed:"medium", trend:[], estDecks:6, estAnswer:"left", estRound:"half", estMarks:false, estStats:[0,0]});
 let S;
 try{ S = Object.assign(DEFAULT(), JSON.parse(localStorage.getItem("pixel21")||"{}")); }catch(e){ S = DEFAULT(); }
 // saved values are checked against the options that exist now, so an old or edited save can't break a screen
@@ -1304,6 +1508,11 @@ if(![1,5,10,"custom"].includes(S.tRounds)) S.tRounds = 10;
 S.tRoundsCustom = Math.max(1, Math.min(40, Math.round(+S.tRoundsCustom) || 20)); // custom hands to watch: 1-40
 if(![1,2,3].includes(S.tSeats)) S.tSeats = 2;
 if(!["slow","medium","fast"].includes(S.tSpeed)) S.tSpeed = "medium";
+if(![4,6,8].includes(S.estDecks)) S.estDecks = 6;
+delete S.estAsk; // the first version's answer setting, which defaulted to the tray; estAnswer defaults to the shoe
+if(!["tray","left"].includes(S.estAnswer)) S.estAnswer = "left";
+if(!["whole","half","any"].includes(S.estRound)) S.estRound = "half";
+if(!(Array.isArray(S.estStats) && S.estStats.length===2 && S.estStats.every(n=>Number.isInteger(n) && n>=0))) S.estStats = [0,0];
 delete S.showShoe; // old name for shoeArt: dropped so saves from when the graphic defaulted to on start hidden
 const save = ()=>{ try{ localStorage.setItem("pixel21", JSON.stringify(S)); }catch(e){} }; // storage key kept so saved progress survives the rename
 
@@ -2017,6 +2226,21 @@ function draw(){
   c.fresh = true; SFX.deal(); return c;
 }
 // Shoe graphic: the stack shrinks toward the mouth as cards are dealt; the gold line is the cut card.
+// The discard tray's clumps: sizes and offsets come from a generator seeded by the shoe, so the stack keeps the
+// same look as it grows through a shoe and gets a new one after each shuffle. used cards fill the clumps in order.
+function renderDiscard(used, seed){
+  let a = seed >>> 0;
+  const rnd = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ t>>>15, t | 1); t ^= t + Math.imul(t ^ t>>>7, t | 61); return ((t ^ t>>>14) >>> 0)/4294967296; };
+  let html = "";
+  for(let left = used; left>0; ){
+    const stray = rnd()<.16, n = Math.min(left, stray ? 1 + Math.floor(rnd()*2) : 6 + Math.floor(rnd()*16));
+    const x = (rnd()*2 - 1)*(stray ? 2.5 : 1.5);
+    html += `<i style="--n:${n};--x:${x.toFixed(1)}px"></i>`;
+    left -= n;
+  }
+  const el = $("#discard .discardCards");
+  if(el.innerHTML!==html) el.innerHTML = html;
+}
 function renderShoe(){
   const el = $("#shoe"), tb = $("#table");
   if(!S.decks) return; // shoe off: the graphic is hidden (body.noDeck)
@@ -2028,6 +2252,8 @@ function renderShoe(){
   tb.style.setProperty("--fill", (left/size).toFixed(4));               // share of the shoe still to deal
   tb.style.setProperty("--cut", (Math.max(left-cut,0)/size).toFixed(4)); // cut card's distance from the mouth
   tb.style.setProperty("--used", ((size-left)/size).toFixed(4));         // share in the discard tray
+  tb.style.setProperty("--dk", size/52);                                 // the tray is as tall as the shoe
+  renderDiscard(size - left, fresh ? 0 : size*1000 + cut);
   const pastCut = !fresh && left<cut;
   el.classList.toggle("pastCut", pastCut);
   $("#shoeLeft").textContent = left;
@@ -2383,13 +2609,17 @@ function renderMenu(){
     tile("Accuracy", `${pct(all)} <span style="font-size:13px;font-weight:400;color:rgba(255,255,255,.55)">of ${all[1]}</span>`) +
     tile("Streak / best", `${S.streak} / ${S.best}`) +
     tile("Hard hands", pct(st.hard)) + tile("Soft hands", pct(st.soft)) +
-    tile("Pairs", pct(st.pair));
+    tile("Pairs", pct(st.pair)) +
+    tile("Deck estimates", `${pct(S.estStats)} <span style="font-size:13px;font-weight:400;color:rgba(255,255,255,.55)">of ${S.estStats[1]}</span>`);
+  $$("#dKindSeg button").forEach(b=>b.classList.toggle("on", mode==="drill" && b.dataset.dkind===drillView));
   $("#logList").innerHTML = S.log.length
     ? S.log.map(l=>`<li><span>${l.d}</span><span><span class="was">${l.c}</span> → <span class="best">${l.b}</span></span></li>`).join("")
     : `<li class="empty">No mistakes yet.</li>`;
   $$("#filterSeg button, #topFilter button").forEach(b=>b.classList.toggle("on", b.dataset.filter===S.filter));
   $("#sndBtn").textContent = "SOUND: " + (S.sound ? "ON" : "OFF");
   $("#drillSec").classList.toggle("hidden", mode!=="drill");
+  $("#estSec").classList.toggle("hidden", mode!=="drill");
+  renderEstSetup();
   $("#playSec").classList.toggle("hidden", mode!=="play");
   renderMarksToggle(); renderTotalsToggle(); renderSurrToggle(); renderDecks();
   $$("#speedSeg button").forEach(b=>b.classList.toggle("on", b.dataset.speed===S.dealerSpeed));
@@ -2813,6 +3043,254 @@ async function startTable(){
 }
 function countAgain(){ C.table ? startTable() : startCount(); }
 
+/* ---------------- drill: start page and deck estimate ----------------
+   Drill opens on a start page with two drills: Basic Strategy (the table drill above) and Deck Estimate.
+   Deck Estimate: part of a fresh shoe has been dealt and sits in the discard tray, drawn in 3D at true scale.
+   Say how many decks are still in the shoe (or, as a setting, in the tray). The setting picks what the tray holds:
+   WHOLE DECK deals whole decks into it and HALF DECK half decks, so the answer is exactly that kind of number and
+   only an exact answer is spot on; ANY deals any number of cards. Answers are graded as typed, never rounded.
+   Counters use this number to turn the running count into a true count. */
+let drillView = "pick"; // "pick" (the start page), "basic" (Basic Strategy) or "est" (Deck Estimate)
+const E = {cards:0, segs:[], revealed:false, guess:0};
+// per setting: cards the tray fills by (unit), the - / + and arrow-key step, the margins for spot on and close
+const EST_ROUND = {
+  whole:{unit:52, step:1,   ok:0,  close:1,   sub:"The tray holds a whole number of decks."},
+  half: {unit:26, step:.5,  ok:0,  close:.5,  sub:"The tray holds a whole or half number of decks."},
+  any:  {unit:1,  step:.01, ok:.1, close:.25, sub:"The tray holds any number of cards. Answer to two decimal places; within a tenth of a deck is spot on."},
+};
+const estR = () => EST_ROUND[S.estRound];
+const roundTo = (x, step) => +(Math.round(x/step)*step).toFixed(2);
+const fmtDeck = x => String(+x.toFixed(2)); // 2.5, 3, 2.37: exact for whole and half decks, two places otherwise
+function setDrillView(v){
+  if(v==="est" && drillView!=="est") S.estMarks = false; // every visit to Deck Estimate starts with the deck marks off
+  drillView = v;
+  document.body.classList.toggle("drillScreen", v!=="basic");
+  $("#drillScreen").dataset.phase = v==="basic" ? "pick" : v;
+  $("#drillScreen").scrollTop = 0;
+}
+function openDrillPick(){ hideFeedback(); setDrillView("pick"); renderEstSetup(); }
+function openBasic(){
+  setDrillView("basic");
+  newDrill();
+  requestAnimationFrame(()=>{ alignChartToggle(); renderTrend(); }); // the top bar and graph were hidden: measure them now
+}
+// Deck Estimate's settings live on the start page and in the menu; both sets of buttons share data attributes
+function renderEstSetup(){
+  $$("[data-edecks]").forEach(b=>b.classList.toggle("on", +b.dataset.edecks===S.estDecks));
+  $$("[data-eround]").forEach(b=>b.classList.toggle("on", b.dataset.eround===S.estRound));
+  $$("[data-eask]").forEach(b=>b.classList.toggle("on", b.dataset.eask===S.estAnswer));
+  $$(".eMarksToggle").forEach(b=>b.textContent = "DECK MARKS: " + (S.estMarks ? "ON" : "OFF"));
+}
+function setEst(key, val){
+  S[key] = val; save(); renderEstSetup();
+  if(mode==="drill" && drillView==="est") newTray(); // changed from the menu mid-drill: a fresh tray under the new rules
+}
+// the stack: uneven clumps of cards (a round of play each) slightly out of line, plus the odd stray card or two
+function traySegs(cards){
+  const segs = [], r = m => (Math.random()*2 - 1)*m;
+  for(let left = cards; left>0; ){
+    const stray = Math.random()<.16, n = Math.min(left, stray ? 1 + rand(2) : 6 + rand(16));
+    segs.push(stray ? {n, x:r(6), z:r(5), r:r(3)} : {n, x:r(3), z:r(2.5), r:r(1.4)});
+    left -= n;
+  }
+  return segs;
+}
+/* The tray as CSS 3D, built like a casino discard holder: a black acrylic base with a thumb notch in its front edge,
+   and a thick clear acrylic shell of two walls (back and left) capped by a triangle across the top, open at the
+   front and right so the cards show. The rig is turned by VIEW.yaw around the upright and tipped by VIEW.pitch to
+   look down on it (the exercise's tray can be dragged round; see turnTray). Sizes are px at k = 1: card well 176 x
+   128, cards 150 x 107, one deck 28 tall, acrylic 6 thick. Returns the html and a box that fits every view the drag
+   allows, with room on the left for the answer labels. */
+const VIEW = {yaw:-30, pitch:-20}; // the starting view: front and right sides, from a little above
+const PITCH_MIN = -55, PITCH_MAX = -5; // never below the tray's floor, never straight down
+function trayHTML({cap, k, segs, marks, lines = [], pad = 84}){
+  const px = v => (+v).toFixed(2) + "px", deg = r => (r*180/Math.PI).toFixed(2) + "deg";
+  const W = 176*k, D = 128*k, cw = 150*k, cd = 107*k, dh = 28*k, t = 6*k, B = 12*k;
+  const Hw = cap*dh + 14*k; // the walls: the full shoe plus a little room
+  // the base: a lip past the walls at the back and left, more at the right, and a deep front with the thumb notch
+  const x0 = -W/2 - t - 7*k, x1 = W/2 + 12*k, z0 = -D/2 - t - 7*k, z1 = D/2 + 38*k;
+  const Wb = x1 - x0, Db = z1 - z0, bx = (x0 + x1)/2, bz = (z0 + z1)/2, R = 22*k;
+  // the box this needs: the farthest base corner sets the reach in any direction
+  const reach = Math.max(...[[x0,z0],[x0,z1],[x1,z0],[x1,z1]].map(([x,z])=>Math.hypot(x, z))), rad = d => d*Math.PI/180;
+  const top = Math.max(...[5,15,25,35,45,55].map(p=>(Hw + t)*Math.cos(rad(p)) + reach*Math.sin(rad(p))), Math.hypot(Hw + t, reach)) + 12;
+  const bot = B + reach*Math.sin(rad(-PITCH_MIN)) + 16;
+  const ox = pad + reach, w = ox + reach + 14, h = top + bot;
+  // a box standing on the floor at (x, z): its four sides and top (its underside is never seen).
+  // extra adds styles to single faces; on acrylic the faces no thicker than the sheet are its bright cut edges.
+  const box = (bw, bh, bd, cls, x = 0, z = 0, extra = {}) => ["back","left","front","right","top"].map(f=>{
+    const tr = {front:`translate3d(${px(x - bw/2)},${px(-bh)},${px(z + bd/2)})`,
+      back:`translate3d(${px(x - bw/2)},${px(-bh)},${px(z - bd/2)}) rotateY(180deg)`,
+      right:`translate3d(${px(x + bw/2 - bd/2)},${px(-bh)},${px(z)}) rotateY(90deg)`,
+      left:`translate3d(${px(x - bw/2 - bd/2)},${px(-bh)},${px(z)}) rotateY(-90deg)`,
+      top:`translate3d(${px(x - bw/2)},${px(-bh - bd/2)},${px(z)}) rotateX(90deg)`}[f];
+    const [fw, fh] = f==="top" ? [bw, bd] : f==="front" || f==="back" ? [bw, bh] : [bd, bh];
+    const edge = cls==="eAcr" && Math.min(fw, fh) <= t + .5 ? " edge" : "";
+    return `<i class="${cls} ${f}${edge}" style="width:${px(fw)};height:${px(fh)};transform:${tr};${extra[f] || ""}"></i>`;
+  }).join("");
+  // a level (flat) face at height y, centered on (x, z)
+  const level = (lw, ld, y, cls, x = 0, z = 0, style = "") => `<i class="${cls}" style="width:${px(lw)};height:${px(ld)};transform:translate3d(${px(x - lw/2)},${px(-y - ld/2)},${px(z)}) rotateX(90deg);${style}"></i>`;
+  // an upright strip from (xa, za) to (xb, zb), from height y up h
+  const strip = (xa, za, xb, zb, y, sh, cls) => {
+    const L = Math.hypot(xb - xa, zb - za), a = Math.atan2(-(zb - za), xb - xa);
+    return `<i class="${cls}" style="width:${px(L)};height:${px(sh)};transform:translate3d(${px((xa + xb)/2 - L/2)},${px(-y - sh)},${px((za + zb)/2)}) rotateY(${deg(a)})"></i>`;
+  };
+  // the base, with the notch cut out of its top and front, and the notch's curved inside wall
+  const notchTop = `-webkit-mask:radial-gradient(circle ${px(R)} at 50% 100%, transparent 98%, #000 100%);mask:radial-gradient(circle ${px(R)} at 50% 100%, transparent 98%, #000 100%)`;
+  const gap = `linear-gradient(90deg, #000 calc(50% - ${px(R)}), transparent 0 calc(50% + ${px(R)}), #000 0)`;
+  let notch = "";
+  for(let i=0; i<10; i++){
+    const a1 = Math.PI*i/10, a2 = Math.PI*(i + 1)/10;
+    notch += strip(bx + R*Math.cos(a1), z1 - R*Math.sin(a1), bx + R*Math.cos(a2), z1 - R*Math.sin(a2), -B, B, "eNotch");
+  }
+  const base = `<div class="g" style="transform:translateY(${px(B)})">${box(Wb, B, Db, "eBase", bx, bz, {top:notchTop, front:`-webkit-mask:${gap};mask:${gap}`})}</div>`
+    + `<div class="g" style="transform:translateY(${px(B)})">${notch}</div>`
+    + level(5*k, 5*k, .2, "eScrew", -24*k, D/2 - 16*k) + level(5*k, 5*k, .2, "eScrew", 24*k, D/2 - 16*k);
+  // the shell: the back and left walls meet in the back left corner; the cap's long edge runs from the left wall's
+  // front corner to the back wall's right end
+  const shell = box(W + t, Hw, t, "eAcr", -t/2, -D/2 - t/2) // back wall, running into the corner
+    + box(t, Hw, D, "eAcr", -W/2 - t/2, 0) // left wall
+    + level(W + t, D + t, Hw + t, "eCap", -t/2, -t/2, "clip-path:polygon(0 0, 100% 0, 0 100%)")
+    + strip(-W/2 - t, D/2, W/2, -D/2 - t, Hw, t, "eCapEdge");
+  let stack = "", y = 0;
+  for(const s of segs){
+    const sh = s.n/52*dh;
+    stack += `<div class="g" style="transform:translate3d(${px(s.x*k)},${px(-y)},${px(s.z*k)}) rotateY(${s.r.toFixed(2)}deg)">${box(cw, sh, cd, "eCard")}</div>`;
+    y += sh;
+  }
+  // the deck marks run up the left wall's front edge; the answer levels' labels sit just left of it.
+  // Both live on an invisible pane across the open front of the card well.
+  let front = "";
+  if(marks) for(let i=1; i<=cap*2; i++)
+    front += `<span class="eTick ${i%2 ? "half" : ""}" style="bottom:${px(i/2*dh)}">${i%2 ? "" : `<b>${i/2}</b>`}</span>`;
+  for(const l of lines) front += `<span class="eLine ${l.cls}" style="bottom:${px(l.d*dh)}"><span style="--nudge:${l.nudge || 0}px">${l.label}</span></span>`;
+  const html = `<div class="eRig" style="left:${px(ox)};top:${px(top)};transform:${rigTurn()}">`
+    + level(Wb + 70*k, Db + 60*k, -B - .5, "eShadow", bx, bz)
+    + base
+    + level(cw + 16*k, cd + 16*k, .3, "eFloorShade")
+    + `<div class="g eGrow">${stack}</div>`
+    + lines.map(l=>level(W - 2, D - 2, l.d*dh + (l.cls ? 0 : .6), "ePlane " + l.cls)).join("")
+    + shell
+    + `<i class="eFace" style="width:${px(W + t)};height:${px(Hw)};transform:translate3d(${px(-W/2 - t)},${px(-Hw)},${px(D/2)})">${front}</i>`
+    + `</div>`;
+  return {html, w, h, dh, origin:`${px(ox)} ${px(top - Hw*.45)}`};
+}
+const rigTurn = () => `rotateX(${VIEW.pitch.toFixed(1)}deg) rotateY(${VIEW.yaw.toFixed(1)}deg)`;
+// drag the exercise's tray to turn it: sideways spins it all the way round, up and down tips it. Double-click resets.
+(function turnTray(){
+  const sc = $("#eScene");
+  let drag = null;
+  const apply = () => { const rig = sc.querySelector(".eRig"); if(rig) rig.style.transform = rigTurn(); };
+  sc.addEventListener("pointerdown", e=>{
+    if(e.button) return;
+    e.preventDefault();
+    drag = {x:e.clientX, y:e.clientY, yaw:VIEW.yaw, pitch:VIEW.pitch};
+    sc.setPointerCapture(e.pointerId);
+    sc.classList.add("turning");
+  });
+  sc.addEventListener("pointermove", e=>{
+    if(!drag) return;
+    VIEW.yaw = drag.yaw + (e.clientX - drag.x)*.5;
+    VIEW.pitch = Math.max(PITCH_MIN, Math.min(PITCH_MAX, drag.pitch - (e.clientY - drag.y)*.35));
+    apply();
+  });
+  const end = () => { drag = null; sc.classList.remove("turning"); };
+  sc.addEventListener("pointerup", end);
+  sc.addEventListener("pointercancel", end);
+  sc.addEventListener("dblclick", ()=>{ VIEW.yaw = -30; VIEW.pitch = -20; apply(); });
+})();
+function paintTray(el, t, k){
+  el.style.width = Math.ceil(t.w) + "px";
+  el.style.height = Math.ceil(t.h) + "px";
+  el.style.perspectiveOrigin = t.origin;
+  el.style.setProperty("--k", k);
+  el.innerHTML = t.html;
+}
+function trayK(){ // the tray's scale: as big as the window allows beside (or, on phones, above) the question
+  if(innerWidth<=640) return Math.max(.6, Math.min(.92, (innerWidth - 40)/430));
+  return Math.max(.7, Math.min(1.3, (innerHeight - 270)/(Math.hypot(S.estDecks*28 + 14, 126) + 120))); // room for any turned view
+}
+function newTray(){
+  hideFeedback();
+  // whole decks, half decks or single cards, from a quarter deck (or the smallest unit) up to about where the cut card sits
+  const u = estR().unit, lo = Math.ceil(13/u), hi = Math.floor(S.estDecks*52*.85/u);
+  E.cards = (lo + rand(hi - lo + 1))*u;
+  E.segs = traySegs(E.cards);
+  E.revealed = false;
+  setDrillView("est");
+  $("#drillScreen").classList.remove("eShown");
+  $("#eShoeLbl").textContent = `${S.estDecks}-DECK SHOE`;
+  renderEstSetup(); // the DECK MARKS button under the tray
+  const tray = S.estAnswer==="tray";
+  $("#eQ").innerHTML = tray ? "HOW MANY DECKS<br>ARE IN THE TRAY?" : "HOW MANY DECKS<br>ARE STILL IN THE SHOE?";
+  $("#eSub").textContent = `Part of a ${S.estDecks}-deck shoe has been dealt into the tray. `
+    + (tray ? "" : `Read the tray, then take it from ${S.estDecks}. `) + estR().sub;
+  $("#eGuess").value = "";
+  $("#eGuess").max = S.estDecks;
+  $("#eGuess").step = estR().step;
+  renderTray(true);
+  if(matchMedia("(hover:hover)").matches) $("#eGuess").focus(); // ready to type; no keyboard popping up on phones
+}
+function renderTray(grow){
+  const k = trayK(), inTray = E.cards/52, lines = [];
+  if(E.revealed){ // the real top of the stack, and where your answer would put it
+    const you = Math.max(0, Math.min(S.estDecks, S.estAnswer==="tray" ? E.guess : S.estDecks - E.guess));
+    const gap = (you - inTray)*28*k*.94, near = Math.abs(gap) < 16; // labels closer than 16px get pushed apart
+    lines.push({d:inTray, cls:"", label:"ACTUAL"}, {d:you, cls:"you", label:"YOU", nudge:!near ? 0 : gap>=0 ? -(16 - gap) : 16 + gap});
+  }
+  paintTray($("#eScene"), trayHTML({cap:S.estDecks, k, segs:E.segs, marks:S.estMarks || E.revealed, lines}), k);
+  const g = $("#eScene .eGrow");
+  if(grow && !matchMedia("(prefers-reduced-motion:reduce)").matches){ // the cards settle into the tray from flat
+    g.style.transform = "scaleY(.001)"; void g.offsetWidth;
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{ g.style.transform = "none"; }));
+  }
+}
+// the start page's picture: a small tray, about half full
+(function trayArt(){
+  const k = .42;
+  paintTray($("#dTrayScene"), trayHTML({cap:6, k, segs:traySegs(150), marks:false, pad:4}), k);
+})();
+function stepEst(dir){
+  const v = parseFloat($("#eGuess").value) || 0, n = estR().step;
+  $("#eGuess").value = Math.max(0, Math.min(S.estDecks, roundTo(roundTo(v, n) + dir*n, n)));
+}
+function revealTray(){
+  if(drillView!=="est" || E.revealed) return;
+  const raw = parseFloat($("#eGuess").value), R = estR();
+  const guess = Math.max(0, Math.min(S.estDecks, roundTo(isNaN(raw) ? 0 : raw, .01))); // as typed (to the input's 2 places); empty counts as 0
+  const inTray = E.cards/52, left = S.estDecks - inTray, tray = S.estAnswer==="tray";
+  const actual = tray ? inTray : left, off = Math.abs(guess - actual);
+  const grade = off<=R.ok + 1e-9 ? "ok" : off<=R.close + 1e-9 ? "close" : "miss";
+  E.revealed = true; E.guess = guess;
+  S.estStats[1]++; if(grade==="ok") S.estStats[0]++; save();
+  $("#eGuess").blur();
+  $("#drillScreen").classList.add("eShown");
+  renderTray(false);
+  for(const [el, v] of [[$("#eYoursV"), fmtDeck(guess)], [$("#eActualV"), fmtDeck(actual)]]){
+    el.textContent = v; el.classList.toggle("long", v.length>3);
+  }
+  const yours = $("#eYours"), actualEl = $("#eActual"), verdict = $("#eVerdict");
+  yours.classList.remove("ok","close","miss"); actualEl.classList.add("hidden-face");
+  verdict.className = "cVerdict"; verdict.textContent = "";
+  // what it means for the true count: an example running count divided by the decks still to play
+  const rc = pick([4,5,6,7,8,9,10]);
+  $("#eExplain").textContent = `${E.cards} cards are in the tray: ${fmtDeck(inTray)} decks dealt, ${fmtDeck(left)} still in the shoe. `
+    + `With ${fmtDeck(left)} decks to play, a running count of +${rc} is a true count of +${fmtDeck(rc/left)}.`;
+  const stat = (v, k) => `<div><b>${v}</b><span>${k}</span></div>`;
+  $("#eStats").innerHTML = stat(E.cards, "Cards in tray")
+    + stat(fmtDeck(tray ? left : inTray), tray ? "Decks still in shoe" : "Decks in tray")
+    + stat(`${S.estStats[0]} / ${S.estStats[1]}`, "Spot on");
+  setTimeout(()=>actualEl.classList.remove("hidden-face"), 350);
+  setTimeout(()=>{
+    if(!E.revealed) return; // moved on already
+    yours.classList.add(grade);
+    verdict.classList.add("show", grade);
+    const o = fmtDeck(off);
+    verdict.textContent = grade==="ok" ? "SPOT ON!" : `${grade==="close" ? "CLOSE: " : ""}OFF BY ${o} DECK${o==="1" ? "" : "S"}`;
+    grade==="ok" ? SFX.ok() : grade==="miss" ? SFX.bad() : SFX.flip();
+  }, 900);
+}
+window.addEventListener("resize", ()=>{ if(mode==="drill" && drillView==="est") renderTray(false); });
+
 /* ---------------- mode switching ---------------- */
 function setMode(m){
   mode = m;
@@ -2829,16 +3307,40 @@ function setMode(m){
     $$("#filterSeg button, #topFilter button").forEach(b=>b.classList.toggle("on", b.dataset.filter==="all"));
   }
   if(m==="counting") S.cntN = null; // Card runs open with nothing picked
-  if(m==="drill") newDrill(); else if(m==="counting") enterCounting(); else render();
+  if(m!=="drill") document.body.classList.remove("drillScreen");
+  if(m==="drill") openDrillPick(); else if(m==="counting") enterCounting(); else render(); // Drill opens on its start page
   renderScore();
-  if(m==="drill") requestAnimationFrame(()=>renderTrend());
 }
 
 /* ---------------- events ---------------- */
 $$("#modeSeg button").forEach(t=>t.addEventListener("click", ()=>{
   if(t.dataset.mode!==mode) setMode(t.dataset.mode);
+  else if(mode==="drill") openDrillPick(); // already in Drill: back to its start page
   closeMenu();
 }));
+// drill: start page, the menu's drill switch, and Deck Estimate
+$("#dBasicGo").addEventListener("click", e=>{ e.currentTarget.blur(); openBasic(); });
+$("#dEstGo").addEventListener("click", e=>{ e.currentTarget.blur(); newTray(); });
+$$("#dKindSeg button").forEach(b=>b.addEventListener("click", ()=>{
+  closeMenu();
+  if(mode!=="drill") setMode("drill");
+  b.dataset.dkind==="basic" ? openBasic() : newTray();
+}));
+$$("[data-edecks]").forEach(b=>b.addEventListener("click", ()=>setEst("estDecks", +b.dataset.edecks)));
+$$("[data-eround]").forEach(b=>b.addEventListener("click", ()=>setEst("estRound", b.dataset.eround)));
+$$("[data-eask]").forEach(b=>b.addEventListener("click", ()=>setEst("estAnswer", b.dataset.eask)));
+$$(".eMarksToggle").forEach(b=>b.addEventListener("click", e=>{
+  e.currentTarget.blur(); // Enter / Space answer the tray, not the button
+  S.estMarks = !S.estMarks; save(); renderEstSetup();
+  if(mode==="drill" && drillView==="est") renderTray(false);
+}));
+$("#eMinus").addEventListener("click", ()=>stepEst(-1));
+$("#ePlus").addEventListener("click", ()=>stepEst(1));
+$("#eGuess").addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); revealTray(); } });
+$("#eReveal").addEventListener("click", e=>{ e.currentTarget.blur(); revealTray(); });
+$("#eNext").addEventListener("click", e=>{ e.currentTarget.blur(); newTray(); });
+$("#eSetup").addEventListener("click", openDrillPick);
+$("#eQuit").addEventListener("click", openDrillPick);
 // start screen: picking a mode leaves it for that mode's screen
 const choosing = () => document.body.classList.contains("choosing");
 function chooseMode(m){
@@ -2943,7 +3445,7 @@ $$(".peekable").forEach(el=>el.addEventListener("click", ()=>{
 }));
 $$("#speedSeg button").forEach(b=>b.addEventListener("click", ()=>{ S.dealerSpeed = b.dataset.speed; save(); renderMenu(); }));
 $("#totalsToggle").addEventListener("click",()=>{ S.showTotals = !S.showTotals; save(); renderTotalsToggle(); });
-$$("#filterSeg button, #topFilter button").forEach(b=>b.addEventListener("click", ()=>{ S.filter = b.dataset.filter; save(); renderMenu(); if(mode==="drill") newDrill(); }));
+$$("#filterSeg button, #topFilter button").forEach(b=>b.addEventListener("click", ()=>{ S.filter = b.dataset.filter; save(); renderMenu(); if(mode==="drill" && drillView==="basic") newDrill(); }));
 function showClearConfirm(on){
   $("#clearData").hidden = on;
   $("#clearConfirm").hidden = !on;
@@ -2982,6 +3484,13 @@ document.addEventListener("keydown", e=>{
     else if(C.phase==="tsetup") startTable();
     else if(C.phase==="guess") revealCount();
     else if(C.phase==="result") countAgain();
+    return;
+  }
+  if(mode==="drill" && drillView!=="basic"){ // Drill's start page and Deck Estimate: none of the table's keys apply
+    if(menuOpen() || e.repeat) return;
+    if(drillView==="pick"){ if(k==="b") openBasic(); else if(k==="e") newTray(); return; }
+    if(!E.revealed && (k==="arrowup" || k==="arrowdown")){ e.preventDefault(); stepEst(k==="arrowup" ? 1 : -1); return; }
+    if((k===" " || k==="enter") && !e.target.closest("button, [role=button], summary")){ e.preventDefault(); E.revealed ? newTray() : revealTray(); }
     return;
   }
   if(k==="t" && mode==="drill"){ toggleChart(); return; }

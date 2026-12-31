@@ -7,7 +7,7 @@
   <link rel="icon" href="/favicon.ico" sizes="48x48">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <title>Blackjack Suite | Alexander Torres</title>
-  <meta name="description" content="Blackjack Suite: a full blackjack trainer with Drill, Play and Count modes that explains every decision with basic strategy and the math behind it.">
+  <meta name="description" content="Blackjack Suite: a full blackjack trainer with Drill, Play and Count modes that explains every decision with basic strategy and the math behind it, plus discard-tray deck estimation.">
   <meta name="theme-color" content="#ffffff">
   <link rel="preload" href="/assets/fonts/big-shoulders-display-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/fonts/atkinson-hyperlegible-next-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -30,7 +30,7 @@
     /* Touch screens: keeping the game's buttons clear of Safari's bottom toolbar. The script below marks
        which screen the game is on with a class on <body>:
          body.home        start screen: fixed, full screen, no band
-         body.scrollRoom  Count mode's start page: full screen plus 140px of felt below, so you can
+         body.scrollRoom  Count's and Drill's start pages: full screen plus 140px of felt below, so you can
                           scroll down past the end to lift its bottom buttons out from under the toolbar
          neither          every other screen: fixed, with a 160px band of empty felt along the bottom
                           for the toolbar to sit over
@@ -60,14 +60,16 @@
     frame.addEventListener("load", () => frame.contentWindow.focus());
 
     // Marks the game's current screen on <body> for the touch-screen rules above: .home on the start screen,
-    // .scrollRoom on Count mode's start page. Leaving a scrolling page jumps back to the top.
-    // Relies on game.html's body.choosing class and #countScreen's data-phase="setup"; update here if those change.
+    // .scrollRoom on Count's and Drill's start pages. Leaving a scrolling page jumps back to the top.
+    // Relies on game.html's body.choosing class, #countScreen's data-phase="setup" and #drillScreen's
+    // data-phase="pick"; update here if those change.
     frame.addEventListener("load", () => {
-      const doc = frame.contentDocument, cs = doc.getElementById("countScreen");
-      if (!cs) return;
+      const doc = frame.contentDocument, cs = doc.getElementById("countScreen"), ds = doc.getElementById("drillScreen");
+      if (!cs || !ds) return;
       const update = () => {
         const home = doc.body.classList.contains("choosing");
-        const on = !home && getComputedStyle(cs).display !== "none" && cs.dataset.phase === "setup";
+        const shown = (el, phase) => getComputedStyle(el).display !== "none" && el.dataset.phase === phase;
+        const on = !home && (shown(cs, "setup") || shown(ds, "pick"));
         if (!on && document.body.classList.contains("scrollRoom")) window.scrollTo(0, 0);
         document.body.classList.toggle("scrollRoom", on);
         document.body.classList.toggle("home", home);
@@ -75,6 +77,7 @@
       const watch = new MutationObserver(update);
       watch.observe(doc.body, { attributes: true, attributeFilter: ["class"] });
       watch.observe(cs, { attributes: true, attributeFilter: ["data-phase"] });
+      watch.observe(ds, { attributes: true, attributeFilter: ["data-phase"] });
       update();
     });
   </script>
