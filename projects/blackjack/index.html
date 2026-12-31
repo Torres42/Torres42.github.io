@@ -30,18 +30,15 @@
     /* Touch screens: keeping the game's buttons clear of Safari's bottom toolbar. The script below marks
        which screen the game is on with a class on <body>:
          body.home        start screen: fixed, full screen, no band
-         body.scrollRoom  Count's and Drill's start pages: full screen plus 140px of felt below, so you can
-                          scroll down past the end to lift its bottom buttons out from under the toolbar
-         body.fitRoom     Drill's Deck Estimate exercise: fixed, full screen, no band; the game fits the
-                          page to the screen and keeps its own felt padding at the bottom for the toolbar
+         body.fitRoom     Drill's start page and Deck Estimate, Count's start page and AT A TABLE page: fixed,
+                          full screen, no band; the game fits the page to the screen and keeps its own felt
+                          padding at the bottom for the toolbar
          none of these    every other screen: fixed, with a 160px band of empty felt along the bottom
                           for the toolbar to sit over
        Desktop (mouse) is unaffected. */
     @media (hover: none) and (pointer: coarse) {
-      body:not(.scrollRoom):not(.home):not(.fitRoom) .game { margin-bottom: 160px; }
-      html:has(body.scrollRoom), body.scrollRoom { height: auto; }
-      body.scrollRoom { overflow-y: auto; padding-bottom: 140px; }
-      body.scrollRoom .game { flex: none; height: 100dvh; }
+      html { overflow: hidden; overscroll-behavior: none; }
+      body:not(.home):not(.fitRoom) .game { margin-bottom: 160px; }
     }
     /* Render the game at a larger size, then scale it down, so it lays out as if the window were bigger. */
     .game iframe {
@@ -62,27 +59,52 @@
     frame.addEventListener("load", () => frame.contentWindow.focus());
 
     // Marks the game's current screen on <body> for the touch-screen rules above: .home on the start screen,
-    // .scrollRoom on Count's and Drill's start pages. Leaving a scrolling page jumps back to the top.
-    // Relies on game.html's body.choosing class, #countScreen's data-phase="setup" and #drillScreen's
-    // data-phase="pick"; update here if those change.
-    frame.addEventListener("load", () => {
-      const doc = frame.contentDocument, cs = doc.getElementById("countScreen"), ds = doc.getElementById("drillScreen");
-      if (!cs || !ds) return;
+    // .fitRoom on the pages that fit themselves to the screen.
+    // Relies on game.html's body.choosing class, #countScreen's data-phase="setup" / "tsetup" and #drillScreen's
+    // data-phase="pick" / "est"; update here if those change.
+    // Runs as soon as the game's page is built. Not tied to the frame's load event alone: a cached game can finish
+    // loading before this script runs (the event is then missed), and slow web fonts can hold the event up.
+    let ready = null;
+    const setUp = () => {
+      const doc = frame.contentDocument;
+      if (!doc || doc === ready || doc.readyState === "loading" || !doc.getElementById("drillScreen")) return;
+      ready = doc;
+      const cs = doc.getElementById("countScreen"), ds = doc.getElementById("drillScreen");
       const update = () => {
         const home = doc.body.classList.contains("choosing");
         const shown = (el, phase) => getComputedStyle(el).display !== "none" && el.dataset.phase === phase;
-        const on = !home && (shown(cs, "setup") || shown(ds, "pick"));
-        if (!on && document.body.classList.contains("scrollRoom")) window.scrollTo(0, 0);
-        document.body.classList.toggle("scrollRoom", on);
         document.body.classList.toggle("home", home);
-        document.body.classList.toggle("fitRoom", !home && shown(ds, "est"));
+        document.body.classList.toggle("fitRoom", !home && (shown(ds, "pick") || shown(ds, "est") || shown(cs, "setup") || shown(cs, "tsetup")));
       };
       const watch = new MutationObserver(update);
       watch.observe(doc.body, { attributes: true, attributeFilter: ["class"] });
       watch.observe(cs, { attributes: true, attributeFilter: ["data-phase"] });
       watch.observe(ds, { attributes: true, attributeFilter: ["data-phase"] });
       update();
-    });
+
+      // Phones: Safari slides the page up to make room for the keyboard and can leave it there afterwards.
+      // Once typing is done (or the keyboard is put away), slide everything back to its normal place.
+      if (!matchMedia("(hover: none) and (pointer: coarse)").matches) return;
+      const typing = () => doc.activeElement && doc.activeElement.matches("input:not([type=range])");
+      const settle = () => {
+        window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+        for (const el of [document.body, doc.documentElement, doc.body, doc.getElementById("app")]) el.scrollTop = 0;
+      };
+      // The keyboard takes a moment to slide away, so settle again as it goes. Skipped if another box is now in use.
+      doc.addEventListener("focusout", () => [50, 300, 600].forEach(ms => setTimeout(() => { if (!typing()) settle(); }, ms)));
+      // Some keyboards can be hidden while the box stays selected: spot that by the visible area growing back.
+      const vv = window.visualViewport;
+      let keyboardUp = false;
+      if (vv) vv.addEventListener("resize", () => {
+        if (vv.scale > 1.01) return; // pinch-zoomed
+        const covered = vv.height < document.documentElement.clientHeight * 0.85;
+        if (keyboardUp && !covered) settle();
+        keyboardUp = covered;
+      });
+    };
+    frame.addEventListener("load", setUp);
+    const wait = setInterval(() => { setUp(); if (ready) clearInterval(wait); }, 50);
+    setUp();
   </script>
 </body>
 </html>

@@ -637,7 +637,22 @@
   /* pick page: Deck Estimate's options */
   .dEstOpts{gap:14px 20px}
   .dEstOpts .cTOpt .seg button{font-size:10px;padding:12px 8px;white-space:nowrap}
+  /* ANY is answered by typing alone, with no - and + (set by newTray()) */
+  #drillScreen.eTypeOnly .stepBtn{display:none}
+  #drillScreen{touch-action:manipulation} /* quick taps on + must not zoom the page */
   .numFace.long{font-size:calc(var(--cw)*.19)} /* four characters (2.37) still fit the card */
+  /* pick page art: a corner of the strategy chart (real plays, dealer 4 to 8 across), with 16 against a 6 picked out,
+     and that hand and its play below */
+  .dChartArt{zoom:.85;margin:auto 0;padding:14px 22px 20px 12px;border-radius:18px;background:rgba(0,0,0,.16);box-shadow:inset 0 0 0 2px rgba(255,255,255,.12)}
+  .dcGrid{display:grid;grid-template-columns:40px repeat(5,38px);grid-auto-rows:34px;gap:5px}
+  .dcGrid b,.dcGrid i{display:flex;align-items:center;justify-content:center;font-family:var(--pixel);font-style:normal;font-weight:400}
+  .dcGrid b{font-size:11px;color:rgba(255,255,255,.65)}
+  .dcGrid b.on{color:var(--gold)}
+  .dcGrid i{font-size:13px;color:#122;border-radius:6px}
+  .dcGrid i.on{position:relative;transform:scale(1.18);box-shadow:0 0 0 3px #fff, 0 5px 10px rgba(0,0,0,.45)}
+  .dcPlay{display:flex;align-items:center;justify-content:center;gap:22px;margin-top:18px}
+  .dcPlay .mc{--r:-5deg;--y:0px;width:44px;height:62px;margin-left:-12px;font-size:19px}
+  .dcTag{transform:rotate(-4deg);font-family:var(--pixel);font-size:14px;color:#1a1a1a;background:var(--gold);padding:9px 12px;border-radius:7px;box-shadow:0 3px 0 rgba(0,0,0,.35)}
   /* pick page art: a small discard tray, part full, with a gold question tag */
   .dTrayArt{position:relative;display:flex;align-items:flex-end;justify-content:center;padding:16px 40px 20px;border-radius:999px 999px 18px 18px;
     background:rgba(0,0,0,.16);box-shadow:inset 0 0 0 2px rgba(255,255,255,.12)}
@@ -718,11 +733,33 @@
   @media (min-width:641px) and (max-height:900px){ #drillScreen{padding-top:4px;padding-bottom:2vh;--tall:max(0px, 100vh - 700px)} }
   @media (max-width:640px){
     .dEst .cDoneSlot{min-width:0}
+    /* the start page fits one screen too: no pictures, and the words go on the shortest phones. --e spreads it out:
+       a little extra in every gap and button, more on taller screens */
+    #drillScreen{--e:clamp(0px, calc((100vh - 720px) * .046), 11px)}
+    .dPick{gap:calc(18px + var(--e))}
+    .dPick .dChartArt,.dPick .dTrayArt{display:none}
+    .dPick .cPaths{gap:calc(20px + var(--e))}
+    .dPick .cPath{gap:calc(12px + var(--e))}
+    .dPick .cPath + .cPath{padding-top:calc(20px + var(--e))}
+    .dPick .cPathSub{margin:-4px 0 0}
+    .dPick .cPath .cGo{margin-top:4px;padding:calc(16px + var(--e)) 30px}
+    .dEstOpts{flex-direction:column;gap:calc(12px + var(--e))}
+    .dEstOpts .cTOpt{gap:7px}
+    .dEstOpts .cTOpt .seg button{padding-block:calc(12px + var(--e) * .6)}
+    @media (max-height:720px){
+      #drillScreen{--e:clamp(2px, calc((100vh - 620px) * .07), 6px)}
+      .dPick,.dPick .cPaths{gap:calc(14px + var(--e))}
+      .dPick .cPath{gap:calc(10px + var(--e))}
+      .dPick .cPath + .cPath{padding-top:calc(14px + var(--e))}
+      .dPick .cPathSub{display:none}
+    }
+    @media (max-height:620px){ .dPick .cTitle{display:none} .dPick .cPath .cGo{padding:calc(13px + var(--e)) 30px} }
     #drillScreen{--cw:clamp(64px, 20vw, 96px);padding:8px 12px 3vh}
     /* the exercise fits the screen with no scrolling: renderTray() shrinks the tray to the room the rest leaves */
     #drillScreen[data-phase="est"]{overflow:hidden}
-    @media (hover:none){ #drillScreen[data-phase="est"]{padding-bottom:80px} } /* felt for Safari's bottom toolbar to float over */
+    @media (hover:none){ #drillScreen{padding-bottom:80px} } /* felt for Safari's bottom toolbar to float over */
     .dEst{gap:8px}
+    #eScene{left:-30px} /* its box keeps room on the left for the YOU / ACTUAL labels: slide it back so the tray looks centered */
     .eBody{flex-direction:column;justify-content:space-evenly;gap:10px}
     .eSide,.eAsk,.eRes{gap:12px}
     .eTrayLbl{font-size:10px;letter-spacing:.1em}
@@ -737,7 +774,82 @@
     .eRes .cVerdict{margin-block:0}
     .eRes .cStats b{font-size:14px}
     #eQuit{min-width:0}
+    @media (max-height:620px){ .eTrayLbl,.eAsk .cSub,.eRes .cStats{display:none} .eRes{gap:7px} .dEst .quitBtn{padding:10px 18px} .dEst .btn.huge{padding:14px 30px} }
   }
+  /* short windows: the start page drops its pictures so it still fits without scrolling */
+  @media (min-width:641px) and (max-height:760px){ .dPick .dChartArt,.dPick .dTrayArt{display:none} }
+  /* a phone on its side: only the essentials, in two columns */
+  @media (min-width:641px) and (max-height:500px){
+    #drillScreen{padding-top:0;padding-bottom:10px;--cw:46px;overscroll-behavior:none}
+    .dPick .cTitle,.dPick .cPathSub{display:none}
+    .dPick .cPath{gap:8px}
+    .dPick .cPathH{font-size:16px}
+    .dPick .cPath .cGo{padding:12px 30px;font-size:13px}
+    .dEstOpts{gap:8px}
+    .dEstOpts .cTOpt{gap:5px}
+    .dEstOpts .cTOpt .seg button{padding:9px 8px}
+    .dEst{gap:4px}
+    .dEst .quitBtn{padding:9px 18px;font-size:12px}
+    .eTrayLbl,.eAsk .cSub,.eRes .cStats{display:none}
+    .eAsk,.eRes{gap:10px}
+    .eAsk .cTitle{font-size:15px}
+    .eRes .cSub{font-size:13px}
+    .eRes .cVerdict{margin-block:0;font-size:14px}
+    .eRes .cDuelCol{gap:4px}
+    .dEst .cGuessRow .numIn{font-size:24px;padding:9px 4px}
+    .dEst .cGuessRow .stepBtn{width:48px;height:48px;font-size:18px}
+    .dEst .btn.huge{padding:12px 30px;font-size:13px}
+  }
+  /* Count's start page and its AT A TABLE page also fit one phone screen: the pictures go, then (the shorter the
+     screen) the descriptions, the title and the Hi-Lo key */
+  @media (max-width:640px){
+    @media (hover:none){ #countScreen:is([data-phase="setup"], [data-phase="tsetup"]){padding-bottom:80px} } /* felt for Safari's toolbar, as in Drill */
+    .cSetup{gap:16px}
+    .cSetup .cFan,.cSetup .cTableArt{display:none}
+    .cSetup .cPaths{gap:18px}
+    .cSetup .cPath{gap:12px}
+    .cSetup .cPath + .cPath{padding-top:18px}
+    .cSetup .cPathSub{margin:-4px 0 0}
+    .cSetup .cPath .cGo{margin-top:2px;padding:17px 30px}
+    .cSetup .cRuns .cChoices{gap:10px}
+    .cSetup .cRuns .cChoice, .cSetup .cRuns .cChoice[data-n="custom"].on{min-height:68px;padding:6px;gap:6px}
+    @media (max-height:890px){ .cSetup .cPathSub{display:none} }
+    @media (max-height:760px){
+      .cSetup{gap:12px}
+      .cSetup .cTitle,.cTSetup .cTableArt{display:none}
+      .cSetup .cPaths{gap:14px}
+      .cSetup .cPath{gap:9px}
+      .cSetup .cPath + .cPath{padding-top:14px}
+      .cSetup .cPath .cGo{padding:14px 30px}
+      .cSetup .cRuns .cChoices{gap:8px}
+      .cSetup .cRuns .cChoice, .cSetup .cRuns .cChoice[data-n="custom"].on{min-height:56px;padding:4px;gap:4px}
+      .cSetup .cRuns .cChoice b{font-size:17px}
+      .cTSetup{gap:16px}
+      .cTSetup .cTOpts{gap:14px 24px}
+    }
+    @media (max-height:660px){
+      .cSetup .hiloKey,.cTSetup .cSub{display:none}
+      .cTSetup{gap:12px}
+      .cTSetup .cTOpt{gap:6px}
+      .cTSetup .cTBtns{gap:8px}
+      .cTSetup .btn.huge{padding:14px 30px}
+    }
+  }
+  /* a phone on its side */
+  @media (min-width:641px) and (max-height:500px){
+    #countScreen:is([data-phase="setup"], [data-phase="tsetup"]){padding-top:0;padding-bottom:10px}
+    .cSetup .cTitle,.cSetup .hiloKey,.cSetup .cPathSub,.cSetup .cFan,.cSetup .cTableArt,.cTSetup .cTitle,.cTSetup .cSub{display:none}
+    .cSetup .cPath{gap:8px}
+    .cSetup .cPathH{font-size:16px}
+    .cSetup .cPath .cGo{padding:12px 30px;font-size:13px;margin-top:2px}
+    .cSetup .cRuns .cChoices{gap:8px}
+    .cSetup .cRuns .cChoice, .cSetup .cRuns .cChoice[data-n="custom"].on{min-height:50px;padding:4px;gap:4px}
+    .cSetup .cRuns .cChoice b{font-size:15px}
+    .cSetup .cRuns .cChoice[data-n="custom"].on b{display:none} /* its stepper takes the box */
+    .cTSetup .cTOpts{gap:12px 28px}
+  }
+  /* short PC windows */
+  @media (min-width:641px) and (min-height:501px) and (max-height:660px){ .cSetup{gap:8px} .cSetup .cPath{gap:7px} }
   @media (prefers-reduced-motion:reduce){ .eGrow{transition:none} .eLine,.ePlane{animation:none} }
   /* chip pile: one stack per chip value, shown above the Hands / Bet line on the first bet screen */
   #chipPile{display:none;align-items:flex-end;justify-content:center;gap:28px;height:170px;margin-bottom:22px}
@@ -1135,11 +1247,15 @@
         <section class="cPath cTablePath" aria-labelledby="dBasicH">
           <h2 class="cPathH" id="dBasicH">BASIC STRATEGY</h2>
           <p class="cPathSub">Play one hand at a time and get an explanation after every decision.</p>
-          <div class="cTableArt" aria-hidden="true">
-            <div class="taDealer"><i class="mc red">6<small>♦︎</small></i><i class="mc back"></i></div>
-            <div class="taHands">
-              <span class="taHand"><i class="mc">9<small>♠︎</small></i><i class="mc red">7<small>♥︎</small></i></span>
+          <div class="dChartArt" aria-hidden="true">
+            <div class="dcGrid">
+              <b></b><b>4</b><b>5</b><b class="on">6</b><b>7</b><b>8</b>
+              <b>8,8</b><i class="c-P">P</i><i class="c-P">P</i><i class="c-P">P</i><i class="c-P">P</i><i class="c-P">P</i>
+              <b>11</b><i class="c-D">D</i><i class="c-D">D</i><i class="c-D">D</i><i class="c-D">D</i><i class="c-D">D</i>
+              <b>9</b><i class="c-D">D</i><i class="c-D">D</i><i class="c-D">D</i><i class="c-H">H</i><i class="c-H">H</i>
+              <b class="on">16</b><i class="c-S">S</i><i class="c-S">S</i><i class="c-S on">S</i><i class="c-H">H</i><i class="c-H">H</i>
             </div>
+            <div class="dcPlay"><span class="taHand"><i class="mc">9<small>♠︎</small></i><i class="mc red">7<small>♥︎</small></i></span><span class="dcTag">STAND</span></div>
           </div>
           <button class="btn primary huge cGo" id="dBasicGo">START</button>
         </section>
@@ -1151,7 +1267,7 @@
             <div class="cTOpt"><span class="optLabel">Decks in the shoe</span>
               <div class="seg"><button data-edecks="4">4</button><button data-edecks="6">6</button><button data-edecks="8">8</button></div></div>
             <div class="cTOpt"><span class="optLabel">Precision</span>
-              <div class="seg"><button data-eround="whole">WHOLE DECK</button><button data-eround="half">HALF DECK</button><button data-eround="tenth">TENTHS</button><button data-eround="any">ANY</button></div></div>
+              <div class="seg"><button data-eround="whole">WHOLE DECK</button><button data-eround="half">HALF DECK</button><button data-eround="any">ANY</button></div></div>
           </div>
           <button class="btn huge cGo" id="dEstGo">START</button>
         </section>
@@ -1379,8 +1495,8 @@
       <div class="opts">
         <div class="opt wide">
           <span class="optLabel">Precision</span>
-          <div class="seg"><button data-eround="whole">WHOLE DECK</button><button data-eround="half">HALF DECK</button><button data-eround="tenth">TENTHS</button><button data-eround="any">ANY</button></div>
-          <p class="optNote">What the tray holds: whole decks, half decks, tenths of a deck (to the nearest card), or any number of cards (answer to two decimal places).</p>
+          <div class="seg"><button data-eround="whole">WHOLE DECK</button><button data-eround="half">HALF DECK</button><button data-eround="any">ANY</button></div>
+          <p class="optNote">What the tray holds: whole decks, half decks, or any number of cards (answer to two decimal places).</p>
         </div>
         <div class="opt">
           <span class="optLabel">Say how many decks are</span>
@@ -1401,6 +1517,10 @@
         <div class="opt">
           <button class="btn small" id="marksToggle">GRADE MY PLAYS: OFF</button>
           <p class="optNote">A ✓, ✗ or ≈ (close call) above each hand after every decision.</p>
+        </div>
+        <div class="opt">
+          <button class="btn small" id="marksTcToggle">GRADE BY TRUE COUNT: OFF</button>
+          <p class="optNote">Grades count plays too: when the true count changes the right play, the ✓ goes to that play instead of basic strategy. Turns grading on, and needs a shoe.</p>
         </div>
         <div class="opt">
           <button class="btn small" id="totalsToggle">HAND TOTALS: ON</button>
@@ -1469,7 +1589,7 @@
     <section>
       <h3>Keyboard shortcuts</h3>
       <p><kbd>H</kbd> hit · <kbd>S</kbd> stand · <kbd>D</kbd> double · <kbd>P</kbd> split · <span class="sr"><kbd>R</kbd> surrender · </span><kbd>Enter</kbd> deal / next ·<kbd>C</kbd> chart · <kbd>T</kbd> side chart on/off · <kbd>G</kbd> highlight hand on/off · <kbd>A</kbd> graph on/off ·<kbd>M</kbd> menu</p>
-      <p>Drill's start page: <kbd>B</kbd> Basic Strategy · <kbd>E</kbd> Deck Estimate. Deck Estimate: <kbd>↑</kbd> <kbd>↓</kbd> raise / lower your answer · <kbd>Enter</kbd> reveal / next tray</p>
+      <p>Drill's start page: <kbd>B</kbd> Basic Strategy · <kbd>E</kbd> Deck Estimate. Deck Estimate: <kbd>↑</kbd> <kbd>↓</kbd> raise / lower your answer (not in Any) · <kbd>Enter</kbd> reveal / next tray</p>
     </section>
   </div>
 </div>
@@ -1509,7 +1629,7 @@ const SFX = {
 };
 
 /* ---------------- persistence ---------------- */
-const DEFAULT = ()=>({stats:{hard:[0,0],soft:[0,0],pair:[0,0]}, streak:0, best:0, bank:1000, log:[], sound:true, filter:"all", numHands:1, showChart:true, showGraph:true, hintCell:true, playMarks:false, showTotals:true, surrender:false, dealerSpeed:"medium", decks:6, shoeArt:false, showCount:false, hideCount:false, cntN:null, cntCustom:100, cntShow:false, cntAuto:false, cntSpeed:4, tRounds:10, tSeats:2, tSpeed:"medium", trend:[], estDecks:6, estAnswer:"left", estRound:"half", estMarks:false, estStats:[0,0]});
+const DEFAULT = ()=>({stats:{hard:[0,0],soft:[0,0],pair:[0,0]}, streak:0, best:0, bank:1000, log:[], sound:true, filter:"all", numHands:1, showChart:true, showGraph:true, hintCell:true, playMarks:false, marksTC:false, showTotals:true, surrender:false, dealerSpeed:"medium", decks:6, shoeArt:false, showCount:false, hideCount:false, cntN:null, cntCustom:100, cntShow:false, cntAuto:false, cntSpeed:4, tRounds:10, tSeats:2, tSpeed:"medium", trend:[], estDecks:6, estAnswer:"left", estRound:"half", estMarks:false, estStats:[0,0]});
 let S;
 try{ S = Object.assign(DEFAULT(), JSON.parse(localStorage.getItem("pixel21")||"{}")); }catch(e){ S = DEFAULT(); }
 // saved values are checked against the options that exist now, so an old or edited save can't break a screen
@@ -1525,7 +1645,7 @@ if(!["slow","medium","fast"].includes(S.tSpeed)) S.tSpeed = "medium";
 if(![4,6,8].includes(S.estDecks)) S.estDecks = 6;
 delete S.estAsk; // the first version's answer setting, which defaulted to the tray; estAnswer defaults to the shoe
 if(!["tray","left"].includes(S.estAnswer)) S.estAnswer = "left";
-if(!["whole","half","tenth","any"].includes(S.estRound)) S.estRound = "half";
+if(!["whole","half","any"].includes(S.estRound)) S.estRound = "half";
 if(!(Array.isArray(S.estStats) && S.estStats.length===2 && S.estStats.every(n=>Number.isInteger(n) && n>=0))) S.estStats = [0,0];
 delete S.showShoe; // old name for shoeArt: dropped so saves from when the graphic defaulted to on start hidden
 const save = ()=>{ try{ localStorage.setItem("pixel21", JSON.stringify(S)); }catch(e){} }; // storage key kept so saved progress survives the rename
@@ -1605,6 +1725,13 @@ const DEVS = [
   {kind:"hard", key:8,  up:5,  idx:4,  dir:"+", code:"D"},
   {kind:"hard", key:8,  up:6,  idx:2,  dir:"+", code:"D"},
 ];
+// Without surrender (setting off, or a hand past its first two cards) these hands have stand indices instead
+// (Illustrious 18). Only Play can reach them: the Deviations drill always offers surrender.
+const DEVS_NOSURR = [
+  {kind:"hard", key:16, up:10, idx:0, dir:"+", code:"S"},
+  {kind:"hard", key:16, up:9,  idx:5, dir:"+", code:"S"},
+  {kind:"hard", key:15, up:10, idx:4, dir:"+", code:"S"},
+];
 const sgn = t => (t>0 ? "+" : t<0 ? "−" : "") + Math.abs(t);
 const devLabel = d => sgn(d.idx).replace(/^\+/, "") + (d.dir==="+" ? "+" : "−"); // "5+", "0−", "−1−" as on the chart
 const devFor = (kind, key, up) => DEVS.find(d => d.kind===kind && d.key===key && d.up===up) || null;
@@ -1626,10 +1753,10 @@ function strategy(cards, up, opt){
     code = info.total<=8 ? "H" : info.total>=17 ? "S" : HARD[info.total][col];
   }
   if(code==="R" && !surrOn()) code = "H"; // no-surrender basic strategy hits these hands
-  // Deviations drill: a true count can switch this cell to its index play
+  // Deviations drill, or Play graded by true count: the count can switch this cell to its index play
   let dev = null;
   if(opt.tc!=null){
-    const d = devFor(kind, key, up);
+    const d = (!opt.canSurrender && DEVS_NOSURR.find(x => x.kind===kind && x.key===key && x.up===up)) || devFor(kind, key, up);
     if(d){ dev = Object.assign({}, d, {base:code, tc:opt.tc, on:devOn(d, opt.tc)}); if(dev.on) code = d.code; }
   }
   let action = code;
@@ -2278,15 +2405,24 @@ function renderShoe(){
 // Card counting (Hi-Lo): 2-6 = +1, 7-9 = 0, 10s and Aces = -1. P.rc counts every card dealt from the shoe,
 // so the dealer's face-down card is taken back out until it's revealed. True count = running count / decks left.
 const hiLo = c => { const v = cardVal(c.r); return v<=6 ? 1 : v>=10 ? -1 : 0; };
-function renderCount(){
+function liveCount(){
   const live = S.decks && P.shoe.length && !P.endless; // no shoe dealt yet (or endless deck): nothing counted
   const hole = live && P.hidden && P.dealer[1] ? P.dealer[1] : null;
   const rc = live ? (P.rc||0) - (hole ? hiLo(hole) : 0) : 0;
   const decksLeft = live ? (P.shoe.length + (hole ? 1 : 0)) / 52 : (S.decks || 1);
-  const tc = rc / decksLeft;
+  return {live:!!live, rc, tc:+(rc/decksLeft).toFixed(1) || 0}; // to one decimal, as shown (|| 0: never -0)
+}
+function renderCount(){
+  const {rc, tc} = liveCount();
   const sign = n => n>0 ? "+"+n : n<0 ? "-"+(-n) : "0";
   $("#rcV").textContent = sign(rc);
-  $("#tcV").textContent = Math.abs(tc)<0.05 ? "0" : sign(+tc.toFixed(1));
+  $("#tcV").textContent = sign(tc);
+}
+// the true count Play's grades go by, or null for plain basic strategy (setting off, or no shoe to count)
+function gradeTc(){
+  if(!S.playMarks || !S.marksTC) return null;
+  const c = liveCount();
+  return c.live ? c.tc : null;
 }
 function renderCountToggle(){
   $("#countToggle").textContent = "CARD COUNT: " + (S.showCount ? "ON" : "OFF");
@@ -2365,8 +2501,9 @@ async function playAction(a){
   if(P.phase!=="player" || P.busy) return;
   const h = P.hands[P.active], o = handOpts(h);
   if((a==="D"&&!o.canDouble) || (a==="P"&&!o.canSplit) || (a==="R"&&!o.canSurrender)) return;
-  const g = judge(strategy(h.cards, upv(), o), a, h.cards);
-  (h.marks = h.marks || []).push({g, a}); // kept even when hidden, so toggling mid-hand shows them
+  const st = strategy(h.cards, upv(), Object.assign({tc:gradeTc()}, o)); // the count as it stands before this play's card
+  const g = judge(st, a, h.cards);
+  (h.marks = h.marks || []).push({g, a, best:st.action, tc:st.opt.tc}); // kept even when hidden, so toggling mid-hand shows them
   P.busy = true; render();
   if(a==="H"){
     h.cards.push(draw()); render(); await sleep(260);
@@ -2500,16 +2637,22 @@ function fitHands(){
 }
 window.addEventListener("resize", ()=>{ if(mode==="play" || document.body.classList.contains("watching")) fitHands(); });
 // Play mode: optional ✓ / ✗ / ≈ for each decision on a hand, graded exactly as in Drill
+// (by basic strategy, or with GRADE BY TRUE COUNT on, by the count plays as in Deviations)
 const MARK = {"1":["ok","✓","correct"], "0":["close","≈","close call"], "-1":["bad","✗","mistake"]};
 function marksHTML(h){
   if(!S.playMarks) return "";
   // the row is always there while the setting is on, so cards don't jump down when the first mark appears
-  return `<div class="marks">${(h.marks||[]).map(({g,a})=>{
+  return `<div class="marks">${(h.marks||[]).map(({g,a,best,tc})=>{
     const [cls, ch, word] = MARK[g];
-    return `<span class="${cls}" title="${ACT[a]}: ${word}" aria-label="${ACT[a]}: ${word}">${ch}</span>`;
+    const tip = `${ACT[a]}: ${word}` + (tc==null ? "" : ` at true count ${sgn(tc)}${g===1 ? "" : `. Best play: ${ACT[best]}`}`);
+    return `<span class="${cls}" title="${tip}" aria-label="${tip}">${ch}</span>`;
   }).join("")}</div>`;
 }
-function renderMarksToggle(){ $("#marksToggle").textContent = "GRADE MY PLAYS: " + (S.playMarks ? "ON" : "OFF"); }
+function renderMarksToggle(){
+  $("#marksToggle").textContent = "GRADE MY PLAYS: " + (S.playMarks ? "ON" : "OFF");
+  $("#marksTcToggle").textContent = "GRADE BY TRUE COUNT: " + (S.playMarks && S.marksTC ? "ON" : "OFF");
+  $("#marksTcToggle").disabled = !S.decks; // no shoe, no count
+}
 function renderSurrToggle(){
   $("#surrToggle").textContent = "SURRENDER: " + (S.surrender ? "ON" : devDrill() ? "ON IN DEVIATIONS" : "OFF");
   document.body.classList.toggle("noSurr", !surrOn());
@@ -2523,6 +2666,7 @@ function renderDecks(){
   $("#shoeToggle").textContent = "SHOE GRAPHIC: " + (S.shoeArt ? "ON" : "OFF");
   $("#shoeToggle").disabled = !S.decks; // nothing to show without a shoe
   renderCountToggle();
+  renderMarksToggle();
   renderShoe();
 }
 function setDecks(n){
@@ -3061,18 +3205,18 @@ function countAgain(){ C.table ? startTable() : startCount(); }
    Drill opens on a start page with two drills: Basic Strategy (the table drill above) and Deck Estimate.
    Deck Estimate: part of a fresh shoe has been dealt and sits in the discard tray, drawn in 3D at true scale.
    Say how many decks are still in the shoe (or, as a setting, in the tray). The setting picks what the tray holds:
-   WHOLE DECK deals whole decks into it, HALF DECK half decks and TENTHS a tenth of a deck (the nearest whole card
-   to it, since a tenth is 5.2 cards), so the answer is exactly that kind of number and
+   WHOLE DECK deals whole decks into it, HALF DECK half decks, so the answer is exactly that kind of number and
    only an exact answer is spot on; ANY deals any number of cards. Answers are graded as typed, never rounded.
+   Answers can be typed or set with the - and + buttons (one deck or half a deck a press); ANY is typed only.
    Counters use this number to turn the running count into a true count. */
 let drillView = "pick"; // "pick" (the start page), "basic" (Basic Strategy) or "est" (Deck Estimate)
-const E = {cards:0, decks:0, segs:[], revealed:false, guess:0}; // decks: the answer's amount in the tray (cards/52, or the exact tenth)
+const E = {cards:0, decks:0, segs:[], revealed:false, guess:0}; // decks: the amount in the tray (cards/52)
 // per setting: cards the tray fills by (unit), the - / + and arrow-key step, the margins for spot on and close
+// typeOnly: no - and + buttons
 const EST_ROUND = {
   whole:{unit:52, step:1,   ok:0,  close:1,   sub:"The tray holds a whole number of decks."},
   half: {unit:26, step:.5,  ok:0,  close:.5,  sub:"The tray holds a whole or half number of decks."},
-  tenth:{tenth:true, step:.1, ok:0, close:.1, sub:"The tray holds a number of decks to one decimal place."},
-  any:  {unit:1,  step:.01, ok:.1, close:.25, sub:"The tray holds any number of cards. Answer to two decimal places; within a tenth of a deck is spot on."},
+  any:  {typeOnly:true, unit:1,  step:.01, ok:.1, close:.25, sub:"The tray holds any number of cards. Answer to two decimal places; within a tenth of a deck is spot on."},
 };
 const estR = () => EST_ROUND[S.estRound];
 const roundTo = (x, step) => +(Math.round(x/step)*step).toFixed(2);
@@ -3230,15 +3374,9 @@ function trayK(){ // the tray's scale: as big as the window allows beside (or, o
 function newTray(){
   hideFeedback();
   // whole decks, half decks or single cards, from a quarter deck (or the smallest unit) up to about where the cut card sits
-  if(estR().tenth){ // an exact tenth of a deck, dealt as the nearest whole card (never more than half a card off)
-    const lo = 3, hi = Math.floor(S.estDecks*8.5);
-    E.decks = (lo + rand(hi - lo + 1))/10;
-    E.cards = Math.round(E.decks*52);
-  } else {
-    const u = estR().unit, lo = Math.ceil(13/u), hi = Math.floor(S.estDecks*52*.85/u);
-    E.cards = (lo + rand(hi - lo + 1))*u;
-    E.decks = E.cards/52;
-  }
+  const u = estR().unit, lo = Math.ceil(13/u), hi = Math.floor(S.estDecks*52*.85/u);
+  E.cards = (lo + rand(hi - lo + 1))*u;
+  E.decks = E.cards/52;
   E.segs = traySegs(E.cards);
   E.revealed = false;
   setDrillView("est");
@@ -3249,15 +3387,17 @@ function newTray(){
   $("#eQ").innerHTML = tray ? "HOW MANY DECKS<br>ARE IN THE TRAY?" : "HOW MANY DECKS<br>ARE STILL IN THE SHOE?";
   $("#eSub").textContent = `Part of a ${S.estDecks}-deck shoe has been dealt into the tray. `
     + (tray ? "" : `Read the tray, then take it from ${S.estDecks}. `) + estR().sub;
-  $("#eGuess").value = "";
-  $("#eGuess").max = S.estDecks;
-  $("#eGuess").step = estR().step;
+  const g = $("#eGuess"), typeOnly = !!estR().typeOnly;
+  $("#drillScreen").classList.toggle("eTypeOnly", typeOnly);
+  g.value = "";
+  g.max = S.estDecks;
+  g.step = typeOnly ? "any" : estR().step;
   renderTray(true);
-  if(matchMedia("(hover:hover)").matches) $("#eGuess").focus(); // ready to type; no keyboard popping up on phones
+  if(matchMedia("(hover:hover)").matches) g.focus(); // ready to type; no keyboard popping up on phones
 }
 function renderTray(grow){
   const k = trayK(), inTray = E.decks;
-  const sc = $("#eScene"), ds = $("#drillScreen"), phone = innerWidth<=640;
+  const sc = $("#eScene"), ds = $("#drillScreen"), phone = innerWidth<=640 || innerHeight<=500; // upright or on its side
   const paint = k => {
     const lines = [];
     if(E.revealed){ // the real top of the stack, and where your answer would put it
@@ -3269,13 +3409,13 @@ function renderTray(grow){
     paintTray(sc, trayHTML({cap:S.estDecks, k, segs:E.segs, marks:S.estMarks || E.revealed, lines, tilt:phone ? 24 : -PITCH_MIN}), k);
   };
   paint(k);
-  if(phone){ // the page must not scroll: shrink the tray until everything fits the screen
-    for(let i = 0, kk = k; i<3; i++){
-      const over = ds.scrollHeight - ds.clientHeight, h = sc.offsetHeight;
-      if(over<=0 || kk<=.4) break;
-      kk = Math.max(.4, kk*Math.max(.3, (h - over - 4)/h));
-      paint(kk);
-    }
+  // the page must not scroll: shrink the tray until everything fits the screen
+  for(let i = 0, kk = k; i<4; i++){
+    const h = sc.offsetHeight, w = sc.offsetWidth, over = ds.scrollHeight - ds.clientHeight;
+    const overX = 2*(ds.scrollWidth - ds.clientWidth); // the page is centered, so as much is cut off on the left
+    if((over<=0 && overX<=0) || kk<=.3) break;
+    kk = Math.max(.3, kk*Math.max(.3, Math.min(over>0 ? (h - over - 4)/h : 1, overX>0 ? (w - overX - 4)/w : 1)));
+    paint(kk);
   }
   const g = $("#eScene .eGrow");
   if(grow && !matchMedia("(prefers-reduced-motion:reduce)").matches){ // the cards settle into the tray from flat
@@ -3311,7 +3451,7 @@ function revealTray(){
   verdict.className = "cVerdict"; verdict.textContent = "";
   // what it means for the true count: an example running count divided by the decks still to play
   const rc = pick([4,5,6,7,8,9,10]);
-  $("#eExplain").textContent = `${E.cards} cards are in the tray${E.cards!==E.decks*52 ? ` (the nearest card to ${fmtDeck(inTray)} decks)` : ""}: ${fmtDeck(inTray)} decks dealt, ${fmtDeck(left)} still in the shoe. `
+  $("#eExplain").textContent = `${E.cards} cards are in the tray: ${fmtDeck(inTray)} decks dealt, ${fmtDeck(left)} still in the shoe. `
     + `With ${fmtDeck(left)} decks to play, a running count of +${rc} is a true count of +${fmtDeck(rc/left)}.`;
   const stat = (v, k) => `<div><b>${v}</b><span>${k}</span></div>`;
   $("#eStats").innerHTML = stat(E.cards, "Cards in tray")
@@ -3329,6 +3469,20 @@ function revealTray(){
   }, 900);
 }
 window.addEventListener("resize", ()=>{ if(mode==="drill" && drillView==="est") renderTray(false); });
+// touch screens: a finger dragged over Drill's start page, Deck Estimate or Count's two setup pages must not scroll or bounce the page. Pinching
+// still works, and a page too small to fit (or zoomed in) can still be moved. The menu scrolls as usual.
+document.addEventListener("touchmove", e=>{
+  const cs = $("#countScreen"), vv = window.parent.visualViewport;
+  const page = document.body.classList.contains("drillScreen") ? $("#drillScreen")
+    : mode==="counting" && ["setup","tsetup"].includes(cs.dataset.phase) ? cs : null;
+  if(!page || choosing() || menuOpen() || e.touches.length>1) return;
+  if(page.scrollHeight - page.clientHeight>1 || (vv && vv.scale>1.01)) return;
+  if(e.cancelable) e.preventDefault();
+}, {passive:false});
+// touch screens: tapping anywhere off the answer box puts the keyboard away
+$("#drillScreen").addEventListener("pointerdown", e=>{
+  if(e.pointerType==="touch" && document.activeElement===$("#eGuess") && !e.target.closest("input, button")) $("#eGuess").blur();
+}, true);
 
 /* ---------------- mode switching ---------------- */
 function setMode(m){
@@ -3373,8 +3527,8 @@ $$(".eMarksToggle").forEach(b=>b.addEventListener("click", e=>{
   S.estMarks = !S.estMarks; save(); renderEstSetup();
   if(mode==="drill" && drillView==="est") renderTray(false);
 }));
-$("#eMinus").addEventListener("click", ()=>stepEst(-1));
-$("#ePlus").addEventListener("click", ()=>stepEst(1));
+// after a mouse or finger press the button lets go of focus, so Enter / Space reveal instead of pressing it again
+[["#eMinus", -1], ["#ePlus", 1]].forEach(([id, dir])=>$(id).addEventListener("click", e=>{ stepEst(dir); if(e.detail) e.currentTarget.blur(); }));
 $("#eGuess").addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); revealTray(); } });
 $("#eReveal").addEventListener("click", e=>{ e.currentTarget.blur(); revealTray(); });
 $("#eNext").addEventListener("click", e=>{ e.currentTarget.blur(); newTray(); });
@@ -3471,6 +3625,11 @@ $("#mainMenuBtn").addEventListener("click", ()=>{ closeMenu(); stopTable(); hide
 $("#menu").addEventListener("click", e=>{ if(e.target.id==="menu") closeMenu(); });
 $("#sndBtn").addEventListener("click", ()=>{ S.sound = !S.sound; save(); renderMenu(); });
 $("#marksToggle").addEventListener("click", ()=>{ S.playMarks = !S.playMarks; save(); renderMarksToggle(); render(); });
+$("#marksTcToggle").addEventListener("click", ()=>{ // it grades, so turning it on turns the marks on too
+  const on = !(S.playMarks && S.marksTC);
+  S.marksTC = on; if(on) S.playMarks = true;
+  save(); renderMarksToggle(); render();
+});
 $("#surrToggle").addEventListener("click", toggleSurr);
 $$("#decksSeg button").forEach(b=>b.addEventListener("click", ()=>setDecks(+b.dataset.decks)));
 $("#shoeToggle").addEventListener("click", ()=>{ S.shoeArt = !S.shoeArt; save(); renderDecks(); });
@@ -3528,7 +3687,7 @@ document.addEventListener("keydown", e=>{
   if(mode==="drill" && drillView!=="basic"){ // Drill's start page and Deck Estimate: none of the table's keys apply
     if(menuOpen() || e.repeat) return;
     if(drillView==="pick"){ if(k==="b") openBasic(); else if(k==="e") newTray(); return; }
-    if(!E.revealed && (k==="arrowup" || k==="arrowdown")){ e.preventDefault(); stepEst(k==="arrowup" ? 1 : -1); return; }
+    if(!E.revealed && !estR().typeOnly && (k==="arrowup" || k==="arrowdown")){ e.preventDefault(); stepEst(k==="arrowup" ? 1 : -1); return; }
     if((k===" " || k==="enter") && !e.target.closest("button, [role=button], summary")){ e.preventDefault(); E.revealed ? newTray() : revealTray(); }
     return;
   }
