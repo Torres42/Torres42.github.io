@@ -735,7 +735,7 @@
     .dEst .cDoneSlot{min-width:0}
     /* the start page fits one screen too: no pictures, and the words go on the shortest phones. --e spreads it out:
        a little extra in every gap and button, more on taller screens */
-    #drillScreen{--e:clamp(0px, calc((100vh - 720px) * .046), 11px)}
+    #drillScreen{--e:clamp(0px, calc((100vh - 720px) * .036), 9px)}
     .dPick{gap:calc(18px + var(--e))}
     .dPick .dChartArt,.dPick .dTrayArt{display:none}
     .dPick .cPaths{gap:calc(20px + var(--e))}
@@ -757,7 +757,7 @@
     #drillScreen{--cw:clamp(64px, 20vw, 96px);padding:8px 12px 3vh}
     /* the exercise fits the screen with no scrolling: renderTray() shrinks the tray to the room the rest leaves */
     #drillScreen[data-phase="est"]{overflow:hidden}
-    @media (hover:none){ #drillScreen{padding-bottom:80px} } /* felt for Safari's bottom toolbar to float over */
+    @media (hover:none){ #drillScreen{padding-bottom:130px} @media (max-height:720px){ #drillScreen{padding-bottom:115px} } @media (max-height:620px){ #drillScreen{padding-bottom:100px} } } /* felt for Safari's bottom toolbar to float over */
     .dEst{gap:8px}
     #eScene{left:-30px} /* its box keeps room on the left for the YOU / ACTUAL labels: slide it back so the tray looks centered */
     .eBody{flex-direction:column;justify-content:space-evenly;gap:10px}
