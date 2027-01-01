@@ -172,10 +172,11 @@
   .res.WIN,.res.BLACKJACK{background:var(--good)} .res.LOSE,.res.BUST{background:var(--bad)}
   .res.PUSH{background:var(--gold)} .res.SURRENDER{background:#bbb}
   /* play mode: optional quiet grade of each decision on a hand */
-  .marks{display:flex;justify-content:center;gap:5px;min-height:18px;font-size:18px;font-weight:700;line-height:1;opacity:.75}
+  .marks{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;min-height:18px;font-size:18px;font-weight:700;line-height:1;opacity:.75}
   body.play.noTotals .pill.total, body.play.noTotals #dTotal{display:none}
   /* surrender rule: .sr shows only when surrender is allowed, .nsr only when it isn't */
   body.noSurr .sr, body:not(.noSurr) .nsr{display:none!important}
+  .marks .best{font-size:11px;letter-spacing:.06em;vertical-align:middle} /* SHOW BEST PLAY: the right play, beside its mark */
   .marks .ok{color:var(--good)} .marks .bad{color:var(--bad)} .marks .close{color:var(--gold)}
 
   /* ---------- shoe & discard tray (Play mode) ----------
@@ -734,11 +735,11 @@
     /* the start page fits one screen too: no pictures, and the words go on the shortest phones. --e spreads it out:
        a little extra in every gap and button, more on taller screens */
     #drillScreen{--e:clamp(0px, calc((100vh - 720px) * .036), 9px)}
-    .dPick{gap:calc(18px + var(--e))}
+    .dPick{gap:calc(18px + var(--e) + var(--s) * .3)}
     .dPick .dChartArt,.dPick .dTrayArt{display:none}
-    .dPick .cPaths{gap:calc(20px + var(--e))}
-    .dPick .cPath{gap:calc(12px + var(--e))}
-    .dPick .cPath + .cPath{padding-top:calc(20px + var(--e))}
+    .dPick .cPaths{gap:calc(20px + var(--e) + var(--s) * .2)}
+    .dPick .cPath{gap:calc(12px + var(--e) + var(--s) * .05)}
+    .dPick .cPath + .cPath{padding-top:calc(20px + var(--e) + var(--s) * .2)}
     .dPick .cPathSub{margin:-4px 0 0}
     .dPick .cPath .cGo{margin-top:4px;padding:calc(16px + var(--e)) 30px}
     .dEstOpts{flex-direction:column;gap:calc(12px + var(--e))}
@@ -751,12 +752,16 @@
       .dPick .cPath + .cPath{padding-top:calc(14px + var(--e))}
       .dPick .cPathSub{display:none}
     }
-    @media (max-height:620px){ .dPick .cTitle{display:none} .dPick .cPath .cGo{padding:calc(13px + var(--e)) 30px} }
+    @media (max-height:620px){ .dPick .cPath .cGo{padding:calc(13px + var(--e)) 30px} }
     #drillScreen{--cw:clamp(64px, 20vw, 96px);padding:8px 12px 3vh}
     /* the exercise fits the screen with no scrolling: renderTray() shrinks the tray to the room the rest leaves */
     #drillScreen[data-phase="est"]{overflow:hidden}
     @media (hover:none){ #drillScreen{padding-bottom:130px} @media (max-height:720px){ #drillScreen{padding-bottom:115px} } @media (max-height:620px){ #drillScreen{padding-bottom:100px} } } /* felt for Safari's bottom toolbar to float over */
     .dEst{gap:8px}
+    /* the QUIT row shares the menu button's row, and the whole page sits higher, its bottom buttons well clear of Safari's toolbar */
+    #drillScreen[data-phase="est"]{margin-top:-46px}
+    @media (hover:none){ .dEst .eBody{padding-bottom:clamp(20px, calc((100vh - 640px) * .3), 60px)} }
+    body.drillScreen .topbar{z-index:2;pointer-events:none} body.drillScreen .menuBtn{pointer-events:auto} /* both buttons stay tappable */
     #eScene{left:-30px} /* its box keeps room on the left for the YOU / ACTUAL labels: slide it back so the tray looks centered */
     #eScene{margin:-26px 0 -14px} /* the box's empty edges tuck under its neighbors, so the tray sits higher and gets more room */
     .dEst .cTop,.eTrayWrap .eMarksToggle{position:relative;z-index:1} /* and those neighbors stay tappable */
@@ -804,11 +809,22 @@
      screen) the descriptions, the title and the Hi-Lo key */
   @media (max-width:640px){
     @media (hover:none){ #countScreen:is([data-phase="setup"], [data-phase="tsetup"]){padding-bottom:80px} } /* felt for Safari's toolbar, as in Drill */
-    .cSetup{gap:16px}
+    /* these pages and Drill's start at the very top, as the start screen does: the title shares the menu button's
+       row (46px tall), and the room left over goes to the bottom, clear of Safari's toolbar. --s is the share of a
+       taller screen that goes into the gaps instead, so the page doesn't bunch up at the top */
+    #countScreen{--s:clamp(0px, calc((100vh - 800px) * .36), 100px)}
+    #drillScreen{--s:clamp(0px, calc((100vh - 800px) * .44), 110px)}
+    #countScreen:is([data-phase="setup"], [data-phase="tsetup"]), #drillScreen[data-phase="pick"]{margin-top:-46px}
+    .cSetup,.cTSetup,.dPick{justify-content:flex-start}
+    .topbar{position:relative}
+    body:not(.drillScreen) .topbar{z-index:1} /* keeps the menu button tappable over them */
+    .cSetup .cTitle.cBig,.cTSetup .cTitle.cBig,.dPick .cTitle.cBig{font-size:clamp(18px, 5.6vw, 28px)} /* clear of the menu button */
+    .cTSetup{gap:calc(20px + var(--s) * .25)}
+    .cSetup{gap:calc(16px + var(--s) * .2)}
     .cSetup .cFan,.cSetup .cTableArt{display:none}
-    .cSetup .cPaths{gap:18px}
-    .cSetup .cPath{gap:12px}
-    .cSetup .cPath + .cPath{padding-top:18px}
+    .cSetup .cPaths{gap:calc(18px + var(--s) * .2)}
+    .cSetup .cPath{gap:calc(12px + var(--s) * .03)}
+    .cSetup .cPath + .cPath{padding-top:calc(18px + var(--s) * .2)}
     .cSetup .cPathSub{margin:-4px 0 0}
     .cSetup .cPath .cGo{margin-top:2px;padding:17px 30px}
     .cSetup .cRuns .cChoices{gap:10px}
@@ -816,7 +832,7 @@
     @media (max-height:890px){ .cSetup .cPathSub{display:none} }
     @media (max-height:760px){
       .cSetup{gap:12px}
-      .cSetup .cTitle,.cTSetup .cTableArt{display:none}
+      .cTSetup .cTableArt{display:none}
       .cSetup .cPaths{gap:14px}
       .cSetup .cPath{gap:9px}
       .cSetup .cPath + .cPath{padding-top:14px}
@@ -968,12 +984,16 @@
   #filterSeg{flex-wrap:wrap;justify-content:center;max-width:100%} /* very narrow phones: the hand types wrap instead of spilling out */
   .opt .seg button{white-space:nowrap;padding:9px 11px}
   .opt .btn{min-width:min(100%, calc(19ch + 30px))}
+  /* Play's toggles: same width, and at the top of their tiles, so they line up whatever the notes' lengths */
+  #playSec .opt:not(.wide){justify-content:flex-start}
+  #playSec .opt:not(.wide) .btn{width:100%;max-width:280px}
   .optLabel{font-size:11px;letter-spacing:.15em;text-transform:uppercase;color:rgba(255,255,255,.65);font-weight:600}
   .sheet .optNote{font-size:13px;line-height:1.45;color:rgba(255,255,255,.6);max-width:36ch}
   .sheet .rulesLine{margin:14px auto 0;max-width:640px;font-size:13px;color:rgba(255,255,255,.6)}
   .sheet section:last-child{border-bottom:0}
   .dataBox{max-width:250px} /* the confirm question wraps instead of widening the top row */
-  @media (max-width:700px){ .opts{grid-template-columns:1fr} .opt.wide{grid-column:auto} }
+  @media (max-width:700px){ .opts{grid-template-columns:1fr} .opt.wide{grid-column:auto}
+    #playSec .opt:nth-child(even), #playSec .opt.wide{order:1} } /* one column: the three grading toggles stay together */
   .sheet .seg{display:inline-flex}
   .sheet .stat{text-align:center;flex:0 1 160px}
   .sheet .stats{display:flex;flex-wrap:wrap;justify-content:center}
@@ -1014,7 +1034,6 @@
       max-width:max(86px, calc(var(--cw)*(1 + (var(--n) - 1)*.58) + 8px))}
     .hands:not([data-n="1"]) .hand.active{flex-grow:6}
     .hands:not([data-n="1"]) .cards{contain:inline-size;min-width:calc(var(--cw)*(1 + (var(--n) - 1)*var(--sq, .34)))}
-    .hands:not([data-n="1"]) .marks{flex-wrap:wrap}
     .hands:not([data-n="1"]) .meta{flex-wrap:wrap;justify-content:center;gap:4px 6px}
     .hands:not([data-n="1"]) .pill{font-size:12px;padding:2px 8px}
     .hands:not([data-n="1"]) .res{font-size:11px;padding:2px 7px}
@@ -1513,22 +1532,26 @@
 
     <section id="playSec">
       <h3>Play</h3>
-      <div class="opts">
+      <div class="opts"><!-- two columns: grading on the left, what the table shows on the right -->
         <div class="opt">
           <button class="btn small" id="marksToggle">GRADE MY PLAYS: OFF</button>
           <p class="optNote">A ✓, ✗ or ≈ (close call) above each hand after every decision.</p>
-        </div>
-        <div class="opt">
-          <button class="btn small" id="marksTcToggle">GRADE BY TRUE COUNT: OFF</button>
-          <p class="optNote">Grades count plays too: when the true count changes the right play, the ✓ goes to that play instead of basic strategy. Turns grading on, and needs a shoe.</p>
         </div>
         <div class="opt">
           <button class="btn small" id="totalsToggle">HAND TOTALS: ON</button>
           <p class="optNote">Turn off to add up your cards and the dealer's yourself.</p>
         </div>
         <div class="opt">
+          <button class="btn small" id="marksBestToggle">SHOW BEST PLAY: OFF</button>
+          <p class="optNote">Names the right play after a ✗ or ≈. Turns grading on.</p>
+        </div>
+        <div class="opt">
           <button class="btn small" id="countToggle">CARD COUNT: OFF</button>
           <p class="optNote">Hi-Lo running and true count in the top bar: 2–6 count +1, 7–9 count 0, 10s and Aces −1. The hole card counts once it is flipped.</p>
+        </div>
+        <div class="opt">
+          <button class="btn small" id="marksTcToggle">GRADE BY TRUE COUNT: OFF</button>
+          <p class="optNote">Grades by the count's index plays. Turns grading on.</p>
         </div>
         <div class="opt">
           <button class="btn small" id="shoeToggle">SHOE GRAPHIC: OFF</button>
@@ -1629,7 +1652,7 @@ const SFX = {
 };
 
 /* ---------------- persistence ---------------- */
-const DEFAULT = ()=>({stats:{hard:[0,0],soft:[0,0],pair:[0,0]}, streak:0, best:0, bank:1000, log:[], sound:true, filter:"all", numHands:1, showChart:true, showGraph:true, hintCell:true, playMarks:false, marksTC:false, showTotals:true, surrender:false, dealerSpeed:"medium", decks:6, shoeArt:false, showCount:false, hideCount:false, cntN:null, cntCustom:100, cntShow:false, cntAuto:false, cntSpeed:4, tRounds:10, tSeats:2, tSpeed:"medium", trend:[], estDecks:6, estAnswer:"left", estRound:"half", estMarks:false, estStats:[0,0]});
+const DEFAULT = ()=>({stats:{hard:[0,0],soft:[0,0],pair:[0,0]}, streak:0, best:0, bank:1000, log:[], sound:true, filter:"all", numHands:1, showChart:true, showGraph:true, hintCell:true, playMarks:false, marksTC:false, marksBest:false, showTotals:true, surrender:false, dealerSpeed:"medium", decks:6, shoeArt:false, showCount:false, hideCount:false, cntN:null, cntCustom:100, cntShow:false, cntAuto:false, cntSpeed:4, tRounds:10, tSeats:2, tSpeed:"medium", trend:[], estDecks:6, estAnswer:"left", estRound:"half", estMarks:false, estStats:[0,0]});
 let S;
 try{ S = Object.assign(DEFAULT(), JSON.parse(localStorage.getItem("pixel21")||"{}")); }catch(e){ S = DEFAULT(); }
 // saved values are checked against the options that exist now, so an old or edited save can't break a screen
@@ -2644,12 +2667,13 @@ function marksHTML(h){
   // the row is always there while the setting is on, so cards don't jump down when the first mark appears
   return `<div class="marks">${(h.marks||[]).map(({g,a,best,tc})=>{
     const [cls, ch, word] = MARK[g];
-    const tip = `${ACT[a]}: ${word}` + (tc==null ? "" : ` at true count ${sgn(tc)}${g===1 ? "" : `. Best play: ${ACT[best]}`}`);
-    return `<span class="${cls}" title="${tip}" aria-label="${tip}">${ch}</span>`;
+    const tip = `${ACT[a]}: ${word}` + (tc==null ? "" : ` at true count ${sgn(tc)}`) + (g===1 ? "" : `. Best play: ${ACT[best]}`);
+    return `<span class="${cls}" title="${tip}" aria-label="${tip}">${ch}${S.marksBest && g!==1 ? ` <span class="best">${ACT[best]}</span>` : ""}</span>`;
   }).join("")}</div>`;
 }
 function renderMarksToggle(){
   $("#marksToggle").textContent = "GRADE MY PLAYS: " + (S.playMarks ? "ON" : "OFF");
+  $("#marksBestToggle").textContent = "SHOW BEST PLAY: " + (S.playMarks && S.marksBest ? "ON" : "OFF");
   $("#marksTcToggle").textContent = "GRADE BY TRUE COUNT: " + (S.playMarks && S.marksTC ? "ON" : "OFF");
   $("#marksTcToggle").disabled = !S.decks; // no shoe, no count
 }
@@ -3625,6 +3649,11 @@ $("#mainMenuBtn").addEventListener("click", ()=>{ closeMenu(); stopTable(); hide
 $("#menu").addEventListener("click", e=>{ if(e.target.id==="menu") closeMenu(); });
 $("#sndBtn").addEventListener("click", ()=>{ S.sound = !S.sound; save(); renderMenu(); });
 $("#marksToggle").addEventListener("click", ()=>{ S.playMarks = !S.playMarks; save(); renderMarksToggle(); render(); });
+$("#marksBestToggle").addEventListener("click", ()=>{ // like the next one, turning it on turns the marks on too
+  const on = !(S.playMarks && S.marksBest);
+  S.marksBest = on; if(on) S.playMarks = true;
+  save(); renderMarksToggle(); render();
+});
 $("#marksTcToggle").addEventListener("click", ()=>{ // it grades, so turning it on turns the marks on too
   const on = !(S.playMarks && S.marksTC);
   S.marksTC = on; if(on) S.playMarks = true;
